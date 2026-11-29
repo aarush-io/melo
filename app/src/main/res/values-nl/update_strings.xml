@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_settings_title">Controleren op updates</string>
+    <string name="update_checking">Controleren op updates…</string>
+    <string name="update_available">Update beschikbaar</string>
+    <string name="update_installed">Geïnstalleerde versie: %1$s</string>
+    <string name="update_action">Updaten</string>
+    <string name="update_later">Later</string>
+    <string name="update_close">Sluiten</string>
+    <string name="update_cancel">Annuleren</string>
+    <string name="update_retry">Opnieuw proberen</string>
+    <string name="update_release_page">Releasepagina</string>
+    <string name="update_no_apk">Open de releasepagina om deze versie te downloaden.</string>
+    <string name="update_downloading">Update downloaden</string>
+    <string name="update_downloaded">%1$s MB gedownload</string>
+    <string name="update_ready">Klaar om te installeren</string>
+    <string name="update_install">Installeren</string>
+    <string name="update_install_description">Android vraagt je om de update te bevestigen. Sta indien nodig toe dat Melo apps installeert en keer hier terug om door te gaan.</string>
+    <string name="update_failed_title">Update niet beschikbaar</string>
+    <string name="update_check_failed">Kan niet controleren op updates. Probeer het opnieuw of open de releasepagina.</string>
+    <string name="update_download_failed">De update kon niet worden gedownload of geverifieerd. Probeer het opnieuw of open de releasepagina.</string>
+    <string name="update_current_title">Up-to-date</string>
+    <string name="update_current_description">Melo %1$s. Er is geen nieuwere versie beschikbaar.</string>
+    <string name="update_now">Nu updaten</string>
+    <string name="update_not_today">Vandaag niet</string>
+    <string name="update_eyebrow_new">Nieuwe versie</string>
+    <string name="update_eyebrow_updated">Zojuist bijgewerkt</string>
+    <string name="update_you_have">Je hebt %1$s</string>
+    <string name="update_you_have_size">Je hebt %1$s · %2$s MB</string>
+    <string name="update_progress_of">%1$s van %2$s MB</string>
+    <string name="update_notes_subtitle">Dit is er veranderd in deze versie.</string>
+    <string name="update_continue">Doorgaan</string>
+    <string name="community_invite_eyebrow">Community</string>
+    <string name="community_invite_title">Word lid van de Melo-community</string>
+    <string name="community_invite_message">Bedankt voor het updaten van Melo. Kom bij ons op Discord om feedback te delen, hulp te krijgen en op de hoogte te blijven.</string>
+    <string name="community_invite_join">Naar Discord</string>
+    <string name="community_invite_later">Misschien later</string>
+</resources>

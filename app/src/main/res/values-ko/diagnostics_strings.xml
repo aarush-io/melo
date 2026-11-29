@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">진단 보고서</string>
+    <string name="diagnostics_subtitle">버그 신고에 첨부할 최근 오류</string>
+    <string name="diagnostics_description">이 보고서에는 앱 및 Android 버전, Spotify 요금제 권한, 라이브러리 크기, 최근 오류가 포함됩니다. 사용자 이름, 이메일 주소, 비밀번호, 토큰 또는 트랙 및 플레이리스트 ID는 포함되지 않습니다. 문제를 재현한 후 보고서를 공유하세요.</string>
+    <string name="diagnostics_send_title">보고서 공유</string>
+    <string name="diagnostics_send_subtitle">GitHub 이슈나 메시지에 붙여넣기</string>
+    <string name="diagnostics_share_action">공유</string>
+    <string name="diagnostics_copy_action">복사</string>
+    <string name="diagnostics_copied">보고서가 복사되었습니다</string>
+    <string name="diagnostics_clear_title">최근 오류 지우기</string>
+    <string name="diagnostics_clear_subtitle">문제를 재현하기 전에 빈 목록에서 시작합니다</string>
+    <string name="diagnostics_clear_action">지우기</string>
+    <string name="diagnostics_loading">보고서를 준비하는 중…</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">診断レポート</string>
+    <string name="diagnostics_subtitle">バグ報告に添付する最近のエラー</string>
+    <string name="diagnostics_description">このレポートには、アプリとAndroidのバージョン、Spotifyプランの利用権限、ライブラリサイズ、最近のエラーが含まれます。ユーザー名、メールアドレス、パスワード、トークン、トラックやプレイリストのIDは含まれません。問題を再現してからレポートを共有してください。</string>
+    <string name="diagnostics_send_title">レポートを共有</string>
+    <string name="diagnostics_send_subtitle">GitHubのIssueやメッセージに貼り付けます</string>
+    <string name="diagnostics_share_action">共有</string>
+    <string name="diagnostics_copy_action">コピー</string>
+    <string name="diagnostics_copied">レポートをコピーしました</string>
+    <string name="diagnostics_clear_title">最近のエラーを消去</string>
+    <string name="diagnostics_clear_subtitle">問題を再現する前に空のリストから開始します</string>
+    <string name="diagnostics_clear_action">消去</string>
+    <string name="diagnostics_loading">レポートを準備中…</string>
+</resources>

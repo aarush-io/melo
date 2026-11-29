@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Отчёт диагностики</string>
+    <string name="diagnostics_subtitle">Недавние ошибки для прикрепления к отчёту об ошибке</string>
+    <string name="diagnostics_description">В отчёте указаны версии приложения и Android, возможности вашего тарифа Spotify, размер медиатеки и недавние ошибки. Он не содержит имени пользователя, адреса электронной почты, пароля, токена или идентификаторов треков и плейлистов. Воспроизведите проблему и поделитесь отчётом.</string>
+    <string name="diagnostics_send_title">Поделиться отчётом</string>
+    <string name="diagnostics_send_subtitle">Вставьте его в задачу на GitHub или в сообщение</string>
+    <string name="diagnostics_share_action">Поделиться</string>
+    <string name="diagnostics_copy_action">Копировать</string>
+    <string name="diagnostics_copied">Отчёт скопирован</string>
+    <string name="diagnostics_clear_title">Очистить недавние ошибки</string>
+    <string name="diagnostics_clear_subtitle">Начните с пустого списка перед воспроизведением проблемы</string>
+    <string name="diagnostics_clear_action">Очистить</string>
+    <string name="diagnostics_loading">Подготовка отчёта…</string>
+</resources>

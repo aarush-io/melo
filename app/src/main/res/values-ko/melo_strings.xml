@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="melo_home_eyebrow">소리는 켜고. 세상은 끄고.</string>
+    <string name="melo_home_title">오직 당신의 음악.\n그뿐입니다.</string>
+    <string name="melo_home_subtitle">소음은 덜어내고, 음악은 더 깊게.</string>
+    <string name="melo_discover">음악 탐색</string>
+    <string name="melo_intro">감상을 위해 만들어졌습니다.</string>
+    <string name="melo_intro_sources">Spotify. YouTube Music. 내 파일.\n모두가 하나의 고요한 공간에.</string>
+    <string name="melo_edition">MELO / MUSIC, SIMPLIFIED</string>
+    <string name="melo_updates_unavailable">이 빌드에는 Melo 업데이트가 구성되어 있지 않습니다.</string>
+    <string name="melo_previous">이전 트랙</string>
+    <string name="melo_next">다음 트랙</string>
+    <string name="melo_pause">일시정지</string>
+    <string name="melo_player_description">Melo 플레이어: %1$s</string>
+    <string name="melo_home_compact_title">지금 듣기</string>
+    <string name="melo_cover_of">%1$s 앨범 커버</string>
+    <string name="melo_connecting">기기에 연결 중…</string>
+    <string name="melo_preparing">재생 준비 중…</string>
+    <string name="melo_loading_audio">오디오 로드 중…</string>
+    <string name="melo_audio_details">오디오 세부 정보</string>
+    <string name="melo_loading_library">음악을 불러오는 중…</string>
+    <string name="melo_library_error_title">음악을 새로 고칠 수 없습니다</string>
+    <string name="melo_retry">다시 시도</string>
+    <string name="melo_empty_home_title">다음 애창곡을 찾아보세요</string>
+    <string name="melo_empty_home_body">곡을 재생하거나 플레이리스트를 저장하면 여기에 음악이 표시됩니다.</string>
+    <string name="melo_empty_library_title">나만의 컬렉션이 여기서 시작됩니다</string>
+    <string name="melo_empty_library_body">좋아하는 음악을 저장해 여기에서 찾아보세요.</string>
+    <string name="melo_empty_playlists_body">함께 모아 두고 싶은 곡들로 플레이리스트를 만들어 보세요.</string>
+    <string name="melo_create_playlist">플레이리스트 만들기</string>
+</resources>

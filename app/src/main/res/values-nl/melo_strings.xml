@@ -1,0 +1,29 @@
+<resources>
+    <string name="melo_home_eyebrow">GELUID AAN. WERELD UIT.</string>
+    <string name="melo_home_title">Jouw muziek.\nNiets anders.</string>
+    <string name="melo_home_subtitle">Iets minder ruis. Veel meer muziek.</string>
+    <string name="melo_discover">Ontdek muziek</string>
+    <string name="melo_intro">Gemaakt om te luisteren.</string>
+    <string name="melo_intro_sources">Spotify. YouTube Music. Jouw bestanden.\nAlles op één rustige plek.</string>
+    <string name="melo_edition">MELO / MUZIEK, VEREENVOUDIGD</string>
+    <string name="melo_updates_unavailable">Melo-updates zijn niet geconfigureerd voor deze build.</string>
+    <string name="melo_previous">Vorig nummer</string>
+    <string name="melo_next">Volgend nummer</string>
+    <string name="melo_pause">Pauzeren</string>
+    <string name="melo_player_description">Melo-speler: %1$s</string>
+    <string name="melo_home_compact_title">Nu luisteren</string>
+    <string name="melo_cover_of">Hoes van %1$s</string>
+    <string name="melo_connecting">Verbinding maken met apparaat…</string>
+    <string name="melo_preparing">Afspelen voorbereiden…</string>
+    <string name="melo_loading_audio">Audio laden…</string>
+    <string name="melo_audio_details">Audiodetails</string>
+    <string name="melo_loading_library">Je muziek laden…</string>
+    <string name="melo_library_error_title">Kan je muziek niet vernieuwen</string>
+    <string name="melo_retry">Opnieuw proberen</string>
+    <string name="melo_empty_home_title">Vind je volgende favoriet</string>
+    <string name="melo_empty_home_body">Speel een nummer af of sla een afspeellijst op. Je muziek verschijnt hier.</string>
+    <string name="melo_empty_library_title">Jouw verzameling begint hier</string>
+    <string name="melo_empty_library_body">Sla muziek op die je leuk vindt om het hier terug te vinden.</string>
+    <string name="melo_empty_playlists_body">Maak een afspeellijst voor de nummers die je bij elkaar wilt houden.</string>
+    <string name="melo_create_playlist">Afspeellijst maken</string>
+</resources>

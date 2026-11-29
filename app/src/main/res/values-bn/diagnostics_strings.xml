@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">ডায়াগনস্টিক রিপোর্ট</string>
+    <string name="diagnostics_subtitle">বাগ রিপোর্টে সংযুক্ত করার জন্য সাম্প্রতিক ত্রুটিসমূহ</string>
+    <string name="diagnostics_description">রিপোর্টে অ্যাপ ও Android-এর সংস্করণ, আপনার Spotify প্ল্যানের সুবিধা, লাইব্রেরির আকার এবং সাম্প্রতিক ত্রুটির তালিকা থাকে। এতে কোনো ব্যবহারকারীর নাম, ইমেল ঠিকানা, পাসওয়ার্ড, টোকেন বা ট্র্যাক ও প্লেলিস্টের ID থাকে না। সমস্যাটি পুনরায় তৈরি করুন, তারপর রিপোর্টটি শেয়ার করুন।</string>
+    <string name="diagnostics_send_title">রিপোর্ট শেয়ার করুন</string>
+    <string name="diagnostics_send_subtitle">এটি কোনো GitHub issue বা বার্তায় পেস্ট করুন</string>
+    <string name="diagnostics_share_action">শেয়ার করুন</string>
+    <string name="diagnostics_copy_action">কপি করুন</string>
+    <string name="diagnostics_copied">রিপোর্ট কপি করা হয়েছে</string>
+    <string name="diagnostics_clear_title">সাম্প্রতিক ত্রুটি মুছুন</string>
+    <string name="diagnostics_clear_subtitle">সমস্যা পুনরায় তৈরি করার আগে একটি খালি তালিকা থেকে শুরু করুন</string>
+    <string name="diagnostics_clear_action">মুছুন</string>
+    <string name="diagnostics_loading">রিপোর্ট তৈরি হচ্ছে…</string>
+</resources>

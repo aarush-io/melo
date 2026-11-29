@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Raport diagnostyczny</string>
+    <string name="diagnostics_subtitle">Ostatnie błędy do załączenia w zgłoszeniu problemu</string>
+    <string name="diagnostics_description">Raport zawiera wersje aplikacji i systemu Android, uprawnienia Twojego planu Spotify, rozmiar biblioteki oraz ostatnie błędy. Nie zawiera nazwy użytkownika, adresu e-mail, hasła, tokenu ani identyfikatorów utworów i playlist. Odtwórz problem, a następnie udostępnij raport.</string>
+    <string name="diagnostics_send_title">Udostępnij raport</string>
+    <string name="diagnostics_send_subtitle">Wklej go w zgłoszeniu na GitHubie lub w wiadomości</string>
+    <string name="diagnostics_share_action">Udostępnij</string>
+    <string name="diagnostics_copy_action">Kopiuj</string>
+    <string name="diagnostics_copied">Skopiowano raport</string>
+    <string name="diagnostics_clear_title">Wyczyść ostatnie błędy</string>
+    <string name="diagnostics_clear_subtitle">Zacznij od pustej listy przed odtworzeniem problemu</string>
+    <string name="diagnostics_clear_action">Wyczyść</string>
+    <string name="diagnostics_loading">Przygotowywanie raportu…</string>
+</resources>

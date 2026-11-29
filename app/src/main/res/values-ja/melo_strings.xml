@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="melo_home_eyebrow">音をオンに。世界をオフに。</string>
+    <string name="melo_home_title">あなたの音楽。\nただそれだけ。</string>
+    <string name="melo_home_subtitle">ノイズを減らして、もっと音楽を。</string>
+    <string name="melo_discover">音楽を探す</string>
+    <string name="melo_intro">聴くための場所。</string>
+    <string name="melo_intro_sources">Spotify。YouTube Music。ローカルファイル。\nすべてがひとつの静かな場所に。</string>
+    <string name="melo_edition">MELO / MUSIC, SIMPLIFIED</string>
+    <string name="melo_updates_unavailable">このビルドではMeloのアップデートが設定されていません。</string>
+    <string name="melo_previous">前のトラック</string>
+    <string name="melo_next">次のトラック</string>
+    <string name="melo_pause">一時停止</string>
+    <string name="melo_player_description">Meloプレーヤー: %1$s</string>
+    <string name="melo_home_compact_title">今すぐ聴く</string>
+    <string name="melo_cover_of">%1$sのカバー</string>
+    <string name="melo_connecting">デバイスに接続中…</string>
+    <string name="melo_preparing">再生を準備中…</string>
+    <string name="melo_loading_audio">オーディオを読み込み中…</string>
+    <string name="melo_audio_details">オーディオの詳細</string>
+    <string name="melo_loading_library">音楽を読み込み中…</string>
+    <string name="melo_library_error_title">音楽を更新できませんでした</string>
+    <string name="melo_retry">再試行</string>
+    <string name="melo_empty_home_title">次のお気に入りを見つけよう</string>
+    <string name="melo_empty_home_body">曲を再生するかプレイリストを保存すると、ここに音楽が表示されます。</string>
+    <string name="melo_empty_library_title">コレクションはここから</string>
+    <string name="melo_empty_library_body">好きな音楽を保存すると、ここに表示されます。</string>
+    <string name="melo_empty_playlists_body">まとめておきたい曲のためのプレイリストを作成しましょう。</string>
+    <string name="melo_create_playlist">プレイリストを作成</string>
+</resources>

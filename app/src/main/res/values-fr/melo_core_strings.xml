@@ -609,4 +609,12 @@
     <string name="pipeline_exact_resampled">Non — rééchantillonné</string>
     <string name="pipeline_exact_unknown">Inconnu tant que le titre n’a pas démarré</string>
     <string name="pipeline_mixer_note">Le mixeur d’Android peut encore rééchantillonner après Melo.</string>
+    <plurals name="track_count">
+        <item quantity="one">%1$d titre</item>
+        <item quantity="other">%1$d titres</item>
+    </plurals>
+    <string name="radio_title">Radio de %1$s</string>
+    <string name="unit_kb">Ko</string>
+    <string name="unit_mb">Mo</string>
+    <string name="unit_gb">Go</string>
 </resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnoserapport</string>
+    <string name="diagnostics_subtitle">Recente fouten, om bij een bugrapport te voegen</string>
+    <string name="diagnostics_description">Het rapport vermeldt de app- en Android-versies, de rechten van je Spotify-abonnement, de grootte van je bibliotheek en recente fouten. Het bevat geen gebruikersnaam, e-mailadres, wachtwoord, token of nummer- en afspeellijst-ID\'s. Reproduceer het probleem en deel daarna het rapport.</string>
+    <string name="diagnostics_send_title">Rapport delen</string>
+    <string name="diagnostics_send_subtitle">Plak het in een GitHub-issue of een bericht</string>
+    <string name="diagnostics_share_action">Delen</string>
+    <string name="diagnostics_copy_action">Kopiëren</string>
+    <string name="diagnostics_copied">Rapport gekopieerd</string>
+    <string name="diagnostics_clear_title">Recente fouten wissen</string>
+    <string name="diagnostics_clear_subtitle">Begin met een lege lijst voordat je een probleem reproduceert</string>
+    <string name="diagnostics_clear_action">Wissen</string>
+    <string name="diagnostics_loading">Rapport voorbereiden…</string>
+</resources>

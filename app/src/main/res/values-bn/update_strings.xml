@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_settings_title">আপডেট পরীক্ষা করুন</string>
+    <string name="update_checking">আপডেট পরীক্ষা করা হচ্ছে…</string>
+    <string name="update_available">আপডেট উপলব্ধ</string>
+    <string name="update_installed">ইনস্টল করা সংস্করণ: %1$s</string>
+    <string name="update_action">আপডেট করুন</string>
+    <string name="update_later">পরে</string>
+    <string name="update_close">বন্ধ করুন</string>
+    <string name="update_cancel">বাতিল করুন</string>
+    <string name="update_retry">আবার চেষ্টা করুন</string>
+    <string name="update_release_page">রিলিজ পৃষ্ঠা</string>
+    <string name="update_no_apk">এই সংস্করণটি ডাউনলোড করতে রিলিজ পৃষ্ঠা খুলুন।</string>
+    <string name="update_downloading">আপডেট ডাউনলোড হচ্ছে</string>
+    <string name="update_downloaded">%1$s MB ডাউনলোড হয়েছে</string>
+    <string name="update_ready">ইনস্টল করার জন্য প্রস্তুত</string>
+    <string name="update_install">ইনস্টল করুন</string>
+    <string name="update_install_description">Android আপনাকে আপডেটটি নিশ্চিত করতে বলবে। অনুরোধ করলে, Melo-কে অ্যাপ ইনস্টল করার অনুমতি দিন এবং চালিয়ে যেতে এখানে ফিরে আসুন।</string>
+    <string name="update_failed_title">আপডেট উপলব্ধ নয়</string>
+    <string name="update_check_failed">আপডেট পরীক্ষা করা যায়নি। আবার চেষ্টা করুন অথবা রিলিজ পৃষ্ঠা খুলুন।</string>
+    <string name="update_download_failed">আপডেটটি ডাউনলোড বা যাচাই করা যায়নি। আবার চেষ্টা করুন অথবা রিলিজ পৃষ্ঠা খুলুন।</string>
+    <string name="update_current_title">হালনাগাদ আছে</string>
+    <string name="update_current_description">Melo %1$s। এর চেয়ে নতুন কোনো সংস্করণ উপলব্ধ নেই।</string>
+    <string name="update_now">এখনই আপডেট করুন</string>
+    <string name="update_not_today">আজ নয়</string>
+    <string name="update_eyebrow_new">নতুন সংস্করণ</string>
+    <string name="update_eyebrow_updated">এইমাত্র আপডেট হয়েছে</string>
+    <string name="update_you_have">আপনার কাছে %1$s আছে</string>
+    <string name="update_you_have_size">আপনার কাছে %1$s আছে · %2$s MB</string>
+    <string name="update_progress_of">%2$s MB-এর মধ্যে %1$s</string>
+    <string name="update_notes_subtitle">এই সংস্করণে যা যা পরিবর্তন হয়েছে।</string>
+    <string name="update_continue">চালিয়ে যান</string>
+    <string name="community_invite_eyebrow">কমিউনিটি</string>
+    <string name="community_invite_title">Melo কমিউনিটিতে যোগ দিন</string>
+    <string name="community_invite_message">Melo আপডেট করার জন্য ধন্যবাদ। মতামত জানাতে, সাহায্য পেতে এবং খবরাখবর জানতে আমাদের Discord-এ যোগ দিন।</string>
+    <string name="community_invite_join">Discord-এ যোগ দিন</string>
+    <string name="community_invite_later">হয়তো পরে</string>
+</resources>

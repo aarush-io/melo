@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_settings_title">アップデートを確認</string>
+    <string name="update_checking">アップデートを確認中…</string>
+    <string name="update_available">アップデートが利用可能です</string>
+    <string name="update_installed">インストール済みバージョン: %1$s</string>
+    <string name="update_action">アップデート</string>
+    <string name="update_later">後で</string>
+    <string name="update_close">閉じる</string>
+    <string name="update_cancel">キャンセル</string>
+    <string name="update_retry">再試行</string>
+    <string name="update_release_page">リリースページ</string>
+    <string name="update_no_apk">リリースページを開いてこのバージョンをダウンロードしてください。</string>
+    <string name="update_downloading">アップデートをダウンロード中</string>
+    <string name="update_downloaded">%1$s MB ダウンロード済み</string>
+    <string name="update_ready">インストール準備完了</string>
+    <string name="update_install">インストール</string>
+    <string name="update_install_description">Androidからアップデートの確認が求められます。プロンプトが表示されたら、Meloによるアプリのインストールを許可し、ここに戻って続行してください。</string>
+    <string name="update_failed_title">アップデートを利用できません</string>
+    <string name="update_check_failed">アップデートを確認できませんでした。再試行するか、リリースページを開いてください。</string>
+    <string name="update_download_failed">アップデートをダウンロードまたは検証できませんでした。再試行するか、リリースページを開いてください。</string>
+    <string name="update_current_title">最新です</string>
+    <string name="update_current_description">Melo %1$s。新しいバージョンはありません。</string>
+    <string name="update_now">今すぐアップデート</string>
+    <string name="update_not_today">今はしない</string>
+    <string name="update_eyebrow_new">新しいバージョン</string>
+    <string name="update_eyebrow_updated">アップデート完了</string>
+    <string name="update_you_have">現在のバージョン: %1$s</string>
+    <string name="update_you_have_size">現在 %1$s · %2$s MB</string>
+    <string name="update_progress_of">%1$s / %2$s MB</string>
+    <string name="update_notes_subtitle">このバージョンの変更点です。</string>
+    <string name="update_continue">続行</string>
+    <string name="community_invite_eyebrow">コミュニティ</string>
+    <string name="community_invite_title">Meloコミュニティに参加</string>
+    <string name="community_invite_message">Meloをアップデートしていただきありがとうございます。Discordに参加してフィードバックを共有したり、サポートを受けたり、最新情報をチェックしたりしましょう。</string>
+    <string name="community_invite_join">Discordに参加</string>
+    <string name="community_invite_later">後で</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">डायग्नोस्टिक रिपोर्ट</string>
+    <string name="diagnostics_subtitle">बग रिपोर्ट में जोड़ने के लिए हाल की त्रुटियाँ</string>
+    <string name="diagnostics_description">इस रिपोर्ट में ऐप और Android के संस्करण, आपके Spotify प्लान की सुविधाएँ, लाइब्रेरी का आकार और हाल की त्रुटियाँ शामिल होती हैं। इसमें कोई उपयोगकर्ता नाम, ईमेल पता, पासवर्ड, टोकन या ट्रैक और प्लेलिस्ट ID शामिल नहीं होती। समस्या को फिर से उत्पन्न करें, फिर रिपोर्ट साझा करें।</string>
+    <string name="diagnostics_send_title">रिपोर्ट साझा करें</string>
+    <string name="diagnostics_send_subtitle">इसे किसी GitHub issue या संदेश में पेस्ट करें</string>
+    <string name="diagnostics_share_action">साझा करें</string>
+    <string name="diagnostics_copy_action">कॉपी करें</string>
+    <string name="diagnostics_copied">रिपोर्ट कॉपी हो गई</string>
+    <string name="diagnostics_clear_title">हाल की त्रुटियाँ साफ़ करें</string>
+    <string name="diagnostics_clear_subtitle">किसी समस्या को फिर से उत्पन्न करने से पहले खाली सूची से शुरू करें</string>
+    <string name="diagnostics_clear_action">साफ़ करें</string>
+    <string name="diagnostics_loading">रिपोर्ट तैयार की जा रही है…</string>
+</resources>

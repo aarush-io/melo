@@ -475,7 +475,22 @@ private fun BehaviorSettings(model: MeloModel, navController: NavHostController)
                 description = stringResource(R.string.settings_app_language_subtitle),
                 options = mapOf(
                     AppSettings.LANGUAGE_SYSTEM to stringResource(R.string.settings_language_system),
-                    "fr" to "Français", "en" to "English",
+                    "bn" to "বাংলা",
+                    "cs" to "Čeština",
+                    "de" to "Deutsch",
+                    "en" to "English",
+                    "es" to "Español",
+                    "fr" to "Français",
+                    "hi" to "हिन्दी",
+                    "it" to "Italiano",
+                    "ja" to "日本語",
+                    "ko" to "한국어",
+                    "nl" to "Nederlands",
+                    "pl" to "Polski",
+                    "pt" to "Português",
+                    "ro" to "Română",
+                    "ru" to "Русский",
+                    "uk" to "Українська",
                 ),
                 selectedKey = s.language,
                 onSelectionChanged = { key -> update { it.copy(language = key) }; AppLocales.apply(context, key) },
@@ -538,14 +553,7 @@ private fun BehaviorSettings(model: MeloModel, navController: NavHostController)
     }
 }
 
-private fun sizeUnit(bytes: String, octets: String) = if (java.util.Locale.getDefault().language == "fr") octets else bytes
-
-internal fun formatSize(bytes: Long): String = when {
-    // French writes octets (Ko, Mo, Go); every other language gets bytes (KB, MB, GB).
-    bytes >= 1L shl 30 -> String.format(java.util.Locale.getDefault(), "%.1f %s", bytes / (1L shl 30).toDouble(), sizeUnit("GB", "Go"))
-    bytes >= 1L shl 20 -> String.format(java.util.Locale.getDefault(), "%.0f %s", bytes / (1L shl 20).toDouble(), sizeUnit("MB", "Mo"))
-    else -> "${bytes / 1024} ${sizeUnit("KB", "Ko")}"
-}
+internal fun formatSize(bytes: Long): String = `in`.melo.utils.formatByteSize(bytes)
 
 @Composable
 private fun StorageSettings(model: MeloModel, navController: NavHostController) {

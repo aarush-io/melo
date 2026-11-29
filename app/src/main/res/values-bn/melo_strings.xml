@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="melo_home_eyebrow">শব্দ চালু। দুনিয়া বন্ধ।</string>
+    <string name="melo_home_title">আপনার সংগীত।\nআর কিছু নয়।</string>
+    <string name="melo_home_subtitle">একটু কম কোলাহল। অনেক বেশি সংগীত।</string>
+    <string name="melo_discover">সংগীত খুঁজুন</string>
+    <string name="melo_intro">শোনার জন্য তৈরি।</string>
+    <string name="melo_intro_sources">Spotify. YouTube Music. আপনার ফাইল।\nসবই এক শান্ত জায়গায়।</string>
+    <string name="melo_edition">MELO / সহজ সংগীত</string>
+    <string name="melo_updates_unavailable">এই বিল্ডের জন্য Melo আপডেট কনফিগার করা নেই।</string>
+    <string name="melo_previous">আগের ট্র্যাক</string>
+    <string name="melo_next">পরবর্তী ট্র্যাক</string>
+    <string name="melo_pause">বিরতি</string>
+    <string name="melo_player_description">Melo প্লেয়ার: %1$s</string>
+    <string name="melo_home_compact_title">এখনই শুনুন</string>
+    <string name="melo_cover_of">%1$s-এর কভার</string>
+    <string name="melo_connecting">ডিভাইসের সাথে সংযুক্ত হচ্ছে…</string>
+    <string name="melo_preparing">প্লেব্যাক প্রস্তুত হচ্ছে…</string>
+    <string name="melo_loading_audio">অডিও লোড হচ্ছে…</string>
+    <string name="melo_audio_details">অডিওর বিবরণ</string>
+    <string name="melo_loading_library">আপনার সংগীত লোড হচ্ছে…</string>
+    <string name="melo_library_error_title">আপনার সংগীত রিফ্রেশ করা যায়নি</string>
+    <string name="melo_retry">আবার চেষ্টা করুন</string>
+    <string name="melo_empty_home_title">আপনার পরবর্তী পছন্দের গান খুঁজুন</string>
+    <string name="melo_empty_home_body">একটি গান চালান বা একটি প্লেলিস্ট সংরক্ষণ করুন। আপনার সংগীত এখানে দেখা যাবে।</string>
+    <string name="melo_empty_library_title">আপনার সংগ্রহ এখান থেকে শুরু হয়</string>
+    <string name="melo_empty_library_body">আপনার পছন্দের সংগীত এখানে পেতে সংরক্ষণ করুন।</string>
+    <string name="melo_empty_playlists_body">যে গানগুলো একসাথে রাখতে চান তার জন্য একটি প্লেলিস্ট তৈরি করুন।</string>
+    <string name="melo_create_playlist">প্লেলিস্ট তৈরি করুন</string>
+</resources>

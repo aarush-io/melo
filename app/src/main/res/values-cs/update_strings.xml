@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_settings_title">Zkontrolovat aktualizace</string>
+    <string name="update_checking">Kontrola aktualizací…</string>
+    <string name="update_available">Aktualizace k dispozici</string>
+    <string name="update_installed">Nainstalovaná verze: %1$s</string>
+    <string name="update_action">Aktualizovat</string>
+    <string name="update_later">Později</string>
+    <string name="update_close">Zavřít</string>
+    <string name="update_cancel">Zrušit</string>
+    <string name="update_retry">Zkusit znovu</string>
+    <string name="update_release_page">Stránka vydání</string>
+    <string name="update_no_apk">Otevřete stránku vydání a stáhněte tuto verzi.</string>
+    <string name="update_downloading">Stahování aktualizace</string>
+    <string name="update_downloaded">Staženo %1$s MB</string>
+    <string name="update_ready">Připraveno k instalaci</string>
+    <string name="update_install">Instalovat</string>
+    <string name="update_install_description">Android vás požádá o potvrzení aktualizace. Pokud se zobrazí výzva, povolte aplikaci Melo instalovat aplikace a vraťte se sem pro pokračování.</string>
+    <string name="update_failed_title">Aktualizace není dostupná</string>
+    <string name="update_check_failed">Nepodařilo se zkontrolovat aktualizace. Zkuste to znovu nebo otevřete stránku vydání.</string>
+    <string name="update_download_failed">Aktualizaci se nepodařilo stáhnout nebo ověřit. Zkuste to znovu nebo otevřete stránku vydání.</string>
+    <string name="update_current_title">Aktuální verze</string>
+    <string name="update_current_description">Melo %1$s. Žádná novější verze není k dispozici.</string>
+    <string name="update_now">Aktualizovat nyní</string>
+    <string name="update_not_today">Dnes ne</string>
+    <string name="update_eyebrow_new">Nová verze</string>
+    <string name="update_eyebrow_updated">Právě aktualizováno</string>
+    <string name="update_you_have">Máte verzi %1$s</string>
+    <string name="update_you_have_size">Máte verzi %1$s · %2$s MB</string>
+    <string name="update_progress_of">%1$s z %2$s MB</string>
+    <string name="update_notes_subtitle">Tady je přehled změn v této verzi.</string>
+    <string name="update_continue">Pokračovat</string>
+    <string name="community_invite_eyebrow">Komunita</string>
+    <string name="community_invite_title">Připojte se ke komunitě Melo</string>
+    <string name="community_invite_message">Děkujeme za aktualizaci Melo. Připojte se k nám na Discordu, sdílejte zpětnou vazbu, získejte pomoc a zůstaňte v obraze.</string>
+    <string name="community_invite_join">Připojit se na Discord</string>
+    <string name="community_invite_later">Možná později</string>
+</resources>

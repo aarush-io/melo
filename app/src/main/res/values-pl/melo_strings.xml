@@ -1,0 +1,29 @@
+<resources>
+    <string name="melo_home_eyebrow">DŹWIĘK WŁĄCZONY. ŚWIAT WYŁĄCZONY.</string>
+    <string name="melo_home_title">Twoja muzyka.\nNic więcej.</string>
+    <string name="melo_home_subtitle">Trochę mniej hałasu. Dużo więcej muzyki.</string>
+    <string name="melo_discover">Odkrywaj muzykę</string>
+    <string name="melo_intro">Stworzone do słuchania.</string>
+    <string name="melo_intro_sources">Spotify. YouTube Music. Twoje pliki.\nWszystko w jednym spokojnym miejscu.</string>
+    <string name="melo_edition">MELO / MUZYKA, PROŚCIEJ</string>
+    <string name="melo_updates_unavailable">Aktualizacje Melo nie są skonfigurowane dla tej kompilacji.</string>
+    <string name="melo_previous">Poprzedni utwór</string>
+    <string name="melo_next">Następny utwór</string>
+    <string name="melo_pause">Wstrzymaj</string>
+    <string name="melo_player_description">Odtwarzacz Melo: %1$s</string>
+    <string name="melo_home_compact_title">Posłuchaj teraz</string>
+    <string name="melo_cover_of">Okładka: %1$s</string>
+    <string name="melo_connecting">Łączenie z urządzeniem…</string>
+    <string name="melo_preparing">Przygotowywanie odtwarzania…</string>
+    <string name="melo_loading_audio">Ładowanie dźwięku…</string>
+    <string name="melo_audio_details">Szczegóły dźwięku</string>
+    <string name="melo_loading_library">Ładowanie Twojej muzyki…</string>
+    <string name="melo_library_error_title">Nie udało się odświeżyć muzyki</string>
+    <string name="melo_retry">Spróbuj ponownie</string>
+    <string name="melo_empty_home_title">Znajdź coś nowego dla siebie</string>
+    <string name="melo_empty_home_body">Odtwórz utwór lub zapisz playlistę. Twoja muzyka pojawi się tutaj.</string>
+    <string name="melo_empty_library_title">Tu zaczyna się Twoja kolekcja</string>
+    <string name="melo_empty_library_body">Zapisz ulubioną muzykę, aby mieć ją tutaj pod ręką.</string>
+    <string name="melo_empty_playlists_body">Utwórz playlistę dla utworów, które chcesz trzymać razem.</string>
+    <string name="melo_create_playlist">Utwórz playlistę</string>
+</resources>

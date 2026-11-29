@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostická zpráva</string>
+    <string name="diagnostics_subtitle">Nedávné chyby k přiložení k hlášení chyby</string>
+    <string name="diagnostics_description">Zpráva uvádí verze aplikace a systému Android, oprávnění vašeho tarifu Spotify, velikosti knihovny a nedávné chyby. Neobsahuje uživatelské jméno, e-mailovou adresu, heslo, token ani ID skladeb a playlistů. Problém zopakujte a poté zprávu sdílejte.</string>
+    <string name="diagnostics_send_title">Sdílet zprávu</string>
+    <string name="diagnostics_send_subtitle">Vložte ji do hlášení na GitHubu nebo do zprávy</string>
+    <string name="diagnostics_share_action">Sdílet</string>
+    <string name="diagnostics_copy_action">Kopírovat</string>
+    <string name="diagnostics_copied">Zpráva zkopírována</string>
+    <string name="diagnostics_clear_title">Vymazat nedávné chyby</string>
+    <string name="diagnostics_clear_subtitle">Před opakováním problému začněte s prázdným seznamem</string>
+    <string name="diagnostics_clear_action">Vymazat</string>
+    <string name="diagnostics_loading">Příprava zprávy…</string>
+</resources>

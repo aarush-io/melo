@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_settings_title">업데이트 확인</string>
+    <string name="update_checking">업데이트 확인 중…</string>
+    <string name="update_available">업데이트 사용 가능</string>
+    <string name="update_installed">설치된 버전: %1$s</string>
+    <string name="update_action">업데이트</string>
+    <string name="update_later">나중에</string>
+    <string name="update_close">닫기</string>
+    <string name="update_cancel">취소</string>
+    <string name="update_retry">다시 시도</string>
+    <string name="update_release_page">릴리스 페이지</string>
+    <string name="update_no_apk">이 버전을 다운로드하려면 릴리스 페이지를 여세요.</string>
+    <string name="update_downloading">업데이트 다운로드 중</string>
+    <string name="update_downloaded">%1$s MB 다운로드됨</string>
+    <string name="update_ready">설치 준비 완료</string>
+    <string name="update_install">설치</string>
+    <string name="update_install_description">Android에서 업데이트 확인을 요청합니다. 메시지가 표시되면 Melo가 앱을 설치하도록 허용한 후 여기로 돌아와 계속하세요.</string>
+    <string name="update_failed_title">업데이트를 사용할 수 없음</string>
+    <string name="update_check_failed">업데이트를 확인할 수 없습니다. 다시 시도하거나 릴리스 페이지를 여세요.</string>
+    <string name="update_download_failed">업데이트를 다운로드하거나 확인할 수 없습니다. 다시 시도하거나 릴리스 페이지를 여세요.</string>
+    <string name="update_current_title">최신 버전입니다</string>
+    <string name="update_current_description">Melo %1$s. 사용 가능한 새 버전이 없습니다.</string>
+    <string name="update_now">지금 업데이트</string>
+    <string name="update_not_today">오늘은 안 함</string>
+    <string name="update_eyebrow_new">새 버전</string>
+    <string name="update_eyebrow_updated">방금 업데이트됨</string>
+    <string name="update_you_have">현재 버전: %1$s</string>
+    <string name="update_you_have_size">현재 %1$s · %2$s MB</string>
+    <string name="update_progress_of">%1$s / %2$s MB</string>
+    <string name="update_notes_subtitle">이 버전에서 변경된 내용입니다.</string>
+    <string name="update_continue">계속</string>
+    <string name="community_invite_eyebrow">커뮤니티</string>
+    <string name="community_invite_title">Melo 커뮤니티 참여하기</string>
+    <string name="community_invite_message">Melo를 업데이트해 주셔서 감사합니다. Discord에 참여해 의견을 공유하고, 도움을 받으며, 최신 소식을 받아보세요.</string>
+    <string name="community_invite_join">Discord 참여</string>
+    <string name="community_invite_later">나중에 하기</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="melo_home_eyebrow">ЗВУК УВІМК. СВІТ ВИМК.</string>
+    <string name="melo_home_title">Ваша музика.\nНічого зайвого.</string>
+    <string name="melo_home_subtitle">Трохи менше шуму. Набагато більше музики.</string>
+    <string name="melo_discover">Відкрийте музику</string>
+    <string name="melo_intro">Створено для слухання.</string>
+    <string name="melo_intro_sources">Spotify. YouTube Music. Ваші файли.\nУсе в одному тихому місці.</string>
+    <string name="melo_edition">MELO / МУЗИКА, ПРОСТІШЕ</string>
+    <string name="melo_updates_unavailable">Оновлення Melo не налаштовані для цієї збірки.</string>
+    <string name="melo_previous">Попередній трек</string>
+    <string name="melo_next">Наступний трек</string>
+    <string name="melo_pause">Пауза</string>
+    <string name="melo_player_description">Плеєр Melo: %1$s</string>
+    <string name="melo_home_compact_title">Слухати зараз</string>
+    <string name="melo_cover_of">Обкладинка %1$s</string>
+    <string name="melo_connecting">Підключення до пристрою…</string>
+    <string name="melo_preparing">Підготовка відтворення…</string>
+    <string name="melo_loading_audio">Завантаження аудіо…</string>
+    <string name="melo_audio_details">Відомості про аудіо</string>
+    <string name="melo_loading_library">Завантаження вашої музики…</string>
+    <string name="melo_library_error_title">Не вдалося оновити музику</string>
+    <string name="melo_retry">Спробувати ще раз</string>
+    <string name="melo_empty_home_title">Знайдіть нову улюблену</string>
+    <string name="melo_empty_home_body">Увімкніть пісню або збережіть плейлист. Ваша музика з’явиться тут.</string>
+    <string name="melo_empty_library_title">Ваша колекція починається тут</string>
+    <string name="melo_empty_library_body">Зберігайте улюблену музику, щоб знаходити її тут.</string>
+    <string name="melo_empty_playlists_body">Створіть плейлист для пісень, які хочете тримати разом.</string>
+    <string name="melo_create_playlist">Створити плейлист</string>
+</resources>

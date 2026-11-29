@@ -1,0 +1,29 @@
+<resources>
+    <string name="melo_home_eyebrow">ZVUK ZAPNUT. SVĚT VYPNUT.</string>
+    <string name="melo_home_title">Vaše hudba.\nNic jiného.</string>
+    <string name="melo_home_subtitle">O něco méně hluku. Mnohem více hudby.</string>
+    <string name="melo_discover">Objevujte hudbu</string>
+    <string name="melo_intro">Stvořeno k poslechu.</string>
+    <string name="melo_intro_sources">Spotify. YouTube Music. Vaše soubory.\nVše na jednom klidném místě.</string>
+    <string name="melo_edition">MELO / HUDBA, JEDNODUŠE</string>
+    <string name="melo_updates_unavailable">Aktualizace Melo nejsou pro toto sestavení nakonfigurovány.</string>
+    <string name="melo_previous">Předchozí skladba</string>
+    <string name="melo_next">Další skladba</string>
+    <string name="melo_pause">Pozastavit</string>
+    <string name="melo_player_description">Přehrávač Melo: %1$s</string>
+    <string name="melo_home_compact_title">Poslechněte si teď</string>
+    <string name="melo_cover_of">Obal: %1$s</string>
+    <string name="melo_connecting">Připojování k zařízení…</string>
+    <string name="melo_preparing">Příprava přehrávání…</string>
+    <string name="melo_loading_audio">Načítání zvuku…</string>
+    <string name="melo_audio_details">Podrobnosti zvuku</string>
+    <string name="melo_loading_library">Načítání vaší hudby…</string>
+    <string name="melo_library_error_title">Nepodařilo se obnovit vaši hudbu</string>
+    <string name="melo_retry">Zkusit znovu</string>
+    <string name="melo_empty_home_title">Najděte si nového favorita</string>
+    <string name="melo_empty_home_body">Přehrajte skladbu nebo uložte playlist. Vaše hudba se objeví zde.</string>
+    <string name="melo_empty_library_title">Vaše sbírka začíná zde</string>
+    <string name="melo_empty_library_body">Uložte si hudbu, kterou máte rádi, abyste ji zde našli.</string>
+    <string name="melo_empty_playlists_body">Vytvořte playlist pro skladby, které chcete mít pohromadě.</string>
+    <string name="melo_create_playlist">Vytvořit playlist</string>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_settings_title">Проверить обновления</string>
+    <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_available">Доступно обновление</string>
+    <string name="update_installed">Установленная версия: %1$s</string>
+    <string name="update_action">Обновить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_close">Закрыть</string>
+    <string name="update_cancel">Отмена</string>
+    <string name="update_retry">Повторить</string>
+    <string name="update_release_page">Страница релиза</string>
+    <string name="update_no_apk">Откройте страницу релиза, чтобы скачать эту версию.</string>
+    <string name="update_downloading">Загрузка обновления</string>
+    <string name="update_downloaded">Загружено %1$s МБ</string>
+    <string name="update_ready">Готово к установке</string>
+    <string name="update_install">Установить</string>
+    <string name="update_install_description">Android попросит подтвердить обновление. При запросе разрешите Melo установку приложений и вернитесь сюда, чтобы продолжить.</string>
+    <string name="update_failed_title">Обновление недоступно</string>
+    <string name="update_check_failed">Не удалось проверить обновления. Попробуйте снова или откройте страницу релиза.</string>
+    <string name="update_download_failed">Не удалось скачать или проверить обновление. Попробуйте снова или откройте страницу релиза.</string>
+    <string name="update_current_title">Актуальная версия</string>
+    <string name="update_current_description">Melo %1$s. Более новых версий нет.</string>
+    <string name="update_now">Обновить сейчас</string>
+    <string name="update_not_today">Не сегодня</string>
+    <string name="update_eyebrow_new">Новая версия</string>
+    <string name="update_eyebrow_updated">Только что обновлено</string>
+    <string name="update_you_have">У вас %1$s</string>
+    <string name="update_you_have_size">У вас %1$s · %2$s МБ</string>
+    <string name="update_progress_of">%1$s из %2$s МБ</string>
+    <string name="update_notes_subtitle">Что изменилось в этой версии.</string>
+    <string name="update_continue">Продолжить</string>
+    <string name="community_invite_eyebrow">Сообщество</string>
+    <string name="community_invite_title">Присоединяйтесь к сообществу Melo</string>
+    <string name="community_invite_message">Спасибо за обновление Melo! Заходите в наш Discord, чтобы делиться отзывами, получать помощь и следить за новостями.</string>
+    <string name="community_invite_join">Перейти в Discord</string>
+    <string name="community_invite_later">Может быть, позже</string>
+</resources>
