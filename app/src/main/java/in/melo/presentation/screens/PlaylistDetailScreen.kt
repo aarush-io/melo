@@ -326,7 +326,10 @@ fun PlaylistDetailScreen(model: MeloModel, navController: NavHostController, pla
                         if (suggestionError != null) item { Text(suggestionError.orEmpty(), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
                         itemsIndexed(suggestions.take(5), key = { _, track -> "suggestion:${track.id}" }) { _, track ->
                             Row(Modifier.fillMaxWidth().padding(MeloLayout.Space3), verticalAlignment = Alignment.CenterVertically) {
-                                coil.compose.AsyncImage(track.imageUrl, null, Modifier.size(48.dp))
+                                coil.compose.AsyncImage(
+                                    track.imageUrl, null,
+                                    Modifier.size((48.dp * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(28.dp, 88.dp))
+                                )
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(track.subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

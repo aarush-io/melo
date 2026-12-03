@@ -129,8 +129,10 @@ fun EnhancedSongListItem(
 ) {
     val longPress: () -> Unit = onLongPress ?: { onMoreOptionsClick(song) }
     val compact = `in`.melo.presentation.components.LocalCompactLists.current
-    val albumArtSize = if (compact && albumArtSize == 50.dp) 38.dp else albumArtSize
-    val rowPadding = if (compact) 6.dp else 8.dp
+    val zoom = `in`.melo.presentation.components.LocalMusicZoom.current
+    val baseAlbumArtSize = if (compact && albumArtSize == 50.dp) 38.dp else albumArtSize
+    val albumArtSize = (baseAlbumArtSize * zoom).coerceIn(28.dp, 88.dp)
+    val rowPadding = ((if (compact) 6.dp else 8.dp) * zoom).coerceIn(4.dp, 14.dp)
     val albumArtTargetSizePx = with(LocalDensity.current) { albumArtSize.roundToPx() }
     val isHighlighted = isCurrentSong && !isLoading
     val transition = updateTransition(

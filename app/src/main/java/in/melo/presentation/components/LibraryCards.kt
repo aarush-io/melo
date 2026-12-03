@@ -125,7 +125,8 @@ private fun LibraryArtworkRow(
     badge: (@Composable () -> Unit)? = null,
 ) {
     val compact = LocalCompactLists.current
-    val artSize = if (compact) 40.dp else 56.dp
+    val zoom = `in`.melo.presentation.components.LocalMusicZoom.current
+    val artSize = ((if (compact) 40.dp else 56.dp) * zoom).coerceIn(32.dp, 96.dp)
     Row(
         Modifier.fillMaxWidth().clip(MeloLayout.CardShape)
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)

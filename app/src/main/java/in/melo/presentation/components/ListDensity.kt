@@ -26,7 +26,12 @@ import `in`.melo.data.MusicSource
 
 /** Compact lists: smaller rows and spacing in the library, playlists and albums. Off by default. */
 val LocalCompactLists = staticCompositionLocalOf { false }
-
+/**
+ * Shared music browsing zoom level.
+ * 1f is the default size, below 1f makes items smaller,
+ * above 1f makes items larger.
+ */
+val LocalMusicZoom = staticCompositionLocalOf { 1f }
 /** Whether the tracks of a multi-service playlist show where they come from. */
 val LocalSourceBadges = staticCompositionLocalOf { true }
 

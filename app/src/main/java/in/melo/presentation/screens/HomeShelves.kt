@@ -105,7 +105,7 @@ internal fun ShelfListRow(item: Music, ui: PlayerViewModel, onClick: () -> Unit,
     Box(Modifier.fillMaxWidth().padding(horizontal = MeloLayout.PageGutter).clip(shape).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Row(Modifier.padding(MeloLayout.Space2), verticalAlignment = Alignment.CenterVertically) {
             Cover(item, ui, MaterialTheme.colorScheme.surfaceContainerHighest,
-                if (item.kind == MusicKind.Artist) CircleShape else MeloLayout.ArtworkShape, Modifier.size(58.dp))
+                if (item.kind == MusicKind.Artist) CircleShape else MeloLayout.ArtworkShape, Modifier.size((58.dp * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(32.dp, 96.dp)))
             CardTexts(item, false, Modifier.weight(1f).padding(horizontal = MeloLayout.Space4))
         }
     }
