@@ -16,6 +16,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
@@ -71,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import `in`.melo.presentation.components.HomeGradientTopBar
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -240,6 +242,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
         mutableStateOf(sortPreferences.all.mapNotNull { (tab, key) -> (key as? String)?.let { tab to it } }.toMap())
     }
     var albumsAsList by rememberSaveable { mutableStateOf(false) }
+    var libraryZoom by rememberSaveable { mutableStateOf(1f) }
     var showSortSheet by remember { mutableStateOf(false) }
     var creatingPlaylist by remember { mutableStateOf(false) }
     val localPlaylists by model.localPlaylists.collectAsStateWithLifecycle()
@@ -462,7 +465,17 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                                     )
                                 }
                             } else {
-                                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .pointerInput(Unit) {
+                                            detectTransformGestures { _, _, zoomChange, _ ->
+                                                libraryZoom = (libraryZoom * zoomChange)
+                                                    .coerceIn(0.65f, 1.55f)
+                                            }
+                                        }
+                                ) { page ->
                                     val tab = libraryTabs[page]
                                     val isEmpty = when (tab) {
                                         LibraryTabId.PLAYLISTS -> localPlaylists.isEmpty() && youTubePlaylists.isEmpty() && content.playlists.isEmpty()
@@ -495,7 +508,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                                         // Keyed on the sort: a new sort starts the list from its top.
                                         LibraryTabId.PLAYLISTS -> PlaylistsTab(filteredPlaylists, bottomPadding, open, pin)
                                         LibraryTabId.LIKED -> LikedTab(model, ui, navController, content, bottomPadding, searchQuery)
-                                        LibraryTabId.ALBUMS -> AlbumsTab(filteredAlbums, albumsAsList, ui, bottomPadding, open, pin)
+                                        LibraryTabId.ALBUMS -> AlbumsTab(filteredAlbums, albumsAsList, libraryZoom, ui, bottomPadding, open, pin)
                                         LibraryTabId.ARTISTS -> ArtistsTab(filteredArtists, bottomPadding, open, pin)
                                         LibraryTabId.DOWNLOADS -> DownloadsTab(ui, navController, downloadsTitle, bottomPadding, filteredDownloadCollections, searchQuery)
                                         LibraryTabId.LOCAL -> LocalTab(model, ui, navController, filteredLocalTracks, localTitle, bottomPadding, searchQuery)
@@ -557,6 +570,7 @@ private fun PlaylistsTab(playlists: List<Music>, bottom: Dp, open: (Music) -> Un
 private fun AlbumsTab(
     albums: List<Music>,
     asList: Boolean,
+    zoom: Float,
     ui: PlayerViewModel,
     bottom: Dp,
     open: (Music) -> Unit,
@@ -579,7 +593,7 @@ private fun AlbumsTab(
         }
     } else {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Adaptive(minSize = (180.dp * zoom).coerceIn(112.dp, 280.dp)),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = MeloLayout.Space4, end = MeloLayout.Space4, top = 4.dp, bottom = bottom),
             verticalArrangement = Arrangement.spacedBy(if (`in`.melo.presentation.components.LocalCompactLists.current) 8.dp else 14.dp),
