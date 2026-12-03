@@ -301,13 +301,15 @@ fun SearchResultHistoryList(
             items(items, key = { "history_${it.kind}_${it.id}" }, contentType = { "search_history" }) { item ->
                 Row(
                 modifier = Modifier.fillMaxWidth().clip(MeloLayout.CardShape)
-                        .clickable { onOpen(item) }.padding(vertical = MeloLayout.Space2),
+                        .clickable { onOpen(item) }.padding(
+                            vertical = (MeloLayout.Space2 * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(4.dp, 12.dp)
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     `in`.melo.presentation.components.SmartImage(
                         model = item.imageUrl, contentDescription = null,
                         shape = if (item.kind == MusicKind.Artist) MeloLayout.ArtistShape else MeloLayout.ArtworkShape,
-                        modifier = Modifier.size(MeloLayout.ArtList),
+                        modifier = Modifier.size((MeloLayout.ArtList * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(32.dp, 88.dp)),
                     )
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

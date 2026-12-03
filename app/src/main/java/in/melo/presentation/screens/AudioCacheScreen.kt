@@ -231,13 +231,15 @@ private fun UsageCard(used: Long, limit: Long, free: Long, entries: List<CachedA
 
 @Composable
 private fun CachedTrackRow(entry: CachedAudio, selected: Boolean, onToggle: () -> Unit) {
+    val zoom = `in`.melo.presentation.components.LocalMusicZoom.current
+    val artworkSize = (48.dp * zoom).coerceIn(28.dp, 88.dp)
     Surface(
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else `in`.melo.presentation.components.pageCardColor(MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth().clip(MeloLayout.CardShape).clickable(onClick = onToggle),
     ) {
         Row(Modifier.padding(MeloLayout.Space3), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(48.dp).clip(MeloLayout.ArtworkShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                Modifier.size(artworkSize).clip(MeloLayout.ArtworkShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 when {

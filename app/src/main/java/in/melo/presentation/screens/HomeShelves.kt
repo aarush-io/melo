@@ -137,7 +137,7 @@ internal fun ShelfListRow(item: Music, ui: PlayerViewModel, onClick: () -> Unit,
             Cover(
                 item, ui, MaterialTheme.colorScheme.surfaceContainerHighest,
                 if (item.kind == MusicKind.Artist) CircleShape else MeloLayout.ArtworkShape,
-                Modifier.size(58.dp),
+                Modifier.size((58.dp * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(32.dp, 96.dp)),
                 SmartImageListTargetSize,
             )
             CardTexts(item, false, Modifier.weight(1f).padding(horizontal = MeloLayout.Space4))

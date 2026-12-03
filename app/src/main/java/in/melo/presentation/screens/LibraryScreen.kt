@@ -615,7 +615,17 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                                     )
                                 }
                             } else {
-                                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), userScrollEnabled = false) { page ->
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .pointerInput(Unit) {
+                                            detectTransformGestures { _, _, zoomChange, _ ->
+                                                musicZoom = (musicZoom * zoomChange).coerceIn(0.65f, 1.55f)
+                                            }
+                                        },
+                                    userScrollEnabled = false
+                                ) { page ->
                                     val tab = libraryTabs[page]
                                     val isEmpty = when (tab) {
                                         LibraryTabId.PLAYLISTS -> allPlaylists.isEmpty()
@@ -848,7 +858,7 @@ private fun AlbumsTab(
         }
     } else {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Adaptive(minSize = (180.dp * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(112.dp, 280.dp)),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = MeloLayout.Space4, end = MeloLayout.Space4, top = 4.dp, bottom = bottom),
             verticalArrangement = Arrangement.spacedBy(if (`in`.melo.presentation.components.LocalCompactLists.current) 8.dp else 14.dp),
