@@ -39,6 +39,11 @@ class FormatsTest {
             "1 গান" to 1,
             "18曲" to 18,
             "18곡" to 18,
+            "12 首歌曲" to 12,
+            "12首歌曲" to 12,
+            "1 首歌曲" to 1,
+            "3 首歌" to 3,
+            "1 首" to 1,
         )
         for ((subtitle, expected) in samples) {
             assertEquals("Failed for '$subtitle'", expected, parseSongCount(subtitle))
@@ -50,6 +55,8 @@ class FormatsTest {
         assertNull(parseSongCount("Playlist"))
         assertNull(parseSongCount("1989 Deluxe"))
         assertNull(parseSongCount("2024 Remaster"))
+        assertNull(parseSongCount("首歌曲"))
+        assertNull(parseSongCount("12 首歌曲合集"))
     }
 
     @Test fun localizeTrackCountConvertsRecognizedCountsAndPreservesOthers() {
@@ -59,6 +66,9 @@ class FormatsTest {
             assertEquals("1 track", localizeTrackCount("1 brano"))
             assertEquals("24 tracks", localizeTrackCount("24 brani"))
             assertEquals("1989 Deluxe", localizeTrackCount("1989 Deluxe"))
+            assertEquals("12 tracks", localizeTrackCount("12 首歌曲"))
+            assertEquals("1 track", localizeTrackCount("1首"))
+            assertEquals("我的歌单", localizeTrackCount("我的歌单"))
         } finally {
             Locale.setDefault(previous)
         }

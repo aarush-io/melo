@@ -80,7 +80,7 @@ fun formatByteSize(bytes: Long): String {
 }
 
 private val storedTrackCount = Regex(
-    """^(\d+)\s*(?:tracks?|titres?|canciones?|canción|pistas?|Titel|bran[io]|faixas?|nummers?|utwory|utworów|utwór|skladeb|skladby|skladba|dalok|dal|sange?|låtar|låt|spor|kappaletta|kappale|треков|трека|трек|пісень|пісні|пісня|треки|треків|parça|de piese|piesă|piese|κομμάτια|κομμάτι|τραγούδια|τραγούδι|lagu|bài hát|bài|เพลง|曲|곡|ट्रैक|গান|பாடல்கள்|பாடல்|مقاطع|مقطع|قطعه|آهنگ)$""",
+    """^(\d+)\s*(?:tracks?|titres?|canciones?|canción|pistas?|Titel|bran[io]|faixas?|nummers?|utwory|utworów|utwór|skladeb|skladby|skladba|dalok|dal|sange?|låtar|låt|spor|kappaletta|kappale|треков|трека|трек|пісень|пісні|пісня|треки|треків|parça|de piese|piesă|piese|κομμάτια|κομμάτι|τραγούδια|τραγούδι|lagu|bài hát|bài|เพลง|首歌曲|首歌|首|曲|곡|ट्रैक|গান|பாடல்கள்|பாடல்|مقاطع|مقطع|قطعه|آهنگ)$""",
     RegexOption.IGNORE_CASE,
 )
 

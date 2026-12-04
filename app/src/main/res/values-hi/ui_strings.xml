@@ -282,7 +282,7 @@
     <string name="queue_recommendations_no_new">कोई नए सुझाव नहीं मिले। पुनः प्रयास करें।</string>
     <string name="queue_tracks_empty">कतार फ़िलहाल खाली है।</string>
     <plurals name="queue_tracks_lined_up">
-        <item quantity="one">1 ट्रैक कतार में है।</item>
+        <item quantity="one">%d ट्रैक कतार में है।</item>
         <item quantity="other">%d ट्रैक कतार में हैं।</item>
     </plurals>
     <string name="search_action_clear_all">सभी साफ़ करें</string>
