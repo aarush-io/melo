@@ -34,6 +34,7 @@ import `in`.melo.presentation.screens.LibraryScreen
 import `in`.melo.presentation.screens.PlaylistDetailScreen
 import `in`.melo.presentation.screens.SearchScreen
 import `in`.melo.presentation.screens.EqualizerScreen
+import `in`.melo.presentation.screens.EightDScreen
 import `in`.melo.presentation.screens.SettingsCategoryScreen
 import `in`.melo.presentation.screens.SettingsScreen
 import java.net.URLDecoder
@@ -102,6 +103,7 @@ fun AppNavigation(
             `in`.melo.presentation.screens.ConvertScreen(model, navController, id, entry.arguments?.getString("target").orEmpty())
         }
         composable(Screen.Equalizer.route) { EqualizerScreen(navController = navController, playerViewModel = model.ui) }
+        composable(Screen.EightD.route) { EightDScreen(model, navController) }
         composable(
             Screen.PodcastDetail.route,
             arguments = listOf(navArgument("browseId") { type = NavType.StringType }),

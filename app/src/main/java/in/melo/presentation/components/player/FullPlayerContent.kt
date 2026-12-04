@@ -213,6 +213,8 @@ fun FullPlayerContent(
     var showOutputSheet by remember { mutableStateOf(false) }
     var showAudioPipeline by remember { mutableStateOf(false) }
     var showFetchLyricsDialog by remember { mutableStateOf(false) }
+    var showEightDIntro by rememberSaveable { mutableStateOf(false) }
+    var showEightDCustomize by rememberSaveable { mutableStateOf(false) }
     var saveLyricsLauncherContent by remember { mutableStateOf<String?>(null) }
     val lyricsSearchUiState by playerViewModel.lyricsSearchUiState.collectAsStateWithLifecycle()
     val lyricsSyncOffset by playerViewModel.lyricsSyncOffset.collectAsStateWithLifecycle()
@@ -532,9 +534,23 @@ fun FullPlayerContent(
                 shuffleTransitionInProgress = shuffleTransitionInProgress,
                 repeatModeProvider = repeatModeProvider,
                 isFavoriteProvider = isFavoriteProvider,
+                isEightDEnabled = appSettings.eightDEnabled,
                 onShuffleToggle = onShuffleToggle,
                 onRepeatToggle = onRepeatToggle,
                 onFavoriteToggle = onFavoriteToggle,
+                onEightDToggle = {
+                    val settings = playerViewModel.settings.value
+                    val enabling = !settings.eightDEnabled
+                    playerViewModel.updateSettings { it.copy(eightDEnabled = enabling) }
+                    if (enabling && !settings.eightDIntroSeen) showEightDIntro = true
+                },
+                onEightDCustomize = {
+                    showEightDCustomize = true
+                    // Someone who has already opened the controls does not need the tip later.
+                    if (!appSettings.eightDIntroSeen) {
+                        playerViewModel.updateSettings { it.copy(eightDIntroSeen = true) }
+                    }
+                },
                 toggleGap = LocalDeckSpread.current.transport,
             )
             AudioStatsCaption(
@@ -961,6 +977,35 @@ fun FullPlayerContent(
 
     if (showAudioPipeline) {
         `in`.melo.presentation.components.AudioPipelineDialog(onDismiss = { showAudioPipeline = false })
+    }
+
+    if (showEightDIntro) {
+        EightDIntroDialog(
+            onDismiss = { dontShowAgain ->
+                showEightDIntro = false
+                if (dontShowAgain) {
+                    playerViewModel.updateSettings { it.copy(eightDIntroSeen = true) }
+                }
+            },
+        )
+    }
+
+    if (showEightDCustomize) {
+        EightDCustomizeDialog(
+            intensity = appSettings.eightDIntensity,
+            reverb = appSettings.eightDReverb,
+            rotationSeconds = appSettings.eightDRotationSeconds,
+            onSave = { intensity, reverb, rotationSeconds ->
+                playerViewModel.updateSettings {
+                    it.copy(
+                        eightDIntensity = intensity,
+                        eightDReverb = reverb,
+                        eightDRotationSeconds = rotationSeconds,
+                    )
+                }
+            },
+            onDismiss = { showEightDCustomize = false },
+        )
     }
 
     val artistPickerSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)

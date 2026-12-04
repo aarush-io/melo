@@ -139,6 +139,7 @@ To compare, run `apksigner verify --print-certs Melo-vX.Y.Z.apk` from the Androi
 - **Canvas** loops behind the controls on songs that have one.
 - **A queue you can reorder**, with history, a sleep timer and shuffle that stays on if you want it to.
 - **Quality you choose.** Low, Normal, High or Lossless, set apart for Wi-Fi and mobile data.
+- **8D audio.** A real-time binaural stage that circles your head, on every source, with width, reverb and one-turn speed.
 
 ### Sound
 - **AutoMix.** Transitions timed and blended from each track's beats and vocals, or a plain crossfade of the length you choose.
@@ -148,6 +149,7 @@ To compare, run `apksigner verify --print-certs Melo-vX.Y.Z.apk` from the Androi
 - **Five app icons.** Mint, Ice Blue, Amethyst, Emerald and Monochrome. The splash screen opens in the colour you pick.
 - **Liquid Glass.** Adjust transparency, blur, saturation and tint, or switch to a solid style.
 - **Equalizer, volume normalization and gestures**, from swipe actions to the start tab.
+- **8D, your way.** Tap 8D in the player to turn it on; long-press it for width, reverb and speed, or open it from Settings, under Audio. The first time, a short tip shows the way.
 - **Discord presence.** Show what you are playing, with your choice of status, wording and buttons.
 - **Scrobbling** to Last.fm, Libre.fm, ListenBrainz and sonosphere.fm.
 - **Six languages.** English, French, German, Spanish, Italian and Brazilian Portuguese.
@@ -199,6 +201,7 @@ Bug reports, device testing, documentation and code are all welcome. Start with 
 - [Resona](https://github.com/code-saksham-hash/Resona) — YouTube Music integration.
 - [Kizzy](https://github.com/dead8309/Kizzy) — Discord Rich Presence.
 - [Doto](https://github.com/google/fonts/tree/main/ofl/doto) — wordmark font (SIL Open Font License).
+- [Skandan V](https://github.com/Skandan-V) — 8D audio, its player controls and customization.
 
 ## Disclaimer and legal
 

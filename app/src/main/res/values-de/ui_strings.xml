@@ -628,4 +628,19 @@
     <string name="playback_skipped_not_found">„%1$s“ übersprungen: nicht auf YouTube Music gefunden</string>
     <string name="playback_skipped_unavailable">„%1$s“ übersprungen: auf YouTube nicht verfügbar</string>
     <string name="onboarding_consent_crash_reports">Absturzberichte gehen an Firebase Crashlytics, damit Abstürze behoben werden. Sie enthalten keine persönlichen Daten, und du kannst sie unter Einstellungen › Datenschutz ausschalten.</string>
+    <string name="eight_d_customize_done">Fertig</string>
+    <string name="eight_d_customize_note">Änderungen werden sofort gespeichert. Du findest sie auch in den Einstellungen unter Audio.</string>
+    <string name="eight_d_customize_title">8D-Audio anpassen</string>
+    <string name="eight_d_note">Am besten mit Kopfhörern. Es gilt für alles: Spotify, YouTube Music, Add-ons und deine eigenen Dateien.</string>
+    <string name="eight_d_reverb_title">Nachhall</string>
+    <string name="eight_d_speed_note">Wie lange die Bühne braucht, um einmal um deinen Kopf zu wandern.</string>
+    <string name="eight_d_speed_title">Eine Runde</string>
+    <string name="eight_d_subtitle">Klang, der um deinen Kopf wandert</string>
+    <string name="eight_d_switch_subtitle">Berechnet die Bühne in Echtzeit auf dem Handy</string>
+    <string name="eight_d_tip_dont_show">Nicht mehr anzeigen</string>
+    <string name="eight_d_tip_message">Tippe auf 8D, um den Effekt ein- oder auszuschalten. Halte es gedrückt, um Breite, Nachhall und Geschwindigkeit zu ändern. Du findest sie auch in den Einstellungen unter Audio, 8D-Audio.</string>
+    <string name="eight_d_tip_understood">Verstanden</string>
+    <string name="eight_d_title">8D-Audio</string>
+    <string name="eight_d_width_title">Breite</string>
+    <string name="player_cd_toggle_8d">8D-Audio umschalten</string>
 </resources>

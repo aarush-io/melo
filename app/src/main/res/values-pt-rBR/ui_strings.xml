@@ -631,4 +631,19 @@
     <string name="playback_skipped_not_found">“%1$s” pulada: não encontrada no YouTube Music</string>
     <string name="playback_skipped_unavailable">“%1$s” pulada: indisponível no YouTube</string>
     <string name="onboarding_consent_crash_reports">Os relatórios de falhas vão para o Firebase Crashlytics para que as falhas sejam corrigidas. Eles não têm dados pessoais, e você pode desativá-los em Configurações › Privacidade.</string>
+    <string name="eight_d_customize_done">Concluir</string>
+    <string name="eight_d_customize_note">As alterações são salvas conforme você ajusta. Você também pode encontrá-las em Configurações, em Áudio.</string>
+    <string name="eight_d_customize_title">Personalizar o áudio 8D</string>
+    <string name="eight_d_note">Melhor com fones de ouvido. Aplica-se a tudo: Spotify, YouTube Music, complementos e seus próprios arquivos.</string>
+    <string name="eight_d_reverb_title">Reverberação</string>
+    <string name="eight_d_speed_note">Quanto tempo o palco leva para dar uma volta completa ao redor da sua cabeça.</string>
+    <string name="eight_d_speed_title">Uma volta</string>
+    <string name="eight_d_subtitle">Som que viaja ao redor da sua cabeça</string>
+    <string name="eight_d_switch_subtitle">Processa o palco em tempo real, no celular</string>
+    <string name="eight_d_tip_dont_show">Não mostrar novamente</string>
+    <string name="eight_d_tip_message">Toque em 8D para ativar ou desativar o efeito. Mantenha pressionado para alterar a largura, a reverberação e a velocidade. Você também pode encontrá-los em Configurações, em Áudio, Áudio 8D.</string>
+    <string name="eight_d_tip_understood">Entendi</string>
+    <string name="eight_d_title">Áudio 8D</string>
+    <string name="eight_d_width_title">Largura</string>
+    <string name="player_cd_toggle_8d">Ativar ou desativar o áudio 8D</string>
 </resources>

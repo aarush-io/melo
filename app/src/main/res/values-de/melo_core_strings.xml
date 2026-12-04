@@ -734,4 +734,5 @@
     <string name="for_you_edit_button">Anpassen</string>
     <string name="settings_crash_reports_title">Absturzberichte senden</string>
     <string name="settings_crash_reports_subtitle">Wenn Melo abstürzt oder ein Titel fehlschlägt, werden der Fehler, das Gerätemodell sowie die Android- und App-Version an Firebase Crashlytics gesendet. Keine Kontodaten, Titel, Künstler oder Suchen.</string>
+    <string name="pipeline_eight_d">8D-Audio</string>
 </resources>

@@ -581,6 +581,7 @@
     <string name="pipeline_bass_boost">Bass boost</string>
     <string name="pipeline_virtualizer">Virtualizer</string>
     <string name="pipeline_loudness">Loudness enhancer</string>
+    <string name="pipeline_eight_d">8D audio</string>
     <string name="pipeline_speed">Speed</string>
     <string name="pipeline_buffer">Buffer</string>
     <string name="pipeline_output_api">Output API</string>

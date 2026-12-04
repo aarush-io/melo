@@ -589,6 +589,13 @@ private fun PlaybackSettings(model: MeloModel, navController: NavHostController)
     SettingsScaffold(stringResource(R.string.settings_category_playback_title), navController) {
         SettingsSection(title = stringResource(R.string.settings_section_audio)) {
             SettingsItem(
+                title = stringResource(R.string.eight_d_title),
+                subtitle = stringResource(R.string.eight_d_subtitle),
+                leadingIcon = { Icon(MeloIcons.SurroundSound, null, tint = MaterialTheme.colorScheme.secondary) },
+                onClick = { navController.navigateSafely(Screen.EightD.route) },
+                trailingIcon = { SettingsChevron() },
+            )
+            SettingsItem(
                 title = stringResource(R.string.settings_category_equalizer_title),
                 subtitle = stringResource(R.string.settings_category_equalizer_subtitle),
                 leadingIcon = { Icon(MeloIcons.GraphicEq, null, tint = MaterialTheme.colorScheme.secondary) },

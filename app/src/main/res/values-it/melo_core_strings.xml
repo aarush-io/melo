@@ -737,4 +737,5 @@
     <string name="for_you_edit_button">Personalizza</string>
     <string name="settings_crash_reports_title">Invia segnalazioni di arresti anomali</string>
     <string name="settings_crash_reports_subtitle">Quando Melo si arresta o un brano non parte, invia l\’errore, il modello del dispositivo e le versioni di Android e dell\’app a Firebase Crashlytics. Nessun dato dell\’account, titolo, artista o ricerca viene inviato.</string>
+    <string name="pipeline_eight_d">Audio 8D</string>
 </resources>

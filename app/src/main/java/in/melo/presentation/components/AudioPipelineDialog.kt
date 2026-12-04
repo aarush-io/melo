@@ -87,6 +87,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import `in`.melo.ui.theme.MeloTextSize
+import kotlin.math.roundToInt
 
 private const val STAGES = 5
 
@@ -112,6 +113,7 @@ fun AudioPipelineDialog(onDismiss: () -> Unit) {
     val virtualizerStrength by eq.virtualizerStrength.collectAsStateWithLifecycle()
     val loudnessOn by eq.loudnessEnhancerEnabled.collectAsStateWithLifecycle()
     val loudnessStrength by eq.loudnessEnhancerStrength.collectAsStateWithLifecycle()
+    val eightD by `in`.melo.playback.EightDAudioRuntime.settings.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -268,7 +270,7 @@ fun AudioPipelineDialog(onDismiss: () -> Unit) {
                         }
 
                         // 4. What Melo does to the samples, in the order they meet it.
-                        val effectsOn = eqOn || bassOn || virtualizerOn || loudnessOn
+                        val effectsOn = eqOn || bassOn || virtualizerOn || loudnessOn || eightD.enabled
                         val bufferText = bufferText(pipeline) ?: dash
                         val verdict = when (AudioPipeline.alteration(pipeline, effectsOn)) {
                             AudioPipeline.Alteration.None -> stringResource(R.string.pipeline_exact_yes)
@@ -323,6 +325,19 @@ fun AudioPipelineDialog(onDismiss: () -> Unit) {
                             PipelineRow(
                                 stringResource(R.string.pipeline_loudness),
                                 if (loudnessOn) "%+.1f dB".format(Locale.ROOT, loudnessStrength / 100f) else off,
+                                colors.label, colors.secondaryLabel,
+                            )
+                            PipelineRow(
+                                stringResource(R.string.pipeline_eight_d),
+                                if (eightD.enabled) {
+                                    "%d s · %d%%".format(
+                                        Locale.ROOT,
+                                        eightD.rotationSeconds.roundToInt(),
+                                        (eightD.intensity * 100f).roundToInt(),
+                                    )
+                                } else {
+                                    off
+                                },
                                 colors.label, colors.secondaryLabel,
                             )
                             PipelineRow(

@@ -582,6 +582,7 @@
     <string name="pipeline_bass_boost">Basses</string>
     <string name="pipeline_virtualizer">Spatialisation</string>
     <string name="pipeline_loudness">Amplification du volume</string>
+    <string name="pipeline_eight_d">Audio 8D</string>
     <string name="pipeline_speed">Vitesse</string>
     <string name="pipeline_buffer">Tampon</string>
     <string name="pipeline_output_api">API de sortie</string>
