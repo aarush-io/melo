@@ -57,6 +57,7 @@ class FormatsTest {
         assertNull(parseSongCount("2024 Remaster"))
         assertNull(parseSongCount("首歌曲"))
         assertNull(parseSongCount("12 首歌曲合集"))
+        assertNull(parseSongCount("12 首歌曲合輯"))
     }
 
     @Test fun localizeTrackCountConvertsRecognizedCountsAndPreservesOthers() {
@@ -69,6 +70,7 @@ class FormatsTest {
             assertEquals("12 tracks", localizeTrackCount("12 首歌曲"))
             assertEquals("1 track", localizeTrackCount("1首"))
             assertEquals("我的歌单", localizeTrackCount("我的歌单"))
+            assertEquals("我的播放清單", localizeTrackCount("我的播放清單"))
         } finally {
             Locale.setDefault(previous)
         }

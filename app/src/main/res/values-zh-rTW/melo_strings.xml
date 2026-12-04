@@ -1,0 +1,29 @@
+<resources>
+    <string name="melo_home_eyebrow">打開音樂，關掉喧囂。</string>
+    <string name="melo_home_title">你的音樂。\n僅此而已。</string>
+    <string name="melo_home_subtitle">少一點喧囂，多一點音樂。</string>
+    <string name="melo_discover">探索音樂</string>
+    <string name="melo_intro">為聆聽而生。</string>
+    <string name="melo_intro_sources">Spotify、YouTube Music、你的檔案。\n都在這片寧靜裡。</string>
+    <string name="melo_edition">MELO / 音樂，化繁為簡</string>
+    <string name="melo_updates_unavailable">此版本尚未設定 Melo 更新功能。</string>
+    <string name="melo_previous">上一首</string>
+    <string name="melo_next">下一首</string>
+    <string name="melo_pause">暫停</string>
+    <string name="melo_player_description">Melo 播放器：%1$s</string>
+    <string name="melo_home_compact_title">立即聆聽</string>
+    <string name="melo_cover_of">%1$s 的封面</string>
+    <string name="melo_connecting">正在連線至裝置…</string>
+    <string name="melo_preparing">正在準備播放…</string>
+    <string name="melo_loading_audio">正在載入音訊…</string>
+    <string name="melo_audio_details">音訊詳細資訊</string>
+    <string name="melo_loading_library">正在載入你的音樂…</string>
+    <string name="melo_library_error_title">無法重新整理你的音樂</string>
+    <string name="melo_retry">再試一次</string>
+    <string name="melo_empty_home_title">找到下一首心動好歌</string>
+    <string name="melo_empty_home_body">播放歌曲或收藏播放清單，你的音樂就會出現在這裡。</string>
+    <string name="melo_empty_library_title">從這裡開始收藏</string>
+    <string name="melo_empty_library_body">收藏喜歡的音樂，就能在這裡找到。</string>
+    <string name="melo_empty_playlists_body">建立播放清單，收錄想放在一起的歌曲。</string>
+    <string name="melo_create_playlist">建立播放清單</string>
+</resources>

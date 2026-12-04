@@ -492,6 +492,7 @@ private fun BehaviorSettings(model: MeloModel, navController: NavHostController)
                     "ru" to "Русский",
                     "uk" to "Українська",
                     "zh-CN" to "简体中文",
+                    "zh-TW" to "繁體中文",
                 ),
                 selectedKey = s.language,
                 onSelectionChanged = { key -> update { it.copy(language = key) }; AppLocales.apply(context, key) },

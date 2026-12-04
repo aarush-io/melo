@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_settings_title">檢查更新</string>
+    <string name="update_checking">正在檢查更新…</string>
+    <string name="update_available">有可用的更新</string>
+    <string name="update_installed">已安裝版本：%1$s</string>
+    <string name="update_action">更新</string>
+    <string name="update_later">稍後</string>
+    <string name="update_close">關閉</string>
+    <string name="update_cancel">取消</string>
+    <string name="update_retry">重試</string>
+    <string name="update_release_page">版本發布頁面</string>
+    <string name="update_no_apk">開啟版本發布頁面以下載此版本。</string>
+    <string name="update_downloading">正在下載更新</string>
+    <string name="update_downloaded">已下載 %1$s MB</string>
+    <string name="update_ready">已準備好安裝</string>
+    <string name="update_install">安裝</string>
+    <string name="update_install_description">Android 會要求你確認更新。若出現提示，請允許 Melo 安裝應用程式，再返回此處繼續。</string>
+    <string name="update_failed_title">無法取得更新</string>
+    <string name="update_check_failed">無法檢查更新。請重試或開啟版本發布頁面。</string>
+    <string name="update_download_failed">無法下載或驗證更新。請重試或開啟版本發布頁面。</string>
+    <string name="update_current_title">已是最新版本</string>
+    <string name="update_current_description">Melo %1$s，目前沒有更新的版本。</string>
+    <string name="update_now">立即更新</string>
+    <string name="update_not_today">今天先不用</string>
+    <string name="update_eyebrow_new">新版本</string>
+    <string name="update_eyebrow_updated">剛剛更新</string>
+    <string name="update_you_have">目前版本：%1$s</string>
+    <string name="update_you_have_size">目前版本：%1$s · %2$s MB</string>
+    <string name="update_progress_of">%1$s / %2$s MB</string>
+    <string name="update_notes_subtitle">看看這個版本有哪些變更。</string>
+    <string name="update_continue">繼續</string>
+    <string name="community_invite_eyebrow">社群</string>
+    <string name="community_invite_title">加入 Melo 社群</string>
+    <string name="community_invite_message">感謝你更新 Melo。歡迎加入 Discord 社群，分享意見、尋求協助，掌握最新消息。</string>
+    <string name="community_invite_join">加入 Discord</string>
+    <string name="community_invite_later">以後再說</string>
+</resources>

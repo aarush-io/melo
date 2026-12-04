@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">診斷報告</string>
+    <string name="diagnostics_subtitle">近期錯誤，可附於錯誤回報中</string>
+    <string name="diagnostics_description">報告包含應用程式與 Android 版本、Spotify 方案權益、音樂庫大小及近期錯誤，不包含使用者名稱、電子郵件地址、密碼、權杖或歌曲與播放清單 ID。請先重現問題，再分享報告。</string>
+    <string name="diagnostics_send_title">分享報告</string>
+    <string name="diagnostics_send_subtitle">貼到 GitHub Issue 或訊息中</string>
+    <string name="diagnostics_share_action">分享</string>
+    <string name="diagnostics_copy_action">複製</string>
+    <string name="diagnostics_copied">已複製報告</string>
+    <string name="diagnostics_clear_title">清除近期錯誤</string>
+    <string name="diagnostics_clear_subtitle">重現問題前，先清空錯誤清單</string>
+    <string name="diagnostics_clear_action">清除</string>
+    <string name="diagnostics_loading">正在準備報告…</string>
+</resources>
