@@ -3020,6 +3020,9 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Resolves a Spotify share link before Melo opens its detail page or starts its track. */
     suspend fun resolveSpotifySharedLink(link: String): Music? {
+        `in`.melo.data.spotifySearchQuery(link)?.let { query ->
+            return resolveSpotifySearchDeepLink(query)
+        }
         val item = `in`.melo.data.resolveSpotifyDeepLink(link) ?: return null
         if (item.kind != MusicKind.Track) return item
 
@@ -3034,6 +3037,25 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
         return publicTrack ?: item.takeIf { source != null }
+    }
+
+    /**
+     * Shazam (and similar apps) open `spotify:search:…`. Play the best track match:
+     * Spotify catalogue when signed in, otherwise YouTube Music.
+     */
+    private suspend fun resolveSpotifySearchDeepLink(query: String): Music? {
+        if (remote != null) {
+            try { searchTracks(query, TRACKS_SPOTIFY).firstOrNull()?.let { return it } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { }
+        }
+        return try {
+            searchTracks(query, TRACKS_YOUTUBE).firstOrNull()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** With an account, Spotify tracks read from a file get their covers and current metadata. */

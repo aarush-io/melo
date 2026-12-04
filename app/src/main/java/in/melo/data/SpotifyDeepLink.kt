@@ -8,6 +8,8 @@
  */
 package `in`.melo.data
 
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -18,6 +20,7 @@ internal suspend fun resolveSpotifyDeepLink(input: String): Music? {
     val candidates = sequenceOf(input.trim(), SPOTIFY_SHARED_LINK.find(input)?.value)
         .filterNotNull().distinct()
     for (candidate in candidates) {
+        if (spotifySearchQuery(candidate) != null) continue
         spotifyMusicFromLink(candidate)?.let { return it }
 
         val shortUrl = candidate.toHttpUrlOrNull() ?: continue
@@ -28,6 +31,26 @@ internal suspend fun resolveSpotifyDeepLink(input: String): Music? {
             ).execute().use { response -> response.request.url.toString() }
         }
         spotifyMusicFromLink(destination)?.let { return it }
+    }
+    return null
+}
+
+/**
+ * Query from a Shazam-style `spotify:search:…` URI (URL-decoded), or null when the input is
+ * not a search deep link.
+ */
+internal fun spotifySearchQuery(input: String): String? {
+    val candidates = sequenceOf(input.trim(), SPOTIFY_SEARCH_LINK.find(input)?.value)
+        .filterNotNull().distinct()
+    for (candidate in candidates) {
+        val raw = candidate.trim()
+        if (!raw.startsWith(SPOTIFY_SEARCH_PREFIX, ignoreCase = true)) continue
+        val encoded = raw.substring(SPOTIFY_SEARCH_PREFIX.length).substringBefore('?').substringBefore('#')
+        if (encoded.isBlank()) return null
+        val query = runCatching {
+            URLDecoder.decode(encoded.replace('+', ' '), StandardCharsets.UTF_8.name())
+        }.getOrDefault(encoded).trim()
+        if (query.isNotEmpty()) return query
     }
     return null
 }
@@ -66,8 +89,12 @@ private fun spotifyMusic(uri: String): Music {
     return Music(id = uri, title = "", subtitle = "", kind = kind)
 }
 
+private const val SPOTIFY_SEARCH_PREFIX = "spotify:search:"
 private val SPOTIFY_LINK_HOSTS = setOf("open.spotify.com")
 private val SPOTIFY_SHORT_LINK_HOSTS = setOf("spotify.link")
 private val SPOTIFY_SHARED_LINK = Regex(
-    """(?i)(?:https://(?:open\.spotify\.com|spotify\.link)/[^\s<>"']+|spotify:(?:track|album|artist|playlist):[A-Za-z0-9]{21,22})""",
+    """(?i)(?:https://(?:open\.spotify\.com|spotify\.link)/[^\s<>"']+|spotify:(?:track|album|artist|playlist):[A-Za-z0-9]{21,22}|spotify:search:[^\s<>"']+)""",
+)
+private val SPOTIFY_SEARCH_LINK = Regex(
+    """(?i)spotify:search:[^\s<>"']+""",
 )

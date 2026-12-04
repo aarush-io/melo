@@ -323,7 +323,7 @@
     <string name="share_spotify_link">Ouvrir le lien Spotify dans Melo</string>
     <string name="settings_link_handling_section">Gestion des liens</string>
     <string name="settings_spotify_links_title">Liens Spotify</string>
-    <string name="settings_spotify_links_subtitle">Gérer l’ouverture dans Melo des liens Spotify depuis les autres applications.</string>
+    <string name="settings_spotify_links_subtitle">Définir Melo comme application par défaut pour le schéma spotify: afin que les liens de Shazam et d’autres apps s’ouvrent ici plutôt que dans Spotify.</string>
     <string name="import_default_name">Playlist importée</string>
     <string name="import_failed">Cette playlist n’a pas pu être importée.</string>
     <string name="settings_source_badges_title">Badges de provenance</string>
