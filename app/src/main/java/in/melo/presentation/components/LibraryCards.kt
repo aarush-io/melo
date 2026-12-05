@@ -117,6 +117,59 @@ fun PlaylistItem(
         })
 }
 
+
+@Composable
+fun ArtistGridItem(
+    artist: Artist,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit = {},
+) {
+    MeloShelfCard(
+        title = artist.name,
+        subtitle = if (artist.songCount > 0) formatSongCount(artist.songCount) else stringResource(R.string.common_artist),
+        onClick = onClick,
+        onLongClick = onLongPress,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        SmartImage(
+            artist.effectiveImageUrl,
+            null,
+            Modifier.fillMaxSize(),
+            shape = CircleShape,
+            targetSize = coil.size.Size(512, 512),
+        )
+    }
+}
+
+@Composable
+fun PlaylistGridItem(
+    playlist: Playlist,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit = {},
+) {
+    MeloShelfCard(
+        title = playlist.name,
+        subtitle = playlist.description.ifBlank { formatSongCount(playlist.songCount) },
+        onClick = onClick,
+        onLongClick = onLongPress,
+        modifier = Modifier.fillMaxWidth(),
+        overlay = {
+            if (playlist.id.startsWith("local:")) {
+                LocalBadge()
+            } else if (playlist.id.startsWith("ytm:playlist:")) {
+                SourceBadge(`in`.melo.data.MusicSource.YouTubeMusic)
+            }
+        },
+    ) {
+        SmartImage(
+            playlist.coverImageUri,
+            null,
+            Modifier.fillMaxSize(),
+            targetSize = coil.size.Size(512, 512),
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LibraryArtworkRow(

@@ -25,7 +25,10 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -110,6 +113,7 @@ fun EnhancedSongListItem(
     isLoading: Boolean = false,
     showAlbumArt: Boolean = true,
     albumArtSize: Dp = 50.dp,
+    displayStyleIndex: Int = 2,
     customShape: androidx.compose.ui.graphics.Shape? = null,
     containerColorOverride: Color? = null,
     isSelected: Boolean = false,
@@ -132,7 +136,31 @@ fun EnhancedSongListItem(
     val zoom = `in`.melo.presentation.components.LocalMusicZoom.current
     val baseAlbumArtSize = if (compact && albumArtSize == 50.dp) 38.dp else albumArtSize
     val albumArtSize = (baseAlbumArtSize * zoom).coerceIn(28.dp, 88.dp)
-    val rowPadding = ((if (compact) 6.dp else 8.dp) * zoom).coerceIn(4.dp, 14.dp)
+    val styleRowPadding = when (displayStyleIndex) {
+        0 -> 3.dp
+        1 -> 5.dp
+        2 -> 8.dp
+        3 -> 10.dp
+        4 -> 12.dp
+        5 -> 14.dp
+        else -> 8.dp
+    }
+    val rowPadding = (styleRowPadding * zoom).coerceIn(3.dp, 18.dp)
+    val titleTextStyle = when (displayStyleIndex) {
+        0 -> MaterialTheme.typography.bodySmall
+        1 -> MaterialTheme.typography.bodyMedium
+        2 -> MaterialTheme.typography.bodyLarge
+        3 -> MaterialTheme.typography.titleSmall
+        4 -> MaterialTheme.typography.titleMedium
+        5 -> MaterialTheme.typography.titleLarge
+        else -> MaterialTheme.typography.bodyLarge
+    }
+    val artistTextStyle = when (displayStyleIndex) {
+        0, 1 -> MaterialTheme.typography.labelSmall
+        2, 3 -> MaterialTheme.typography.bodySmall
+        4, 5 -> MaterialTheme.typography.bodyMedium
+        else -> MaterialTheme.typography.bodySmall
+    }
     val albumArtTargetSizePx = with(LocalDensity.current) { albumArtSize.roundToPx() }
     val isHighlighted = isCurrentSong && !isLoading
     val transition = updateTransition(
@@ -375,14 +403,14 @@ fun EnhancedSongListItem(
                     if (isHighlighted && !isSelectionMode) {
                         AutoScrollingText(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = titleTextStyle.copy(fontWeight = FontWeight.SemiBold),
                             gradientEdgeColor = containerColorOverride ?: colors.background,
                         )
 
                     } else {
                         Text(
                             text = song.title,
-                            style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                            style = titleTextStyle,
                             fontWeight = if (isHighlighted) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                             color = contentColor,
@@ -398,7 +426,7 @@ fun EnhancedSongListItem(
                         Text(
                             text = supportingText ?: listOfNotNull(song.displayArtist, LocalTrackQuality.current(song))
                                 .filter { it.isNotBlank() }.joinToString(" · "),
-                            style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                            style = artistTextStyle,
                             color = secondaryContentColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -442,6 +470,95 @@ fun EnhancedSongListItem(
                 }
             }
         }
+        }
+    }
+}
+
+
+/**
+ * Compact square artwork card for the library grid.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun SongGridItem(
+    song: Song,
+    isPlaying: Boolean,
+    isCurrentSong: Boolean,
+    onMoreOptionsClick: (Song) -> Unit,
+    onLongPress: () -> Unit,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongPress,
+            ),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(9.dp)),
+            ) {
+                SmartImage(
+                    model = song.albumArtUriString,
+                    contentDescription = song.title,
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(9.dp),
+                    targetSize = Size(512, 512),
+                )
+
+                if (isCurrentSong) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.42f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PlayingEqIcon(
+                            modifier = Modifier.size(width = 25.dp, height = 22.dp),
+                            color = Color.White,
+                            isPlaying = isPlaying,
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = { onMoreOptionsClick(song) },
+                    modifier = Modifier.align(Alignment.TopEnd),
+                ) {
+                    Icon(
+                        imageVector = MeloIcons.MoreHoriz,
+                        contentDescription = stringResource(
+                            R.string.common_more_options_for, song.title
+                        ),
+                        tint = Color.White,
+                    )
+                }
+            }
+
+            Text(
+                text = song.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            Text(
+                text = song.displayArtist,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
