@@ -368,7 +368,7 @@ private fun PodcastCard(
     val subtitleBlockHeight = with(LocalDensity.current) { 40.sp.toDp() }
     Box(
         modifier = Modifier
-            .width(168.dp)
+            .width((168.dp * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(112.dp, 280.dp))
             .homePress(interactions)
             .artworkOutline(MeloLayout.CardShape)
             .clip(MeloLayout.CardShape)
@@ -503,7 +503,7 @@ fun PodcastDetailScreen(model: MeloModel, navController: NavHostController, brow
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 shape = MeloLayout.ArtworkShape,
-                                modifier = Modifier.size(108.dp),
+                                modifier = Modifier.size((108.dp * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(72.dp, 180.dp)),
                             )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MeloLayout.Space2)) {
                                 Text(show.item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -584,7 +584,7 @@ private fun PodcastEpisodeRow(episode: Music, onClick: () -> Unit, onLongPress: 
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 shape = MeloLayout.ArtworkShape,
-                modifier = Modifier.width(112.dp).aspectRatio(16f / 9f),
+                modifier = Modifier.width((112.dp * `in`.melo.presentation.components.LocalMusicZoom.current).coerceIn(80.dp, 180.dp)).aspectRatio(16f / 9f),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(episode.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

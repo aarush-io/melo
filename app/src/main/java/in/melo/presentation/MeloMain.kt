@@ -26,6 +26,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.PointerEventPass
+import kotlin.math.hypot
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -141,6 +144,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     val playerViewModel = model.ui
     val settings by playerViewModel.settings.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+    var musicZoom by remember { mutableStateOf(1f) }
     val snackbar = remember { SnackbarHostState() }
     val message by model.message.collectAsStateWithLifecycle()
     val spotifyLinkUnavailable = stringResource(R.string.spotify_link_unavailable)
@@ -547,13 +551,41 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 // Nothing inside the recorded pages samples them: a surface can't blur the layer it is drawn into.
                 CompositionLocalProvider(
                     `in`.melo.ui.glass.LocalAppBackdrop provides null,
+                    `in`.melo.presentation.components.LocalMusicZoom provides musicZoom,
                 ) {
-                    AppNavigation(
-                        model = model,
-                        navController = navController,
-                        paddingValues = innerPadding,
-                        onSearchBarActiveChange = { isSearchBarActive = it },
-                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    var previousDistance = 0f
+                                    do {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val pressed = event.changes.filter { it.pressed }
+                                        if (pressed.size >= 2) {
+                                            val a = pressed[0].position
+                                            val b = pressed[1].position
+                                            val distance = hypot(a.x - b.x, a.y - b.y)
+                                            if (previousDistance > 0f && distance > 0f) {
+                                                musicZoom = (musicZoom * distance / previousDistance)
+                                                    .coerceIn(0.65f, 1.55f)
+                                            }
+                                            previousDistance = distance
+                                            event.changes.forEach { it.consume() }
+                                        } else {
+                                            previousDistance = 0f
+                                        }
+                                    } while (event.changes.any { it.pressed })
+                                }
+                            }
+                    ) {
+                        AppNavigation(
+                            model = model,
+                            navController = navController,
+                            paddingValues = innerPadding,
+                            onSearchBarActiveChange = { isSearchBarActive = it },
+                        )
+                    }
                 }
             }
 

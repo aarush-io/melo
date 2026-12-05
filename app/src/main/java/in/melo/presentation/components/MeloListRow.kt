@@ -76,6 +76,12 @@ fun MeloListRow(
     onLongClick: (() -> Unit)? = null,
     onSelectionToggle: () -> Unit = {},
 ) {
+    val zoom = LocalMusicZoom.current
+    val artworkSize = (MeloLayout.ArtList * zoom).coerceIn(32.dp, 88.dp)
+    val rowMinHeight = (MeloLayout.RowMinHeight * zoom).coerceIn(52.dp, 112.dp)
+    val horizontalPadding = (MeloLayout.Space2 * zoom).coerceIn(4.dp, 12.dp)
+    val verticalPadding = (MeloLayout.Space3 * zoom).coerceIn(4.dp, 16.dp)
+    val artworkSpacing = (MeloLayout.Space3 * zoom).coerceIn(8.dp, 20.dp)
     val reducedMotion = LocalReducedMotion.current
     val selectionScale by animateFloatAsState(
         targetValue = if (!reducedMotion && isSelected) 0.98f else 1f,
@@ -110,9 +116,9 @@ fun MeloListRow(
             )
             .meloPress(interactionSource),
     ) {
-        Box(Modifier.fillMaxWidth().heightIn(min = MeloLayout.RowMinHeight)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = rowMinHeight)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = MeloLayout.Space2, vertical = MeloLayout.Space3),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = verticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Start,
             ) {
@@ -120,7 +126,7 @@ fun MeloListRow(
                     Image(
                         painter = fallbackPainter,
                         contentDescription = fallbackContentDescription,
-                        modifier = Modifier.size(MeloLayout.ArtList)
+                        modifier = Modifier.size(artworkSize)
                             .clip(artworkShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(MeloLayout.Space2),
@@ -131,10 +137,10 @@ fun MeloListRow(
                         contentDescription = artContentDescription,
                         targetSize = SmartImageListTargetSize,
                         shape = artworkShape,
-                        modifier = Modifier.size(MeloLayout.ArtList),
+                        modifier = Modifier.size(artworkSize),
                     )
                 }
-                Spacer(Modifier.width(MeloLayout.Space3))
+                Spacer(Modifier.width(artworkSpacing))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.Center,

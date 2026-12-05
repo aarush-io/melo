@@ -117,6 +117,59 @@ fun PlaylistItem(
         })
 }
 
+
+@Composable
+fun ArtistGridItem(
+    artist: Artist,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit = {},
+) {
+    MeloShelfCard(
+        title = artist.name,
+        subtitle = if (artist.songCount > 0) formatSongCount(artist.songCount) else stringResource(R.string.common_artist),
+        onClick = onClick,
+        onLongClick = onLongPress,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        SmartImage(
+            artist.effectiveImageUrl,
+            null,
+            Modifier.fillMaxSize(),
+            shape = CircleShape,
+            targetSize = coil.size.Size(512, 512),
+        )
+    }
+}
+
+@Composable
+fun PlaylistGridItem(
+    playlist: Playlist,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit = {},
+) {
+    MeloShelfCard(
+        title = playlist.name,
+        subtitle = playlist.description.ifBlank { formatSongCount(playlist.songCount) },
+        onClick = onClick,
+        onLongClick = onLongPress,
+        modifier = Modifier.fillMaxWidth(),
+        overlay = {
+            if (playlist.id.startsWith("local:")) {
+                LocalBadge()
+            } else if (playlist.id.startsWith("ytm:playlist:")) {
+                SourceBadge(`in`.melo.data.MusicSource.YouTubeMusic)
+            }
+        },
+    ) {
+        SmartImage(
+            playlist.coverImageUri,
+            null,
+            Modifier.fillMaxSize(),
+            targetSize = coil.size.Size(512, 512),
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LibraryArtworkRow(
@@ -125,7 +178,8 @@ private fun LibraryArtworkRow(
     badge: (@Composable () -> Unit)? = null,
 ) {
     val compact = LocalCompactLists.current
-    val artSize = if (compact) 40.dp else 56.dp
+    val zoom = `in`.melo.presentation.components.LocalMusicZoom.current
+    val artSize = ((if (compact) 40.dp else 56.dp) * zoom).coerceIn(32.dp, 96.dp)
     Row(
         Modifier.fillMaxWidth().clip(MeloLayout.CardShape)
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
