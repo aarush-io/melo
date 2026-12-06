@@ -368,7 +368,6 @@ private const val SWAP_THRESHOLD = 0.6f
 /** Paste an address; the add-on is asked what it is before it joins the list. */
 @Composable
 private fun AddAddonDialog(store: AddonStore, onDismiss: () -> Unit, onAdded: (AddonConfig) -> Unit) {
-    val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var url by remember { mutableStateOf("") }

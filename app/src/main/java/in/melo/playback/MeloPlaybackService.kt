@@ -287,6 +287,7 @@ class MeloPlaybackService : MediaLibraryService() {
             blending = { crossfade?.transitioning == true },
         ).also { it.start() }
         EqualizerRuntime.start(this, effectsScope)
+        EightDAudioRuntime.start(this, effectsScope)
         EqualizerRuntime.setAudioSessionId(deck.audioSessionId)
         player.addListener(object : androidx.media3.common.Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {

@@ -16,8 +16,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -109,6 +111,7 @@ fun ToggleSegmentButton(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ToggleSegmentButton(
     modifier: Modifier,
@@ -121,6 +124,8 @@ fun ToggleSegmentButton(
     activeCornerRadius: Dp = 8.dp,
     onClick: () -> Unit,
     text: String,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     textAlign: TextAlign = TextAlign.Center
@@ -132,7 +137,9 @@ fun ToggleSegmentButton(
         activeColor = activeColor,
         inactiveColor = inactiveColor,
         activeCornerRadius = activeCornerRadius,
-        onClick = onClick
+        onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel
     ) {
         Text(
             text = text,
@@ -198,6 +205,7 @@ fun ToggleSegmentButton(
 }
 
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ToggleSegmentButtonContainer(
     modifier: Modifier,
@@ -207,6 +215,8 @@ private fun ToggleSegmentButtonContainer(
     inactiveColor: Color,
     activeCornerRadius: Dp,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     content: @Composable () -> Unit
 ) {
     val targetBgColor = if (active) activeColor else inactiveColor
@@ -221,12 +231,23 @@ private fun ToggleSegmentButtonContainer(
         label = ""
     )
 
+    val gesture = if (onLongClick != null) {
+        Modifier.combinedClickable(
+            enabled = enabled,
+            onLongClickLabel = onLongClickLabel,
+            onLongClick = onLongClick,
+            onClick = onClick,
+        )
+    } else {
+        Modifier.clickable(enabled = enabled, onClick = onClick)
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(cornerRadius))
             .background(bgColor)
-            .clickable(enabled = enabled, onClick = onClick),
+            .then(gesture),
         contentAlignment = Alignment.Center
     ) {
         Box(

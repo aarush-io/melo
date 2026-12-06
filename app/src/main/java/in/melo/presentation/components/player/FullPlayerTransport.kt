@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.media3.common.Player
 import `in`.melo.R
 import `in`.melo.data.model.Song
@@ -77,9 +79,12 @@ internal fun FullPlayerControlsSection(
     shuffleTransitionInProgress: Boolean,
     repeatModeProvider: () -> Int,
     isFavoriteProvider: () -> Boolean,
+    isEightDEnabled: Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
+    onEightDToggle: () -> Unit,
+    onEightDCustomize: () -> Unit,
     /** Extra room under the transport, granted by a tall screen. */
     toggleGap: Dp = 0.dp,
 ) {
@@ -133,9 +138,12 @@ internal fun FullPlayerControlsSection(
                 isShuffleTransitionInProgress = shuffleTransitionInProgress,
                 repeatMode = repeatModeProvider(),
                 isFavoriteProvider = isFavoriteProvider,
+                isEightDEnabled = isEightDEnabled,
                 onShuffleToggle = onShuffleToggle,
                 onRepeatToggle = onRepeatToggle,
-                onFavoriteToggle = onFavoriteToggle
+                onFavoriteToggle = onFavoriteToggle,
+                onEightDToggle = onEightDToggle,
+                onEightDCustomize = onEightDCustomize
             )
         }
     }
@@ -248,9 +256,12 @@ private fun BottomToggleRow(
     isShuffleTransitionInProgress: Boolean,
     repeatMode: Int,
     isFavoriteProvider: () -> Boolean,
+    isEightDEnabled: Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
+    onFavoriteToggle: () -> Unit,
+    onEightDToggle: () -> Unit,
+    onEightDCustomize: () -> Unit
 ) {
     val isFavorite = isFavoriteProvider()
     val rowCorners = 60.dp
@@ -348,6 +359,21 @@ private fun BottomToggleRow(
                 onClick = onFavoriteToggle,
                 iconId = if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24,
                 contentDesc = stringResource(if (isFavorite) R.string.song_info_cd_remove_from_favorites else R.string.song_info_cd_add_to_favorites)
+            )
+            val eightDDescription = stringResource(R.string.player_cd_toggle_8d)
+            val eightDCustomizeLabel = stringResource(R.string.eight_d_customize_title)
+            ToggleSegmentButton(
+                modifier = commonModifier.semantics { contentDescription = eightDDescription },
+                active = isEightDEnabled,
+                activeColor = LocalMaterialTheme.current.primaryFixedDim,
+                activeCornerRadius = rowCorners,
+                activeContentColor = LocalMaterialTheme.current.onPrimaryFixed,
+                inactiveColor = inactiveBg,
+                inactiveContentColor = inactiveContentColor,
+                onClick = onEightDToggle,
+                onLongClick = onEightDCustomize,
+                onLongClickLabel = eightDCustomizeLabel,
+                text = "8D"
             )
         }
     }

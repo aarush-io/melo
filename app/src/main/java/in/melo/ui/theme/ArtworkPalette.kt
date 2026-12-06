@@ -6,6 +6,8 @@
  *
  *      https://www.gnu.org/licenses/gpl-3.0.html
  */
+@file:Suppress("RestrictedApi") // Material color utilities.
+
 package `in`.melo.ui.theme
 
 import android.content.Context

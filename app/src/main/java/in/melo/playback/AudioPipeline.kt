@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.update
  * The output device and Android's mixer are not here: they belong to the route,
  * not the track, and are read where they are shown.
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 internal object AudioPipeline {
     enum class SourceKind { None, YouTube, Addon, Device }
 

@@ -737,4 +737,5 @@
     <string name="for_you_edit_button">Personalizar</string>
     <string name="settings_crash_reports_title">Enviar relatórios de falhas</string>
     <string name="settings_crash_reports_subtitle">Quando o Melo falha ou uma faixa não toca, envia o erro, o modelo do aparelho e as versões do Android e do app ao Firebase Crashlytics. Nenhum dado da conta, título, artista ou busca é enviado.</string>
+    <string name="pipeline_eight_d">Áudio 8D</string>
 </resources>

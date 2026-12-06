@@ -157,6 +157,16 @@ data class AppSettings(
     val automixEnabled: Boolean = false,
     /** [`in`.melo.data.settings.AutomixPerformanceMode] name: how much CPU analysis may use. */
     val automixPerformance: String = "BALANCED",
+    /** On-device 8D audio: a binaural stage slowly orbiting the listener. */
+    val eightDEnabled: Boolean = false,
+    /** How far the sources travel around the head, 0.35 (subtle) to 1 (full orbit). */
+    val eightDIntensity: Float = 0.75f,
+    /** Seconds for one full revolution of the 8D stage. */
+    val eightDRotationSeconds: Float = 8f,
+    /** How much room tail the 8D stage mixes in, 0 (none) to 1 (lush). */
+    val eightDReverb: Float = 0.65f,
+    /** Whether the one-time tip about customizing 8D from the player has been dismissed for good. */
+    val eightDIntroSeen: Boolean = false,
     /** The ⋮ button at the top right of the full player. */
     val showPlayerMenuButton: Boolean = true,
     /** Horizontal swipe on the mini player: [MINI_SWIPE_TRACKS], [MINI_SWIPE_DISMISS] or [MINI_SWIPE_OFF]. */
@@ -257,6 +267,10 @@ data class AppSettings(
         .put("preferredCanvas", preferredCanvas)
         .put("crossfadeSeconds", crossfadeSeconds).put("automixEnabled", automixEnabled)
         .put("automixPerformance", automixPerformance)
+        .put("eightDEnabled", eightDEnabled).put("eightDIntensity", eightDIntensity.toDouble())
+        .put("eightDRotationSeconds", eightDRotationSeconds.toDouble())
+        .put("eightDReverb", eightDReverb.toDouble())
+        .put("eightDIntroSeen", eightDIntroSeen)
         .put("showPlayerMenuButton", showPlayerMenuButton).put("miniPlayerSwipe", miniPlayerSwipe)
         .put("showSearchSources", showSearchSources)
         .put("analyticsEnabled", analyticsEnabled)
@@ -411,6 +425,11 @@ data class AppSettings(
                 crossfadeSeconds = json.optInt("crossfadeSeconds", d.crossfadeSeconds).coerceIn(0, 12),
                 automixEnabled = json.optBoolean("automixEnabled", d.automixEnabled),
                 automixPerformance = json.optString("automixPerformance", d.automixPerformance),
+                eightDEnabled = json.optBoolean("eightDEnabled", d.eightDEnabled),
+                eightDIntensity = json.optDouble("eightDIntensity", d.eightDIntensity.toDouble()).toFloat().coerceIn(0.35f, 1f),
+                eightDRotationSeconds = json.optDouble("eightDRotationSeconds", d.eightDRotationSeconds.toDouble()).toFloat().coerceIn(5f, 20f),
+                eightDReverb = json.optDouble("eightDReverb", d.eightDReverb.toDouble()).toFloat().coerceIn(0f, 1f),
+                eightDIntroSeen = json.optBoolean("eightDIntroSeen", d.eightDIntroSeen),
                 showPlayerMenuButton = json.optBoolean("showPlayerMenuButton", d.showPlayerMenuButton),
                 miniPlayerSwipe = json.optString("miniPlayerSwipe", d.miniPlayerSwipe)
                     .takeIf { it in setOf(MINI_SWIPE_TRACKS, MINI_SWIPE_DISMISS, MINI_SWIPE_OFF) } ?: d.miniPlayerSwipe,

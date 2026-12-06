@@ -87,6 +87,7 @@ private fun formatTimerLeft(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     private val context: Context get() = model.getApplication()
     private val colorProcessor by lazy { ColorSchemeProcessor(context) }
