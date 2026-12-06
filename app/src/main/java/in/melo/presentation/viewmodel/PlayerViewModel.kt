@@ -144,7 +144,7 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
 
     val stablePlayerState: StateFlow<StablePlayerState> =
         combine(model.player.state, model.favorites, mutableLyrics, cast.remotePlayback) { state, saved, lyrics, remote ->
-            val remoteTrack = remote?.let { state.queue.filter(Music::isLocalTrack).getOrNull(it.index) }
+            val remoteTrack = remote?.mediaId?.let { id -> state.queue.firstOrNull { it.id == id } }
             val track = remoteTrack ?: state.track
             val current = lyrics.takeIf { it.songId == track?.id }
             StablePlayerState(
