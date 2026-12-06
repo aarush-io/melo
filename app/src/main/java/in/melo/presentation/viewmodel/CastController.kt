@@ -28,24 +28,49 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
+import com.google.android.gms.common.images.WebImage
 import `in`.melo.R
 import `in`.melo.MeloModel
 import `in`.melo.data.Music
 import `in`.melo.data.isLocalTrack
+import `in`.melo.data.NetworkMonitor
+import `in`.melo.data.addons.AddonResolver
+import `in`.melo.data.addons.AddonStream
+import `in`.melo.data.addons.AddonUris
+import `in`.melo.data.addons.StreamTransport
 import `in`.melo.playback.LocalCastServer
+import `in`.melo.playback.Playback
+import `in`.melo.playback.YouTubeUris
+import `in`.melo.playback.addonTargetOf
+import `in`.melo.playback.playableItem
+import android.util.Log
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import org.json.JSONObject
 
-/** What the Cast device reports while it plays the queue. */
-data class RemotePlayback(val isPlaying: Boolean, val positionMs: Long, val durationMs: Long, val index: Int)
+/** What the Cast device reports while it plays the queue; [mediaId] is the queue track it is on. */
+data class RemotePlayback(val isPlaying: Boolean, val positionMs: Long, val durationMs: Long, val mediaId: String?)
 
 /**
- * Output devices for the cast panel. Bluetooth and system routes carry every track. Google Cast
- * receives local files only: a Spotify track stays on the phone, since sending it would mean taking
- * its audio out of the protected playback path.
+ * Output devices for the cast panel. Bluetooth and system routes carry every track.
+ *
+ * Google Cast plays the same audio the phone would: an add-on's copy when one holds the track (the
+ * receiver is handed its URL and fetches it itself), otherwise YouTube Music, which the phone reads
+ * and serves to the receiver over the local network, and device files, served the same way.
+ *
+ * The phone's player stays the owner of the queue and is held paused; the receiver owns the clock.
+ * The phone moving to another track loads it on the receiver; the receiver finishing a track moves
+ * the phone to the next one. The receiver holds the playing track and a couple after it, so it moves
+ * on with no gap.
  */
 class CastController(
     private val model: MeloModel,
@@ -117,8 +142,8 @@ class CastController(
     }
 
     private val mediaCallback = object : RemoteMediaClient.Callback() {
-        override fun onStatusUpdated() = publishRemote()
-        override fun onQueueStatusUpdated() = publishRemote()
+        override fun onStatusUpdated() = onStatus()
+        override fun onQueueStatusUpdated() = onStatus()
     }
     private val progress = RemoteMediaClient.ProgressListener { _, _ -> publishRemote() }
 
@@ -166,42 +191,49 @@ class CastController(
     }
 
     private val client: RemoteMediaClient? get() = session?.remoteMediaClient
+    private val scope get() = model.viewModelScope
+    private var follow: Job? = null
+    /** The track the receiver was last asked to play, or moved to by itself. */
+    private var targetId: String? = null
+    /** Raised for every load, so a slow lookup for an old track is dropped. */
+    private var generation = 0
+    private var loading = false
+    private var toppingUp = false
+    /** Tracks whose add-on copy the receiver could not play: they are sent from YouTube Music instead. */
+    private val youTubeOnly = HashSet<String>()
+
+    init { ensureCastContext() }
 
     private fun begin(castSession: CastSession) {
+        if (session === castSession && mutableRemoteActive.value) return
         session = castSession
         mutableConnecting.value = false
-        val state = model.player.state.value
-        val track = state.track
-        val queue = state.queue.filter(Music::isLocalTrack)
-        if (track == null || !track.isLocalTrack || queue.isEmpty()) {
-            toast(context.getString(R.string.cast_local_only))
-            return
-        }
         val device = castSession.castDevice ?: return
-        val address = localAddress() ?: return
+        val address = localAddress()
+        if (address == null) { toast(context.getString(R.string.cast_no_network)); return }
         server?.close()
-        val files = LocalCastServer(context, device.inetAddress, address).also { server = it }
-        val items = queue.map { music ->
-            val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
-                putString(MediaMetadata.KEY_TITLE, music.title)
-                putString(MediaMetadata.KEY_ARTIST, music.subtitle)
-            }
-            val info = MediaInfo.Builder(files.publish(Uri.parse(music.mediaUri)))
-                .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
-                .setContentType(context.contentResolver.getType(Uri.parse(music.mediaUri)) ?: "audio/mpeg")
-                .setMetadata(metadata).build()
-            MediaQueueItem.Builder(info).setAutoplay(true).build()
-        }.toTypedArray()
-        val startIndex = queue.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+        server = runCatching { LocalCastServer(context, device.inetAddress, address) }.getOrNull() ?: return
         val remote = castSession.remoteMediaClient ?: return
         remote.registerCallback(mediaCallback)
         remote.addProgressListener(progress, 1000L)
-        remote.queueLoad(items, startIndex, MediaStatus.REPEAT_MODE_REPEAT_OFF, state.positionMs.toLong(), null)
-        model.player.pause()
+        youTubeOnly.clear()
         mutableRemoteActive.value = true
+        val state = model.player.state.value
+        model.player.pause()
+        // A session resumed on a receiver already playing one of the queue's tracks picks it up where
+        // it is; it is loaded again, since the addresses this phone served before are gone.
+        val playingThere = remoteMediaId()?.let { id -> state.queue.firstOrNull { it.id == id } }
+        if (playingThere != null) {
+            load(playingThere, remote.approximateStreamPosition)
+        } else {
+            state.track?.let { load(it, state.positionMs.toLong()) }
+        }
+        follow?.cancel()
+        follow = scope.launch { model.player.state.collect { onLocal(it) } }
     }
 
     private fun end() {
+        follow?.cancel(); follow = null
         val last = mutableRemote.value
         session?.remoteMediaClient?.run {
             removeProgressListener(progress)
@@ -210,28 +242,224 @@ class CastController(
         session = null
         server?.close(); server = null
         mutableConnecting.value = false
+        generation++
+        loading = false
+        targetId = null
         if (mutableRemoteActive.value) {
             mutableRemoteActive.value = false
             mutableRemote.value = null
             // Playback comes back to the phone where the receiver stopped, paused.
-            last?.let { model.player.seek(it.positionMs.toInt()) }
+            if (last != null) {
+                val queue = model.player.state.value.queue
+                val index = queue.indexOfFirst { it.id == last.mediaId }
+                if (index >= 0) model.player.moveTo(index)
+                model.player.seek(last.positionMs.toInt())
+            }
         }
+    }
+
+    /** The phone's player changed: a skip, a tap on another track, a new list. */
+    private fun onLocal(state: Playback) {
+        if (!mutableRemoteActive.value) return
+        // Whatever the phone was asked to play goes to the receiver; the phone stays quiet.
+        val started = state.playing
+        if (started) model.player.pause()
+        val track = state.track ?: return
+        when {
+            track.id != targetId -> load(track, 0L)
+            // Play pressed on the phone (its notification, a headset) for the track the receiver holds.
+            started && client?.isPlaying == false && !loading -> client?.play()
+            else -> topUp()
+        }
+    }
+
+    /** Plays [track] on the receiver from [positionMs], then queues the tracks after it. */
+    private fun load(track: Music, positionMs: Long) {
+        val remote = client ?: return
+        val asked = ++generation
+        targetId = track.id
+        loading = true
+        scope.launch {
+            val item = queueItem(track, autoplay = true)
+            if (asked != generation) return@launch
+            loading = false
+            if (item == null) {
+                toast(context.getString(R.string.cast_track_failed))
+                return@launch
+            }
+            remote.queueLoad(arrayOf(item), 0, MediaStatus.REPEAT_MODE_REPEAT_OFF, positionMs, null)
+                .setResultCallback { if (asked == generation) topUp() }
+        }
+    }
+
+    /** Keeps [AHEAD] tracks queued after the receiver's current one, read from the phone's queue. */
+    private fun topUp() {
+        if (loading || toppingUp) return
+        val remote = client ?: return
+        val status = remote.mediaStatus ?: return
+        val items = status.queueItems
+        val current = items.indexOfFirst { it.itemId == status.currentItemId }
+        if (current < 0) return
+        val missing = AHEAD - (items.size - 1 - current)
+        if (missing <= 0) return
+        val queue = model.player.state.value.queue
+        val lastId = items.lastOrNull()?.mediaId() ?: return
+        val from = queue.indexOfFirst { it.id == lastId }
+        if (from < 0) return
+        val next = queue.drop(from + 1).take(missing)
+        if (next.isEmpty()) return
+        val asked = generation
+        toppingUp = true
+        scope.launch {
+            val built = next.mapNotNull { queueItem(it, autoplay = true) }
+            toppingUp = false
+            if (asked != generation || built.isEmpty() || client !== remote) return@launch
+            remote.queueInsertItems(built.toTypedArray(), MediaQueueItem.INVALID_ITEM_ID, null)
+        }
+    }
+
+    private fun onStatus() {
+        publishRemote()
+        val remote = client ?: return
+        val status = remote.mediaStatus ?: return
+        val playingId = remoteMediaId()
+        // The receiver could not play an add-on copy (a sample rate it cannot decode, say): YouTube Music then.
+        if (status.playerState == MediaStatus.PLAYER_STATE_IDLE && status.idleReason == MediaStatus.IDLE_REASON_ERROR) {
+            val failed = status.mediaInfo?.customData?.optString(KEY_MEDIA_ID)?.ifEmpty { null } ?: targetId
+            val track = model.player.state.value.queue.firstOrNull { it.id == failed }
+            if (track != null && youTubeOnly.add(track.id)) {
+                Log.w(TAG, "receiver could not play ${track.id}; sending YouTube Music's copy")
+                load(track, 0L)
+            }
+            return
+        }
+        if (loading || playingId == null || playingId == targetId) return
+        // The receiver moved on by itself: the phone follows, quietly.
+        targetId = playingId
+        val queue = model.player.state.value.queue
+        val index = queue.indexOfFirst { it.id == playingId }
+        if (index >= 0) model.player.moveTo(index)
+        topUp()
+    }
+
+    /** The receiver's entry for [track], or null when there is nothing it can play. */
+    private suspend fun queueItem(track: Music, autoplay: Boolean): MediaQueueItem? {
+        val files = server ?: return null
+        val (url, type) = withContext(Dispatchers.IO) {
+            runCatching { withTimeoutOrNull(RESOLVE_BUDGET_MS) { streamFor(files, track) } }
+                .onFailure { Log.w(TAG, "could not resolve ${track.id} for casting", it) }
+                .getOrNull()
+        } ?: return null
+        val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
+            putString(MediaMetadata.KEY_TITLE, track.title)
+            putString(MediaMetadata.KEY_ARTIST, track.subtitle)
+            track.album.takeIf { it.isNotBlank() }?.let { putString(MediaMetadata.KEY_ALBUM_TITLE, it) }
+            `in`.melo.data.largestSpotifyImage(track.imageUrl)?.takeIf { it.startsWith("http") }
+                ?.let { addImage(WebImage(Uri.parse(it))) }
+        }
+        val info = MediaInfo.Builder(url)
+            .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
+            .setContentType(type)
+            .setMetadata(metadata)
+            .setCustomData(JSONObject().put(KEY_MEDIA_ID, track.id))
+            .apply { if (track.durationMs > 0) setStreamDuration(track.durationMs.toLong()) }
+            .build()
+        return MediaQueueItem.Builder(info).setAutoplay(autoplay).build()
+    }
+
+    /**
+     * Where the receiver reads [track] from, and what it is: the same choice the phone's player
+     * makes, so an add-on ranked above YouTube Music is what the room hears.
+     */
+    private suspend fun streamFor(files: LocalCastServer, track: Music): Pair<String, String>? {
+        if (track.isLocalTrack) {
+            val uri = Uri.parse(track.mediaUri ?: return null)
+            return files.publish(uri) to (context.contentResolver.getType(uri) ?: "audio/mpeg")
+        }
+        val item = playableItem(context, track)
+        val uri = item.localConfiguration?.uri ?: return null
+        AddonUris.parse(uri)?.let { (addonId, trackId) ->
+            return AddonResolver.streamRow(addonId, trackId)?.stream?.let(::direct)
+        }
+        if (YouTubeUris.isYouTube(uri)) {
+            if (track.id !in youTubeOnly && NetworkMonitor.online.value && AddonResolver.directStreamActive()) {
+                AddonResolver.directStream(item.mediaId, addonTargetOf(item), lossyFallback = true)
+                    ?.stream?.let(::direct)?.let { return it }
+            }
+            // YouTube Music's copy is read by the phone, which knows how to ask the CDN for it.
+            return files.publishYouTube(YouTubeUris.withCeiling(uri, null), null)
+        }
+        // A podcast episode or an audiobook chapter: a plain address the receiver can open.
+        return uri.toString().takeIf { uri.scheme == "http" || uri.scheme == "https" }?.let { it to "audio/mpeg" }
+    }
+
+    /** An add-on's answer, handed to the receiver as is. */
+    private fun direct(stream: AddonStream): Pair<String, String>? {
+        if (stream.url.isBlank()) return null
+        val type = when (stream.transport) {
+            StreamTransport.Dash -> "application/dash+xml"
+            StreamTransport.Hls -> "application/x-mpegurl"
+            StreamTransport.File -> fileType(stream)
+        }
+        return stream.url to type
+    }
+
+    private fun fileType(stream: AddonStream): String {
+        stream.mimeType?.lowercase()?.takeIf { it.startsWith("audio/") }?.let { return it }
+        val container = stream.statedContainer.orEmpty()
+        val codec = stream.statedCodec.orEmpty()
+        val extension = stream.url.substringBefore('?').substringAfterLast('.', "").lowercase()
+        val hint = "$container $extension"
+        return when {
+            "mp4" in hint || "m4a" in hint -> "audio/mp4"
+            "flac" in hint || "flac" in codec -> "audio/flac"
+            "webm" in hint -> "audio/webm"
+            "ogg" in hint || "opus" in hint || "opus" in codec || "vorbis" in codec -> "audio/ogg"
+            "mp3" in hint || "mp3" in codec -> "audio/mpeg"
+            "wav" in hint -> "audio/wav"
+            "aac" in codec || "alac" in codec -> "audio/mp4"
+            else -> "audio/flac"
+        }
+    }
+
+    private fun MediaQueueItem.mediaId(): String? = media?.customData?.optString(KEY_MEDIA_ID)?.ifEmpty { null }
+
+    private fun remoteMediaId(): String? {
+        val status = client?.mediaStatus ?: return null
+        return status.getQueueItemById(status.currentItemId)?.mediaId()
+            ?: status.mediaInfo?.customData?.optString(KEY_MEDIA_ID)?.ifEmpty { null }
     }
 
     private fun publishRemote() {
         val remote = client ?: return
-        val status = remote.mediaStatus ?: return
-        val index = status.getIndexById(status.currentItemId) ?: 0
-        mutableRemote.value = RemotePlayback(remote.isPlaying, remote.approximateStreamPosition, remote.streamDuration, index)
+        remote.mediaStatus ?: return
+        mutableRemote.value = RemotePlayback(remote.isPlaying, remote.approximateStreamPosition, remote.streamDuration, remoteMediaId() ?: targetId)
     }
 
     fun togglePlayback() { client?.togglePlayback() }
-    fun next() { client?.queueNext(null) }
-    fun previous() { client?.queuePrev(null) }
+    /** Skips move the phone's queue, which then loads the receiver: radio and autoplay keep working. */
+    fun next() { model.player.next() }
+    fun previous() {
+        val position = client?.approximateStreamPosition ?: 0L
+        if (position > RESTART_THRESHOLD_MS) { seek(0); return }
+        val state = model.player.state.value
+        val index = state.queue.indexOfFirst { it.id == targetId }.takeIf { it >= 0 } ?: state.index
+        if (index > 0) model.player.moveTo(index - 1) else seek(0)
+    }
     fun seek(positionMs: Long) { client?.seek(MediaSeekOptions.Builder().setPosition(positionMs).build()) }
 
     private fun localAddress(): java.net.InetAddress? = NetworkInterface.getNetworkInterfaces()?.toList()
         ?.filter { it.isUp && !it.isLoopback && it.name.startsWith("wlan") }
         ?.flatMap { it.inetAddresses.toList() }
         ?.firstOrNull { it is Inet4Address }
+
+    private companion object {
+        const val TAG = "MeloCast"
+        const val KEY_MEDIA_ID = "meloMediaId"
+        /** Tracks the receiver keeps queued after the one it plays. */
+        const val AHEAD = 2
+        /** Past this, an add-on is treated as not holding the track, as on the phone. */
+        const val RESOLVE_BUDGET_MS = 20_000L
+        const val RESTART_THRESHOLD_MS = 3_000L
+    }
 }
