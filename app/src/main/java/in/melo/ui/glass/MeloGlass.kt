@@ -49,14 +49,14 @@ enum class MeloSurfaceStyle(val key: String) {
     GLASS("glass"), FROST("frost"), SOLID("solid");
 
     companion object {
-        fun of(key: String?): MeloSurfaceStyle = entries.firstOrNull { it.key == key } ?: GLASS
+        fun of(key: String?): MeloSurfaceStyle = SOLID /* Melo 1.4.1-solid: glass and frost are retired; every stored value reads as solid. */
     }
 }
 
 /** What the user picked in Settings → Appearance → App style. */
 @Immutable
 data class MeloSurfaceOptions(
-    val style: MeloSurfaceStyle = MeloSurfaceStyle.GLASS,
+    val style: MeloSurfaceStyle = MeloSurfaceStyle.SOLID,
     /** 0..1: how much of the theme colour is left off the glass. */
     val transparency: Float = DEFAULT_TRANSPARENCY,
     /** Blur radius in dp, 0..[MAX_BLUR]. */

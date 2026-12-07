@@ -23,7 +23,7 @@ data class AppSettings(
     /** Turns off the blur behind the player, lyrics and pages, for older or slower phones. */
     val disableBlur: Boolean = false,
     /** Soft colour from the playing song drifting behind the main pages. */
-    val ambientBackground: Boolean = true,
+    val ambientBackground: Boolean = false,
     val showScrollbar: Boolean = true,
     val playerTheme: String = ThemePreference.GLOBAL,
     val playerArtworkGradient: Boolean = true,
@@ -168,7 +168,7 @@ data class AppSettings(
     /** Firebase Crashlytics crash reports; on unless turned off in Privacy settings. Nothing personal is attached. */
     val crashReportsEnabled: Boolean = true,
     /** Bars, menus and cards: "glass", "frost" or "solid". See [`in`.melo.ui.glass.MeloSurfaceStyle]. */
-    val surfaceStyle: String = "glass",
+    val surfaceStyle: String = "solid",
     /** Glass options: transparency 0..1, blur in dp, saturation. */
     val glassTransparency: Float = 0.9f,
     val glassBlur: Float = 10f,

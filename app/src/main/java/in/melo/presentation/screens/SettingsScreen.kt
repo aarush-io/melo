@@ -367,20 +367,6 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
                 onSelectionChanged = { key -> update { it.copy(themeMode = key) } },
                 leadingIcon = { Icon(MeloIcons.LightMode, null, tint = MaterialTheme.colorScheme.secondary) },
             )
-            ThemeSelectorItem(
-                label = stringResource(R.string.settings_app_style_title),
-                description = stringResource(R.string.settings_app_style_subtitle),
-                options = mapOf(
-                    `in`.melo.ui.glass.MeloSurfaceStyle.GLASS.key to stringResource(R.string.settings_app_style_glass),
-                    `in`.melo.ui.glass.MeloSurfaceStyle.FROST.key to stringResource(R.string.settings_app_style_frost),
-                    `in`.melo.ui.glass.MeloSurfaceStyle.SOLID.key to stringResource(R.string.settings_app_style_solid),
-                ),
-                selectedKey = s.surfaceStyle,
-                onSelectionChanged = { key -> update { it.copy(surfaceStyle = key) } },
-                leadingIcon = { Icon(MeloIcons.Tab, null, tint = MaterialTheme.colorScheme.secondary) },
-            )
-            if (s.surfaceStyle == `in`.melo.ui.glass.MeloSurfaceStyle.GLASS.key) GlassOptionSliders(s, update)
-            SwitchSettingItem(stringResource(R.string.settings_ambient_background_title), stringResource(R.string.settings_ambient_background_subtitle), s.ambientBackground, { v -> update { it.copy(ambientBackground = v) } }, leadingIcon = { Icon(MeloIcons.ColorPalette, null, tint = MaterialTheme.colorScheme.secondary) })
             SwitchSettingItem(stringResource(R.string.settings_disable_blur_all_over_title), stringResource(R.string.settings_disable_blur_all_over_subtitle), s.disableBlur, { v -> update { it.copy(disableBlur = v) } }, leadingIcon = { Icon(MeloIcons.BlurOff, null, tint = MaterialTheme.colorScheme.secondary) })
         }
         SettingsSection(title = stringResource(R.string.settings_now_playing_section)) {
@@ -1178,62 +1164,6 @@ private fun PageActionsSettings(model: MeloModel, navController: NavHostControll
         )
     }
 }
-
-/** The Glass style's options. Each slider is saved when the finger lifts, so a drag is one write. */
-@Composable
-private fun GlassOptionSliders(s: AppSettings, change: (AppSettings.() -> AppSettings) -> Unit) {
-    var transparency by remember(s.glassTransparency) { mutableFloatStateOf(s.glassTransparency) }
-    var blur by remember(s.glassBlur) { mutableFloatStateOf(s.glassBlur) }
-    var saturation by remember(s.glassSaturation) { mutableFloatStateOf(s.glassSaturation) }
-    SliderSettingsItem(
-        label = stringResource(R.string.settings_glass_transparency),
-        value = transparency, valueRange = 0f..1f, steps = 0,
-        onValueChange = { transparency = it },
-        onValueChangeFinished = { change { copy(glassTransparency = transparency) } },
-        valueText = { "${(it * 100).roundToInt()}%" },
-    )
-    SliderSettingsItem(
-        label = stringResource(R.string.settings_glass_blur),
-        value = blur, valueRange = 0f..`in`.melo.ui.glass.MeloSurfaceOptions.MAX_BLUR, steps = 0,
-        onValueChange = { blur = it },
-        onValueChangeFinished = { change { copy(glassBlur = blur) } },
-        valueText = { "${it.roundToInt()} dp" },
-    )
-    SliderSettingsItem(
-        label = stringResource(R.string.settings_glass_saturation),
-        value = saturation, valueRange = 0f..`in`.melo.ui.glass.MeloSurfaceOptions.MAX_SATURATION, steps = 0,
-        onValueChange = { saturation = it },
-        onValueChangeFinished = { change { copy(glassSaturation = saturation) } },
-        valueText = { "${(it * 100).roundToInt()}%" },
-    )
-    // The glass tint and tint darkness.
-    ThemeSelectorItem(
-        label = stringResource(R.string.settings_glass_tint),
-        description = stringResource(R.string.settings_glass_tint_subtitle),
-        options = mapOf(
-            `in`.melo.ui.glass.MeloGlassTint.SONG.key to stringResource(R.string.settings_glass_tint_song),
-            `in`.melo.ui.glass.MeloGlassTint.WHITE.key to stringResource(R.string.settings_glass_tint_white),
-            `in`.melo.ui.glass.MeloGlassTint.BLACK.key to stringResource(R.string.settings_glass_tint_black),
-            `in`.melo.ui.glass.MeloGlassTint.BLUE.key to stringResource(R.string.settings_glass_tint_blue),
-            `in`.melo.ui.glass.MeloGlassTint.PURPLE.key to stringResource(R.string.settings_glass_tint_purple),
-            `in`.melo.ui.glass.MeloGlassTint.PINK.key to stringResource(R.string.settings_glass_tint_pink),
-            `in`.melo.ui.glass.MeloGlassTint.ORANGE.key to stringResource(R.string.settings_glass_tint_orange),
-            `in`.melo.ui.glass.MeloGlassTint.GREEN.key to stringResource(R.string.settings_glass_tint_green),
-        ),
-        selectedKey = s.glassTint,
-        onSelectionChanged = { key -> change { copy(glassTint = key) } },
-        leadingIcon = { Icon(MeloIcons.Palette, null, tint = MaterialTheme.colorScheme.secondary) },
-    )
-    var darkness by remember(s.glassTintDarkness) { mutableFloatStateOf(s.glassTintDarkness) }
-    SliderSettingsItem(
-        label = stringResource(R.string.settings_glass_tint_darkness),
-        value = darkness, valueRange = 0f..1f, steps = 0,
-        onValueChange = { darkness = it },
-        onValueChangeFinished = { change { copy(glassTintDarkness = darkness) } },
-        valueText = { "${(it * 100).roundToInt()}%" },
-    )
-}
-
 
 /**
  * Bit-perfect output: the mode and what it is doing now, then the DAC's own volume and what to do
