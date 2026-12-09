@@ -1183,7 +1183,7 @@ private fun QueueHeaderSection(
                 SmartImage(
                     model = currentSong.albumArtUriString,
                     contentDescription = currentSong.title,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = MeloLayout.SmallArtworkShape,
                     targetSize = Size(168, 168),
                     modifier = Modifier.size(44.dp)
                 )

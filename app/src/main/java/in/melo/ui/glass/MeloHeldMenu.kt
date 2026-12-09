@@ -25,8 +25,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import `in`.melo.ui.theme.MeloLayout
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -105,7 +105,7 @@ fun MeloHeldMenu(
         val scrim = menuScrimColor()
         val insets = WindowInsets.safeDrawing
         var overlayOffset by remember { mutableStateOf(Offset.Zero) }
-        val plateShape = RoundedCornerShape(20.dp)
+        val plateShape = MeloLayout.PanelShape
         val platePadding = 8.dp
         Layout(
             modifier = Modifier

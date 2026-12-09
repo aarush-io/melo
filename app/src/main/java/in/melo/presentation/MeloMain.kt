@@ -702,7 +702,7 @@ private fun SidePlayerPane(
 ) {
     val hasSong by remember {
         playerViewModel.stablePlayerState.map { it.currentSong != null }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong != null)
+    }.collectAsStateWithLifecycle(initialValue = false)
     val fullScreen = fullScreenChosen && hasSong
     val laneWidth = windowWidth - paneWidth
     val reducedMotion = `in`.melo.presentation.utils.rememberReducedMotion()

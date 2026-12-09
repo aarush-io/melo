@@ -1033,7 +1033,7 @@ private fun StatBadge(stat: ArtistStat, @androidx.annotation.StringRes words: In
 private fun RecentReleaseCard(album: Music, labelRes: Int, onClick: () -> Unit) {
     MeloCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(MeloLayout.CornerSheet),
         onClick = onClick,
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

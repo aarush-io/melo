@@ -88,6 +88,7 @@ import `in`.melo.data.model.toMusic
 import `in`.melo.R
 import `in`.melo.ui.glass.MeloAlertDialog
 import `in`.melo.ui.theme.MeloLayout
+import `in`.melo.ui.theme.MeloTextSize
 import `in`.melo.data.model.Song
 import `in`.melo.data.model.Album
 import `in`.melo.data.model.Artist
@@ -966,9 +967,9 @@ private fun MenuSubPage(title: String, subtitle: String?, onBack: () -> Unit, co
                 Icon(MeloIcons.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = colors.label, modifier = Modifier.size(20.dp))
             }
             Column(Modifier.weight(1f)) {
-                androidx.compose.material3.Text(title, color = colors.label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                androidx.compose.material3.Text(title, color = colors.label, fontSize = MeloTextSize.Title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 subtitle?.let {
-                    androidx.compose.material3.Text(it, color = colors.secondaryLabel, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    androidx.compose.material3.Text(it, color = colors.secondaryLabel, fontSize = MeloTextSize.Label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -1000,7 +1001,7 @@ private fun SongInfoPanel(song: Song) {
     if (loaded?.failed == true) {
         androidx.compose.material3.Text(
             stringResource(R.string.song_info_error),
-            color = MaterialTheme.colorScheme.error, fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.error, fontSize = MeloTextSize.Caption,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         )
         ActionRow(MeloIcons.Refresh, stringResource(R.string.song_info_retry)) { retry++ }
@@ -1011,13 +1012,13 @@ private fun SongInfoPanel(song: Song) {
 @Composable
 private fun SongInfoRow(label: String, value: String?, colors: `in`.melo.ui.glass.MeloMenuColors) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Text(label, color = colors.secondaryLabel, fontSize = 15.sp)
+        androidx.compose.material3.Text(label, color = colors.secondaryLabel, fontSize = MeloTextSize.Emphasis)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             if (value == null) {
                 CircularProgressIndicator(Modifier.size(14.dp), color = colors.secondaryLabel, strokeWidth = 1.75.dp)
             } else {
-                androidx.compose.material3.Text(value, color = colors.label, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 2)
+                androidx.compose.material3.Text(value, color = colors.label, fontSize = MeloTextSize.Emphasis, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 2)
             }
         }
     }
