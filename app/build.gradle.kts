@@ -41,7 +41,11 @@ val releaseSigning = Properties().apply {
 
 android {
     namespace = "in.melo"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         // A separate installation keeps the regular account and downloads intact during device tests.
@@ -166,18 +170,18 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-crashlytics")
-    implementation("androidx.activity:activity-compose:1.11.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-process:2.9.4")
-    implementation("androidx.compose.material3:material3:1.5.0-beta02")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-process:2.11.1")
+    implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     // SF Symbols as Compose vectors, for the app's icons. Without its own
     // dependencies: the plain ImageVectors it holds need nothing the app's Compose lacks.
     implementation("com.github.cosmictaserdev-creator.Jetpack_SF_Symbols:sfsymbols-android:1.1.1") {
         isTransitive = false
     }
-    implementation("com.google.protobuf:protobuf-javalite:4.32.1")
+    implementation("com.google.protobuf:protobuf-javalite:4.36.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     // Add-on streams only: Melo's own sources stay progressive.
@@ -191,8 +195,8 @@ dependencies {
     implementation("androidx.media3:media3-effect:1.11.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     // UI building blocks.
-    implementation("androidx.navigation:navigation-compose:2.9.8")
-    implementation("androidx.compose.ui:ui-text-google-fonts:1.10.6")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+    implementation("androidx.compose.ui:ui-text-google-fonts:1.13.1")
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("androidx.graphics:graphics-shapes:1.1.0")
     implementation("com.google.android.material:material:1.13.0")
@@ -205,23 +209,23 @@ dependencies {
     implementation("com.google.android.gms:play-services-cast-framework:22.1.0")
     implementation("androidx.media3:media3-database:1.11.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-    implementation("io.ktor:ktor-client-core:3.5.2")
-    implementation("io.ktor:ktor-client-okhttp:3.5.2")
-    implementation("io.ktor:ktor-client-websockets:3.5.2")
-    implementation("io.ktor:ktor-client-content-negotiation:3.5.2")
-    implementation("io.ktor:ktor-serialization-kotlinx-json:3.5.2")
+    implementation("io.ktor:ktor-client-core:3.6.2")
+    implementation("io.ktor:ktor-client-okhttp:3.6.2")
+    implementation("io.ktor:ktor-client-websockets:3.6.2")
+    implementation("io.ktor:ktor-client-content-negotiation:3.6.2")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:3.6.2")
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.7.0")
     // NewPipe, the fallback when InnerTubeX finds no stream. Pinned to v0.26.3: v0.26.4 cannot parse
     // the current player's deobfuscation function. Consumed as the stripped jar above.
     implementation(files(newPipeExtractorStripped))
     implementation("com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996")
-    implementation("org.jsoup:jsoup:1.22.2")
+    implementation("org.jsoup:jsoup:1.24.1")
     implementation("com.google.code.findbugs:jsr305:3.0.2")
     implementation("org.mozilla:rhino:1.8.1")
     implementation("org.mozilla:rhino-engine:1.8.1")
     implementation("io.github.dokar3:quickjs-kt-android:1.0.14")
-    implementation("androidx.datastore:datastore-preferences:1.1.7")
-    implementation("androidx.work:work-runtime-ktx:2.10.1")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     // AutoMix's beat and vocal models: onnxruntime-android 1.28.0 with libonnxruntime.so rebuilt from the
     // same tag holding only the operators those two models use (~25 MB less per ABI than the published
     // AAR). Its Java API and JNI library are the official ones. Rebuilt by native/onnxruntime/build.sh.
