@@ -726,6 +726,16 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         jobs.forEach { it.cancel() }
         DownloadCenter.removeAll(context)
     }
+    /** Copies a finished download into the device's Music folder, where other players find it. */
+    fun exportDownload(item: Music) {
+        scope.launch {
+            val exported = DownloadCenter.exportDownload(context, item)
+            sendToast(context.getString(
+                if (exported) R.string.download_exported else R.string.download_export_failed,
+                item.title,
+            ))
+        }
+    }
     fun downloadsSizeBytes(): Long = DownloadCenter.sizeBytes(context)
     val downloadsStoredBytes = DownloadCenter.storedBytes
 

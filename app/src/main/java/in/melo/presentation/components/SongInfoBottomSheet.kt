@@ -224,6 +224,11 @@ fun SongInfoBottomSheet(
                             else -> stringResource(R.string.download_progress, entry.percent.toInt().coerceAtLeast(0))
                         },
                     ) { playerViewModel.toggleDownloadItem(item) }
+                    if (entry?.isComplete == true) {
+                        ActionRow(MeloIcons.Save, stringResource(R.string.download_export_action)) {
+                            playerViewModel.exportDownload(item); onDismiss()
+                        }
+                    }
                     androidx.compose.runtime.LaunchedEffect(song.id) { playerViewModel.refreshCachedAudio() }
                     val cached by playerViewModel.cachedAudioIds.collectAsStateWithLifecycle()
                     if (song.id in cached) {

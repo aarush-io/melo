@@ -60,6 +60,9 @@
     <string name="download_remove">Download entfernen</string>
     <string name="download_started">Download gestartet</string>
     <string name="download_failed">„%1$s“ konnte nicht heruntergeladen werden.</string>
+    <string name="download_export_action">In den Musikordner exportieren</string>
+    <string name="download_exported">„%1$s“ nach Musik/Melo exportiert.</string>
+    <string name="download_export_failed">„%1$s“ konnte nicht exportiert werden.</string>
     <string name="cast_no_network">Kein WLAN: Das Cast-Gerät ist von diesem Telefon aus nicht erreichbar.</string>
     <string name="cast_track_failed">Dieser Titel konnte nicht an das Cast-Gerät gesendet werden.</string>
     <string name="lib_unavailable">Mediathek nicht verfügbar.</string>

@@ -13,16 +13,23 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Environment
 import android.os.IBinder
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.util.AtomicFile
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -383,6 +390,89 @@ object DownloadCenter {
             else -> null
         }
     }
+
+    /**
+     * Copies a finished download's file into the device's Music/Melo folder, where other players
+     * find it. The copy is read back through the cache the download lives in, and only a copy of
+     * the whole file is published: a short one is removed instead of being left as a broken track.
+     */
+    suspend fun exportDownload(context: Context, track: Music): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val application = context.applicationContext
+            val download = manager(application).downloadIndex.getDownload(track.id)
+                ?.takeIf { it.state == Download.STATE_COMPLETED } ?: return@runCatching false
+            val key = download.request.customCacheKey ?: return@runCatching false
+            val store = cache(application)
+            val expected = ContentMetadata.getContentLength(store.getContentMetadata(key)).takeIf { it > 0 }
+                ?: download.bytesDownloaded.takeIf { it > 0 } ?: return@runCatching false
+            val mime = exportFormat(fileInfo(application, track, expected).mimeType).first
+            val name = exportFileName(track.title, track.subtitle, mime)
+            // Read only what the download kept: a missing byte fails the copy, never a request.
+            val source = CacheDataSource.Factory().setCache(store).setCacheKeyFactory { key }
+                .setCacheWriteDataSinkFactory(null).createDataSource()
+            fun copyTo(sink: java.io.OutputStream): Long {
+                var copied = 0L
+                try {
+                    val spec = DataSpec.Builder().setUri(download.request.uri).setKey(key).setLength(expected).build()
+                    source.open(spec)
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = source.read(buffer, 0, buffer.size)
+                        if (count == C.RESULT_END_OF_INPUT) break
+                        check(count > 0) { "no progress reading the downloaded file" }
+                        sink.write(buffer, 0, count)
+                        copied += count
+                    }
+                } finally {
+                    runCatching { source.close() }
+                }
+                return copied
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = application.contentResolver
+                // Pending while it is written: no player lists the row until it is cleared, so an
+                // export never shows up as a half-copied track.
+                val values = ContentValues().apply {
+                    put(MediaStore.Audio.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Audio.Media.MIME_TYPE, mime)
+                    put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Melo")
+                    put(MediaStore.Audio.Media.IS_PENDING, 1)
+                    if (track.title.isNotBlank()) put(MediaStore.Audio.Media.TITLE, track.title)
+                    if (track.subtitle.isNotBlank()) put(MediaStore.Audio.Media.ARTIST, track.subtitle)
+                    if (track.album.isNotBlank()) put(MediaStore.Audio.Media.ALBUM, track.album)
+                }
+                val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values) ?: error("no row")
+                try {
+                    val copied = resolver.openOutputStream(uri)?.use { sink -> copyTo(sink) } ?: error("no stream")
+                    check(copied == expected) { "short copy: $copied of $expected bytes" }
+                    val published = resolver.update(
+                        uri,
+                        ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) },
+                        null,
+                        null,
+                    )
+                    check(published == 1) { "not published" }
+                } catch (failure: Throwable) {
+                    runCatching { resolver.delete(uri, null, null) }
+                    throw failure
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Melo")
+                dir.mkdirs()
+                val file = File(dir, name)
+                try {
+                    val copied = file.outputStream().use { sink -> copyTo(sink) }
+                    check(copied == expected) { "short copy: $copied of $expected bytes" }
+                } catch (failure: Throwable) {
+                    runCatching { file.delete() }
+                    throw failure
+                }
+            }
+            true
+        }.getOrDefault(false)
+    }
+
     private const val SWEEP_DELAY_MS = 500L
 
     /** Where an add-on's file is kept: by add-on and track, apart from every YouTube Music file. */
