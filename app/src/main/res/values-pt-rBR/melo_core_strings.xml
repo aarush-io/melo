@@ -60,6 +60,9 @@
     <string name="download_remove">Remover download</string>
     <string name="download_started">Download iniciado</string>
     <string name="download_failed">Não foi possível baixar “%1$s”.</string>
+    <string name="download_export_action">Exportar para a pasta Música</string>
+    <string name="download_exported">“%1$s” exportado para Música/Melo.</string>
+    <string name="download_export_failed">Não foi possível exportar “%1$s”.</string>
     <string name="cast_no_network">Sem Wi‑Fi: o dispositivo Cast não pode ser alcançado a partir deste telefone.</string>
     <string name="cast_track_failed">Não foi possível enviar esta faixa para o dispositivo Cast.</string>
     <string name="lib_unavailable">Biblioteca indisponível.</string>

@@ -60,6 +60,9 @@
     <string name="download_remove">Retirer le téléchargement</string>
     <string name="download_started">Téléchargement lancé</string>
     <string name="download_failed">« %1$s » n’a pas pu être téléchargé.</string>
+    <string name="download_export_action">Exporter vers le dossier Musique</string>
+    <string name="download_exported">« %1$s » exporté dans Musique/Melo.</string>
+    <string name="download_export_failed">« %1$s » n’a pas pu être exporté.</string>
     <string name="cast_no_network">Pas de Wi‑Fi : l’appareil Cast est injoignable depuis ce téléphone.</string>
     <string name="cast_track_failed">Ce titre n’a pas pu être envoyé à l’appareil Cast.</string>
     <string name="lib_unavailable">Bibliothèque indisponible.</string>
