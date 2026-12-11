@@ -606,6 +606,3 @@
     <string name="onboarding_consent_crash_reports">Les rapports de plantage sont envoyés à Firebase Crashlytics afin de corriger les erreurs. Ils ne contiennent aucune donnée personnelle et vous pouvez les désactiver dans Paramètres › Confidentialité.</string>
     <string name="library_recently_added">Ajoutés récemment</string>
 </resources>
-
-    
-        
