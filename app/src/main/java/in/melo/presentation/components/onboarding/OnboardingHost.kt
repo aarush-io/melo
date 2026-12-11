@@ -93,7 +93,6 @@ import `in`.melo.presentation.components.PRIVACY_POLICY_URL
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.ui.glass.MeloAlertShape
 import `in`.melo.ui.glass.MeloSegmentedControl
-import `in`.melo.ui.glass.MeloSurfaceStyle
 import `in`.melo.ui.glass.meloMenuColors
 import `in`.melo.ui.glass.meloPopupPanel
 import kotlinx.coroutines.Dispatchers
@@ -434,7 +433,6 @@ private fun LookChoices(secondary: Color) {
     val store = remember(context) { SettingsStore.get(context) }
     val settings by store.settings.collectAsStateWithLifecycle()
     val themes = listOf(AppSettings.THEME_SYSTEM, AppSettings.THEME_LIGHT, AppSettings.THEME_DARK)
-    val styles = MeloSurfaceStyle.entries
 
     LookHeading(stringResource(R.string.settings_app_theme_title), secondary, top = 18.dp)
     MeloSegmentedControl(
@@ -445,21 +443,6 @@ private fun LookChoices(secondary: Color) {
         ),
         selectedIndex = themes.indexOf(settings.themeMode),
         onSelect = { i -> store.update { it.copy(themeMode = themes[i]) } },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    LookHeading(stringResource(R.string.settings_app_style_title), secondary, top = 14.dp)
-    MeloSegmentedControl(
-        options = styles.map {
-            stringResource(
-                when (it) {
-                    MeloSurfaceStyle.GLASS -> R.string.onboarding_style_glass
-                    MeloSurfaceStyle.FROST -> R.string.settings_app_style_frost
-                    MeloSurfaceStyle.SOLID -> R.string.settings_app_style_solid
-                },
-            )
-        },
-        selectedIndex = styles.indexOf(MeloSurfaceStyle.of(settings.surfaceStyle)),
-        onSelect = { i -> store.update { it.copy(surfaceStyle = styles[i].key) } },
         modifier = Modifier.fillMaxWidth(),
     )
     Text(

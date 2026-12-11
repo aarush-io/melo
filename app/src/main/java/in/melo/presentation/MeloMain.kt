@@ -355,7 +355,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     // The colour background: soft blobs in the playing song's colour (the colour of the chosen
     // app icon with nothing playing, first launch included) behind every page, inside the layer the glass bars sample,
     // so the bars pick the colour up too. The selected tab takes the same colour.
-    val ambientOn = settings.ambientBackground
+    val ambientOn = false // solid colour background: the song-coloured blobs are retired
     val playingArt by remember {
         playerViewModel.stablePlayerState.map { it.currentSong?.albumArtUriString }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
