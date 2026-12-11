@@ -105,7 +105,7 @@ internal fun LibraryLanding(
         add(MenuRow(stringResource(R.string.playlist_import), MeloIcons.Link, onImport))
     }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().fadeUnderBar(top),
+        modifier = Modifier.fillMaxSize().fadeUnderBar(top, MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(top = top + 4.dp, bottom = bottom),
     ) {
         if (suggestions.isNotEmpty()) item(key = "suggestions") {

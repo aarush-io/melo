@@ -204,9 +204,52 @@ internal suspend fun prefetchDialArt(context: android.content.Context, entries: 
     kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
         kotlinx.coroutines.coroutineScope {
             urls.map { url ->
-                async { loader.execute(coil.request.ImageRequest.Builder(context).data(url).size(DIAL_ART_SIZE).build()) }
+                async {
+                    loader.execute(
+                        coil.request.ImageRequest.Builder(context)
+                            .data(url)
+                            .size(DIAL_ART_SIZE)
+                            .allowHardware(true)
+                            .build(),
+                    )
+                }
             }.forEach { it.await() }
         }
+    }
+}
+
+/**
+ * Warms Coil's memory cache for dial art without waiting. Used for the Artist dial and for
+ * covers that will scroll into view, so the first pass does not decode them on the scroll frame.
+ */
+internal fun warmDialArt(context: android.content.Context, entries: List<HomeSpeedDialEntry>) {
+    val urls = entries.mapNotNull { dialArtwork(it.artworkUrl) }.distinct()
+    if (urls.isEmpty()) return
+    val loader = coil.Coil.imageLoader(context)
+    urls.forEach { url ->
+        loader.enqueue(
+            coil.request.ImageRequest.Builder(context)
+                .data(url)
+                .size(DIAL_ART_SIZE)
+                .allowHardware(true)
+                .build(),
+        )
+    }
+}
+
+/** Warms Coil for shelf covers that Home will scroll onto next. */
+internal fun warmCoverArt(context: android.content.Context, urls: List<String?>, size: coil.size.Size) {
+    val distinct = urls.mapNotNull { dialArtwork(it) }.distinct()
+    if (distinct.isEmpty()) return
+    val loader = coil.Coil.imageLoader(context)
+    distinct.forEach { url ->
+        loader.enqueue(
+            coil.request.ImageRequest.Builder(context)
+                .data(url)
+                .size(size)
+                .allowHardware(true)
+                .build(),
+        )
     }
 }
 /** How much of the shelf after Speed Dial shows above the mini player on first open. */
@@ -313,6 +356,12 @@ internal fun HomeSpeedDial(
     showHistoryTile: Boolean = true,
     /** Marks each tile as a mix with a small round play badge. */
     showMixBadges: Boolean = false,
+    /**
+     * When true, a sliver of the next page shows at the edge (and that page is composed with the
+     * current one). Off for the artist dial on Home: building two pages in the vertical-scroll
+     * frame is what made the list hitch.
+     */
+    peekNextPage: Boolean = true,
     onMissingArtwork: ((Music) -> Unit)? = null,
     loading: Boolean = false,
     onScrollToFeed: (() -> Unit)? = null,
@@ -420,14 +469,19 @@ internal fun HomeSpeedDial(
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxWidth().height(gridHeight),
-                    // The pages sit in the gutters 12dp apart, so a sliver of
-                    // the next one shows at the edge.
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = SPEED_DIAL_EDGE),
-                    pageSpacing = SPEED_DIAL_PAGE_SPACING,
+                    // With peek, the pages sit in the gutters 12dp apart so a sliver of the next
+                    // one shows at the edge — and Compose builds that page too. Without peek the
+                    // edge inset stays inside the page, so only the current one is composed.
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = if (peekNextPage) SPEED_DIAL_EDGE else 0.dp,
+                    ),
+                    pageSpacing = if (peekNextPage) SPEED_DIAL_PAGE_SPACING else 0.dp,
+                    beyondViewportPageCount = 0,
                 ) { page ->
                     val pageSlots = slots.drop(page * pageSize).take(pageSize)
+                    val pageEdge = if (peekNextPage) 0.dp else SPEED_DIAL_EDGE
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = sideInset),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = sideInset + pageEdge),
                         verticalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP),
                     ) {
                         repeat(gridRows) { rowIndex ->

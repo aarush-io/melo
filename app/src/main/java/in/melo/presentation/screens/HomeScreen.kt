@@ -70,7 +70,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.drawWithContent
@@ -81,6 +80,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -202,7 +202,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
     val discovery by model.discovery.collectAsStateWithLifecycle()
     val online by model.online.collectAsStateWithLifecycle()
     val homeRecommendations by model.homeRecommendations.collectAsStateWithLifecycle()
-    val homeDetails by model.details.collectAsStateWithLifecycle()
+    val homeDetails = model.details.collectAsStateWithLifecycle()
     val youTubeHome by model.youTubeHome.collectAsStateWithLifecycle()
     val recordedHistory by model.listeningHistory.entries.collectAsStateWithLifecycle()
     var spotifyHistory by remember(model) { mutableStateOf<List<Music>>(emptyList()) }
@@ -240,6 +240,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
         }
     }
     val filteredHome = youTubeHome.selected != null
+    val pinnedIds = remember(pins) { pins.mapTo(HashSet(), Music::id) }
     val recentConfig = settings.homeLayout.firstOrNull { it.shelf == HomeShelf.RECENT }
     val recentFeed = if (recentConfig?.visible == true) homeRecent.take(recentConfig.count) else emptyList()
     val recentTitle = shelfTitles[HomeShelf.RECENT].orEmpty()
@@ -384,8 +385,9 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
             homeRecommendations.youtubeArtists + content?.artists.orEmpty() + feedArtists,
         )
     }
-    val artistDialEntries = remember(pins, playedMostArtists, homeRecommendations.youtubeArtists, content?.artists, feedArtists, settings.homeArtistDialOrder, homeDetails, hiddenFromDial) {
-        val artistPins = pins.filter { it.kind == MusicKind.Artist }
+    val artistPins = remember(pins) { pins.filter { it.kind == MusicKind.Artist } }
+    val pinnedArtistIds = remember(artistPins) { artistPins.mapTo(HashSet(), Music::id) }
+    val orderedArtistEntries = remember(artistPins, playedMostArtists, homeRecommendations.youtubeArtists, content?.artists, feedArtists, settings.homeArtistDialOrder, hiddenFromDial) {
         val artists = ArtistDialFill.tiles(
             pins = artistPins,
             mostPlayed = playedMostArtists,
@@ -394,13 +396,22 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
             feed = feedArtists,
             hidden = hiddenFromDial,
         ).map { HomeSpeedDialEntry(it) }
-        val pinnedArtistIds = artistPins.mapTo(HashSet(), Music::id)
-        (artists.filter { it.item.id in pinnedArtistIds } +
-            orderDialEntries(artists.filterNot { it.item.id in pinnedArtistIds }, settings.homeArtistDialOrder))
-            .map { entry ->
-                val photo = homeDetails[entry.item.id]?.content?.item?.imageUrl
-                if (entry.artworkUrl.isNullOrBlank() && photo != null) entry.copy(artworkUrl = photo) else entry
-            }
+        artists.filter { it.item.id in pinnedArtistIds } +
+            orderDialEntries(artists.filterNot { it.item.id in pinnedArtistIds }, settings.homeArtistDialOrder)
+    }
+    // Every detail page loading anywhere rewrites the details map; the dial follows only its artists' photos.
+    val artistPhotos by remember(orderedArtistEntries) {
+        derivedStateOf {
+            val details = homeDetails.value
+            orderedArtistEntries.mapNotNull { entry ->
+                if (!entry.artworkUrl.isNullOrBlank()) null
+                else details[entry.item.id]?.content?.item?.imageUrl?.let { entry.item.id to it }
+            }.toMap()
+        }
+    }
+    val artistDialEntries = remember(orderedArtistEntries, artistPhotos) {
+        if (artistPhotos.isEmpty()) orderedArtistEntries
+        else orderedArtistEntries.map { entry -> artistPhotos[entry.item.id]?.let { entry.copy(artworkUrl = it) } ?: entry }
     }
     val showArtistDial = !filteredHome && settings.homeSpeedDialEnabled && settings.homeArtistDialEnabled && artistDialEntries.isNotEmpty()
     var refreshRequested by remember { mutableStateOf(false) }
@@ -475,6 +486,20 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
             displayedLuckyTile = hasLuckyPick
         }
     }
+    // Artist dial and the first shelf covers: warm Coil ahead of the scroll so the first
+    // pass does not decode them on the frame that brings them into view.
+    LaunchedEffect(artistDialEntries) {
+        warmDialArt(dialContext, artistDialEntries)
+    }
+    LaunchedEffect(recentFeed, personalizedHome) {
+        val shelfUrls = buildList {
+            recentFeed.take(8).forEach { add(it.imageUrl) }
+            personalizedHome.take(2).forEach { shelf ->
+                shelf.items.take(8).forEach { add(it.imageUrl) }
+            }
+        }
+        warmCoverArt(dialContext, shelfUrls, coil.size.Size(320, 320))
+    }
     LaunchedEffect(refreshRequested, servicesBusy) {
         if (refreshRequested && !servicesBusy) {
             delay(180)
@@ -512,7 +537,9 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
     val overflowPins = remember(pins, speedDialItemIds, filteredHome) {
         if (filteredHome) emptyList() else pins.filterNot { it.id in speedDialItemIds }
     }
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(
+        cacheWindow = remember { HomeCacheWindow() },
+    )
     val homeScope = rememberCoroutineScope()
     // Turning the window moves the mood chips between the top bar and the list. The list keeps
     // its place by item, so chips added above it would sit scrolled out of view: a list that was
@@ -526,10 +553,6 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
         homeScope.launch { listState.animateScrollToItem(0) }
     }
     val density = LocalDensity.current
-    val scrollThresholdPx = remember(density) { with(density) { 180.dp.toPx() } }
-    val isScrolled by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > scrollThresholdPx }
-    }
     var requestedHomePage by remember(model) { mutableStateOf<String?>(null) }
     LaunchedEffect(youTubeHome.selected?.params) { requestedHomePage = null }
     LaunchedEffect(listState, youTubeHome.selected?.params, youTubeHome.continuation, youTubeHome.personalizedContinuation) {
@@ -714,7 +737,6 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                     spotifyConnected = discovery.spotifyEnabled,
                     spotifyProfile = spotifyProfile,
                     onProfileClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("account")) },
-                    isScrolled = isScrolled,
                     titleFold = { headerFold },
                     transparentContainer = true,
                     refreshing = showHomeSkeleton,
@@ -753,9 +775,9 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                 else paddingValues.calculateBottomPadding() + MiniPlayerHeight + 8.dp + 12.dp
             // Each dial is one full screen under the pinned chips: the grid takes the
             // room, the page ends at the bottom of the screen and the feed waits below it.
-            val chipsRowHeight = if (chipsInList) {
-                if (homeChipsPx > 0) with(density) { homeChipsPx.toDp() } else HOME_CHIPS_ROW_HEIGHT
-            } else 0.dp
+            // Fixed chip-row height for dial layout so onSizeChanged never relayouts the
+            // full-screen dial while the chips are scrolling away.
+            val chipsRowHeight = if (chipsInList) HOME_CHIPS_ROW_HEIGHT else 0.dp
             val dialVisibleTop = chipsRowHeight + HOME_DIAL_TOP_GAP
             val heroPageHeight = (dialPageHeight - dialVisibleTop).coerceAtLeast(pageFloor)
             val heroFooter = dialFooter
@@ -778,7 +800,10 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                     state = listState,
                     flingBehavior = if (homeSpeedDialVisible && !`in`.melo.presentation.utils.LocalReducedMotion.current) dialFling else evenFling,
                     // The list runs up under the bar and fades out there, so no hard edge shows beneath the logo.
-                    modifier = Modifier.fillMaxSize().fadeUnderBar(innerPadding.calculateTopPadding()),
+                    modifier = Modifier.fillMaxSize().fadeUnderBar(
+                        innerPadding.calculateTopPadding(),
+                        MaterialTheme.colorScheme.background,
+                    ),
                     contentPadding = PaddingValues(
                         top = innerPadding.calculateTopPadding(),
                         bottom = paddingValues.calculateBottomPadding() + 38.dp + MiniPlayerHeight
@@ -810,7 +835,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                     speedDial = {
                                         HomeSpeedDial(
                                             entries = displayedSpeedDialEntries,
-                                            pinnedIds = if (filteredHome) emptySet() else pins.mapTo(HashSet(), Music::id),
+                                            pinnedIds = if (filteredHome) emptySet() else pinnedIds,
                                             categoryChips = emptyList(),
                                             selectedCategory = null,
                                             onCategoryClick = {},
@@ -909,7 +934,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                         item(key = "artist_dial", contentType = "artist_dial") {
                             HomeSpeedDial(
                                 entries = artistDialEntries,
-                                pinnedIds = pins.filter { it.kind == MusicKind.Artist }.mapTo(HashSet(), Music::id),
+                                pinnedIds = pinnedArtistIds,
                                 categoryChips = emptyList(),
                                 selectedCategory = null,
                                 onCategoryClick = {},
@@ -930,6 +955,9 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                 tileStyle = settings.homeDialTileStyle,
                                 showNewReleaseTags = false,
                                 showHistoryTile = false,
+                                // No peek of the next page: composing two full dial pages in the
+                                // frame Home scrolls onto Artists is what made the list hitch.
+                                peekNextPage = false,
                                 onMissingArtwork = { artist -> model.loadDetail(artist) },
                                 onScrollToFeed = {
                                     homeScope.launch { listState.animateScrollToItem(feedCategoriesIndex, -homeFeedRestPx()) }
@@ -1198,7 +1226,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
         order = settings.homeArtistDialOrder,
         onOrderChange = { order -> ui.updateSettings { it.copy(homeArtistDialOrder = order) } },
         onDismiss = { reorderingArtists = false },
-        pinnedIds = pins.filter { it.kind == MusicKind.Artist }.mapTo(HashSet(), Music::id),
+        pinnedIds = pinnedArtistIds,
         onTogglePin = model::togglePin,
     )
     MusicOptionsHost(
@@ -1465,12 +1493,39 @@ private fun PinsReorderSheet(pins: List<Music>, ui: PlayerViewModel, model: Melo
 
 /**
  * Draws a dial [by] higher than the list's section gap would put it, so the grid sits close
- * under the pinned chips while the rest of the feed keeps its wider gaps.
+ * under the pinned chips while the rest of the feed keeps its wider gaps. An element rather
+ * than `layout {}`, so it is equal from one recomposition to the next and the dials can skip.
  */
-private fun Modifier.pullUnderChips(by: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val shift = by.roundToPx().coerceAtMost(placeable.height)
-    layout(placeable.width, placeable.height - shift) { placeable.place(0, -shift) }
+private fun Modifier.pullUnderChips(by: androidx.compose.ui.unit.Dp): Modifier = this then PullUnderChipsElement(by)
+
+private data class PullUnderChipsElement(val by: androidx.compose.ui.unit.Dp) :
+    androidx.compose.ui.node.ModifierNodeElement<PullUnderChipsNode>() {
+    override fun create() = PullUnderChipsNode(by)
+    override fun update(node: PullUnderChipsNode) {
+        if (node.by != by) { node.by = by; node.invalidateMeasurement() }
+    }
+}
+
+private class PullUnderChipsNode(var by: androidx.compose.ui.unit.Dp) :
+    Modifier.Node(), androidx.compose.ui.node.LayoutModifierNode {
+    override fun androidx.compose.ui.layout.MeasureScope.measure(
+        measurable: androidx.compose.ui.layout.Measurable,
+        constraints: androidx.compose.ui.unit.Constraints,
+    ): androidx.compose.ui.layout.MeasureResult {
+        val placeable = measurable.measure(constraints)
+        val shift = by.roundToPx().coerceAtMost(placeable.height)
+        return layout(placeable.width, placeable.height - shift) { placeable.place(0, -shift) }
+    }
+}
+
+/**
+ * A screen of Home built ahead of the scroll and kept behind it, so a dial (a screen of tiles,
+ * too much for one frame) is ready before it comes into view.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class HomeCacheWindow : androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow {
+    override fun androidx.compose.ui.unit.Density.calculateAheadWindow(viewport: Int) = viewport
+    override fun androidx.compose.ui.unit.Density.calculateBehindWindow(viewport: Int) = viewport
 }
 
 /** The names Home's dials are saved under for the next launch. */

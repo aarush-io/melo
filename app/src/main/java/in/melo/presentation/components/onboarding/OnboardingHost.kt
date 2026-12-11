@@ -135,8 +135,22 @@ object TourAnchors {
 }
 
 /** Marks a control as one the first-run tour points at; see [OnboardingHost]. */
-fun Modifier.tourAnchor(target: TourTarget): Modifier =
-    onGloballyPositioned { TourAnchors.bounds[target] = it.boundsInRoot() }
+fun Modifier.tourAnchor(target: TourTarget): Modifier = this then TourAnchorElement(target)
+
+// An element rather than `onGloballyPositioned {}`, whose new lambda each recomposition would
+// keep the marked control from skipping.
+private data class TourAnchorElement(val target: TourTarget) :
+    androidx.compose.ui.node.ModifierNodeElement<TourAnchorNode>() {
+    override fun create() = TourAnchorNode(target)
+    override fun update(node: TourAnchorNode) { node.target = target }
+}
+
+private class TourAnchorNode(var target: TourTarget) :
+    Modifier.Node(), androidx.compose.ui.node.GlobalPositionAwareModifierNode {
+    override fun onGloballyPositioned(coordinates: androidx.compose.ui.layout.LayoutCoordinates) {
+        TourAnchors.bounds[target] = coordinates.boundsInRoot()
+    }
+}
 
 /**
  * Melo's first run, over the app itself: whether to share usage statistics, a welcome with the

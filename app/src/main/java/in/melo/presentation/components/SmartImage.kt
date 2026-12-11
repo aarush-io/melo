@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
@@ -78,10 +75,13 @@ fun SmartImage(
     val reducedMotion = `in`.melo.presentation.utils.rememberReducedMotion()
     val effectiveCrossfade = if (reducedMotion) 0 else crossfadeDurationMillis.coerceAtMost(180)
     // A cover that failed while the network was down is asked for again when it returns.
-    val online by `in`.melo.data.NetworkMonitor.online.collectAsState()
+    // Shared snapshot: one state for every image, not a collector per tile.
+    val online = `in`.melo.data.NetworkMonitor.onlineState
     val requestTargetSize = remember(targetSize) {
         safeAlbumArtTargetSize(targetSize)
     }
+    val placeholderPainter = meloPainter(placeholderResId)
+    val errorPainter = meloPainter(errorResId)
 
     // Handle direct models (Bitmap, Vector, etc) early to avoid ImageRequest overhead
     if (model == null || model is ImageVector || model is Painter || model is ImageBitmap || model is Bitmap) {
@@ -187,19 +187,17 @@ fun SmartImage(
             }
         }
     } else {
-        Box(clippedModifier.background(placeHolderBackgroundColor)) {
-            Placeholder(Modifier.matchParentSize(), placeholderResId, null, placeHolderBackgroundColor,
-                MaterialTheme.colorScheme.onSurfaceVariant, alpha)
-            AsyncImage(
-                model = request,
-                contentDescription = contentDescription,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = contentScale,
-                colorFilter = colorFilter,
-                alpha = alpha,
-                error = meloPainter(errorResId)
-            )
-        }
+        AsyncImage(
+            model = request,
+            contentDescription = contentDescription,
+            modifier = clippedModifier.background(placeHolderBackgroundColor),
+            contentScale = contentScale,
+            colorFilter = colorFilter,
+            alpha = alpha,
+            placeholder = placeholderPainter,
+            error = errorPainter,
+            fallback = errorPainter,
+        )
     }
 }
 
