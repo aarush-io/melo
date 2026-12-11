@@ -491,12 +491,10 @@
     <string name="onboarding_speed_dial_body">Inicio se abre con la música que más escuchas, a un toque. Desliza para ver tus Mixes y baja para ver tus Artistas y selecciones Para ti.</string>
     <string name="onboarding_pins_title">Fija lo que te gusta</string>
     <string name="onboarding_pins_body">Abre cualquier álbum o playlist y elige Fijar en Inicio desde su menú para mantenerlo en tu Acceso rápido.</string>
-    <string name="onboarding_home_menu_title">Haz Inicio tuyo</string>
-    <string name="onboarding_home_menu_body">Este botón guarda las opciones propias de Inicio: qué diales se muestran, cuántas filas tienen y qué los llena.</string>
     <string name="onboarding_history_title">Historial de escucha</string>
     <string name="onboarding_history_body">Todo lo que has escuchado, lo más reciente primero. Cuando haya una nueva versión de Melo, una flecha de actualización ocupará este lugar.</string>
     <string name="onboarding_profile_title">Cuentas y ajustes</string>
-    <string name="onboarding_profile_body">Tu perfil es donde conectas Spotify y YouTube Music, y donde viven los Ajustes.</string>
+    <string name="onboarding_profile_body">Tu perfil es donde conectas Spotify y YouTube Music, personalizas Inicio y abres los Ajustes.</string>
     <string name="onboarding_library_title">Tu Biblioteca</string>
     <string name="onboarding_library_body">Tus playlists, álbumes, artistas, descargas y la música de este teléfono, todo en un mismo lugar.</string>
     <string name="onboarding_finish_title">Todo listo</string>

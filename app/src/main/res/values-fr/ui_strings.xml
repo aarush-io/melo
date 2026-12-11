@@ -497,12 +497,10 @@
     <string name="onboarding_speed_dial_body">L’accueil s’ouvre sur la musique que vous écoutez le plus, à portée de doigt. Balayez-le pour vos Mixes et faites défiler pour vos Artistes et la sélection Pour vous.</string>
     <string name="onboarding_pins_title">Épinglez vos favoris</string>
     <string name="onboarding_pins_body">Ouvrez un album ou une playlist et choisissez Épingler sur l’accueil dans son menu pour le garder sur votre Speed Dial.</string>
-    <string name="onboarding_home_menu_title">Personnalisez l’accueil</string>
-    <string name="onboarding_home_menu_body">Ce bouton regroupe les options de l’accueil : quels cadrans s’affichent, leur nombre de lignes et leur contenu.</string>
     <string name="onboarding_history_title">Historique d’écoute</string>
     <string name="onboarding_history_body">Tout ce que vous avez écouté, du plus récent au plus ancien. Quand une nouvelle version de Melo sort, une flèche de mise à jour prend cette place.</string>
     <string name="onboarding_profile_title">Comptes et réglages</string>
-    <string name="onboarding_profile_body">Votre profil permet de connecter Spotify et YouTube Music, et donne accès aux Réglages.</string>
+    <string name="onboarding_profile_body">Votre profil permet de connecter Spotify et YouTube Music, de personnaliser l’accueil et d’ouvrir les Réglages.</string>
     <string name="onboarding_library_title">Votre bibliothèque</string>
     <string name="onboarding_library_body">Vos playlists, albums, artistes, téléchargements et la musique de ce téléphone, réunis au même endroit.</string>
     <string name="onboarding_finish_title">Tout est prêt</string>

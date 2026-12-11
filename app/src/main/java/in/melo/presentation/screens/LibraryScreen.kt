@@ -470,7 +470,6 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                     spotifyProfile = spotifyProfile,
                     onProfileClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("account")) },
                     transparentContainer = true,
-                    settingsButtonDirect = true,
                     title = stringResource(section?.titleRes ?: R.string.library_screen_title),
                 )
             }

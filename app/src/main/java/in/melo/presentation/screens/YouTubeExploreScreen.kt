@@ -118,12 +118,13 @@ fun YouTubeExploreScreen(model: MeloModel, navController: NavHostController, pad
                 onSettingsClick = { navController.navigateSafely(Screen.Settings.route) },
                 onHistoryClick = { navController.navigateSafely(Screen.History.route) },
                 profileImageUrl = youtubeAccount?.photoUrl,
+                profileName = youtubeAccount?.name,
+                profileHandle = youtubeAccount?.handle,
                 spotifyConnected = discovery.spotifyEnabled,
                 spotifyProfile = spotifyProfile,
                 onProfileClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("account")) },
                 isScrolled = false,
                 transparentContainer = true,
-                settingsButtonDirect = true,
                 title = stringResource(R.string.explore_title),
             )
             }

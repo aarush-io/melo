@@ -24,7 +24,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.core.tween
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -105,6 +104,7 @@ import `in`.melo.ui.theme.GoogleSansRounded
 import `in`.melo.ui.theme.MeloStatusBarStyle
 import androidx.compose.ui.res.stringResource
 import `in`.melo.ui.theme.MeloLayout
+import `in`.melo.ui.theme.separator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -180,7 +180,6 @@ fun HomeGradientTopBar(
     refreshing: Boolean = false,
     pullFraction: () -> Float = { 0f },
     animateLogo: Boolean = true,
-    settingsButtonDirect: Boolean = false,
     title: String? = null,
     /** Shows Melo's M as the page title instead of [title], which is then read out by screen readers. */
     markAsTitle: Boolean = false,
@@ -190,7 +189,6 @@ fun HomeGradientTopBar(
     centerContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    var menuExpanded by remember { mutableStateOf(false) }
     var dialSettingsExpanded by remember { mutableStateOf(false) }
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     MeloStatusBarStyle(color = colors.background)
@@ -303,54 +301,20 @@ fun HomeGradientTopBar(
                 .then(if (centerContent != null) Modifier.onSizeChanged { capsuleWidthPx = it.width } else Modifier)
                 .padding(end = 16.dp),
         ) {
-            // While a newer Melo is waiting, its arrow takes the history button's place and brings
-            // the update back up; history is still a tap away on the speed dial.
             if (!`in`.melo.BuildConfig.IS_TV) TogetherTopButton()
-            val context = androidx.compose.ui.platform.LocalContext.current
-            val updater = remember(context) { `in`.melo.update.AppUpdater.get(context) }
-            val pendingUpdate by updater.pendingRelease.collectAsState()
-            androidx.compose.animation.Crossfade(pendingUpdate != null, Modifier.tourAnchor(TourTarget.HISTORY), label = "historyOrUpdate") { update ->
-                if (update) {
-                    IconButton(onClick = { updater.reopen() }, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            MeloIcons.Downloaded,
-                            stringResource(R.string.update_available),
-                            tint = colors.primary,
-                        )
-                    }
-                } else {
-                    IconButton(onClick = onHistoryClick, modifier = Modifier.size(48.dp)) {
-                        Icon(MeloIcons.History, stringResource(R.string.history_title))
-                    }
-                }
+            IconButton(
+                onClick = onHistoryClick,
+                modifier = Modifier.size(48.dp).tourAnchor(TourTarget.HISTORY),
+            ) {
+                Icon(MeloIcons.History, stringResource(R.string.history_title))
             }
-            Box(Modifier.tourAnchor(TourTarget.HOME_MENU)) {
-                IconButton(
-                    onClick = {
-                        if (settingsButtonDirect) onSettingsClick()
-                        else if (homeDialSettingsContent != null) dialSettingsExpanded = true
-                        else menuExpanded = true
-                    },
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    if (settingsButtonDirect) {
-                        Icon(meloPainter(R.drawable.rounded_settings_24), stringResource(R.string.common_settings))
-                    } else {
-                        Icon(MeloIcons.MoreVert, stringResource(R.string.player_cd_more_options))
-                    }
-                }
-                if (homeDialSettingsContent == null && !settingsButtonDirect) {
-                    MeloMenu(expanded = menuExpanded, onDismiss = { menuExpanded = false }) {
-                        MeloMenuItem(
-                            label = stringResource(R.string.common_settings),
-                            icon = { Icon(meloPainter(R.drawable.rounded_settings_24), contentDescription = null) },
-                            onClick = {
-                                menuExpanded = false
-                                onSettingsClick()
-                            },
-                        )
-                    }
-                }
+            if (onProfileClick != null) {
+                Box(
+                    Modifier
+                        .width(MeloLayout.Hairline)
+                        .height(20.dp)
+                        .background(colors.separator),
+                )
             }
             if (onProfileClick != null) Box(Modifier.tourAnchor(TourTarget.PROFILE)) {
                 MeloProfileAccountButton(
@@ -361,6 +325,9 @@ fun HomeGradientTopBar(
                     spotifyProfile = spotifyProfile,
                     onProfileClick = onProfileClick,
                     onSettingsClick = onSettingsClick,
+                    onCustomizeHomeClick = homeDialSettingsContent?.let {
+                        { dialSettingsExpanded = true }
+                    },
                 )
             }
         }
@@ -392,7 +359,7 @@ fun MeloTopActionsCapsule(
 ) {
     `in`.melo.sharedui.theme.PageChromeTheme {
         Row(
-            modifier = modifier.meloPageGlass(CircleShape),
+            modifier = modifier.meloPageGlass(CircleShape).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
@@ -408,23 +375,49 @@ fun MeloProfileAccountButton(
     spotifyProfile: SpotifyUserProfile? = null,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onCustomizeHomeClick: (() -> Unit)? = null,
 ) {
     var accountMenuExpanded by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val updater = remember(context) { `in`.melo.update.AppUpdater.get(context) }
+    val pendingUpdate by updater.pendingRelease.collectAsState()
+    val showBadge = pendingUpdate != null || (profileName == null && !spotifyConnected)
     val accountAvatarUrl = profileImageUrl?.takeIf(String::isNotBlank) ?: spotifyProfile?.imageUrl
-    IconButton(onClick = { accountMenuExpanded = true }, modifier = Modifier.size(48.dp)) {
-        if (!accountAvatarUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = accountAvatarUrl,
-                contentDescription = stringResource(R.string.settings_accounts_title),
-                modifier = Modifier.size(34.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Icon(
-                MeloIcons.AccountCircle,
-                contentDescription = stringResource(R.string.settings_accounts_title),
-                modifier = Modifier.size(26.dp),
-            )
+    val avatarDescription = buildString {
+        append(stringResource(R.string.settings_accounts_title))
+        if (pendingUpdate != null) {
+            append(", ")
+            append(stringResource(R.string.update_available))
+        }
+    }
+    IconButton(onClick = { accountMenuExpanded = true }, modifier = Modifier.size(40.dp)) {
+        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+            if (!accountAvatarUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = accountAvatarUrl,
+                    contentDescription = avatarDescription,
+                    modifier = Modifier.size(30.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Icon(
+                    MeloIcons.AccountCircle,
+                    contentDescription = avatarDescription,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            if (showBadge) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 1.dp, y = (-1).dp)
+                        .size(10.dp)
+                        .background(colors.background, CircleShape)
+                        .padding(2.dp)
+                        .background(colors.primary, CircleShape),
+                )
+            }
         }
     }
     if (accountMenuExpanded) {
@@ -434,10 +427,21 @@ fun MeloProfileAccountButton(
             profileImageUrl = profileImageUrl,
             spotifyConnected = spotifyConnected,
             spotifyProfile = spotifyProfile,
+            pendingUpdate = pendingUpdate != null,
             onDismiss = { accountMenuExpanded = false },
             onManageAccountsClick = {
                 accountMenuExpanded = false
                 onProfileClick()
+            },
+            onCustomizeHomeClick = onCustomizeHomeClick?.let { customize ->
+                {
+                    accountMenuExpanded = false
+                    customize()
+                }
+            },
+            onUpdateClick = {
+                accountMenuExpanded = false
+                updater.reopen()
             },
             onSettingsClick = {
                 accountMenuExpanded = false
@@ -539,8 +543,11 @@ private fun HomeAccountMenuOverlay(
     profileImageUrl: String?,
     spotifyConnected: Boolean,
     spotifyProfile: SpotifyUserProfile?,
+    pendingUpdate: Boolean = false,
     onDismiss: () -> Unit,
     onManageAccountsClick: () -> Unit,
+    onCustomizeHomeClick: (() -> Unit)? = null,
+    onUpdateClick: (() -> Unit)? = null,
     onSettingsClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -620,6 +627,27 @@ private fun HomeAccountMenuOverlay(
                             Modifier.padding(start = 20.dp, end = 20.dp, top = MeloLayout.Space1, bottom = MeloLayout.Space1),
                             color = colors.onSurface.copy(alpha = MeloAlpha.Divider),
                         )
+                        if (onCustomizeHomeClick != null) {
+                            AccountMenuRow(
+                                title = stringResource(R.string.home_account_customize_home),
+                                leading = { Icon(MeloIcons.Tune, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = onCustomizeHomeClick,
+                            )
+                        }
+                        if (pendingUpdate && onUpdateClick != null) {
+                            AccountMenuRow(
+                                title = stringResource(R.string.update_available),
+                                leading = {
+                                    Icon(
+                                        MeloIcons.Downloaded,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                        tint = colors.primary,
+                                    )
+                                },
+                                onClick = onUpdateClick,
+                            )
+                        }
                         AccountMenuRow(
                             title = stringResource(R.string.home_account_manage),
                             leading = { Icon(MeloIcons.AccountCircle, contentDescription = null, modifier = Modifier.size(24.dp)) },

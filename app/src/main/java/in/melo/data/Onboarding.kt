@@ -11,7 +11,7 @@ package `in`.melo.data
 import android.content.Context
 
 /** A control on screen that a step of the first-run tour points at. */
-enum class TourTarget { SPEED_DIAL, HOME_MENU, HISTORY, PROFILE, LIBRARY_TAB }
+enum class TourTarget { SPEED_DIAL, HISTORY, PROFILE, LIBRARY_TAB }
 
 /**
  * The first-run screens in order: the analytics question, the welcome with its choice of look,
@@ -23,7 +23,6 @@ enum class OnboardingStep(val onLibrary: Boolean = false, val target: TourTarget
     WELCOME,
     SPEED_DIAL(target = TourTarget.SPEED_DIAL),
     PINS(target = TourTarget.SPEED_DIAL),
-    HOME_MENU(target = TourTarget.HOME_MENU),
     HISTORY(target = TourTarget.HISTORY),
     PROFILE(target = TourTarget.PROFILE),
     LIBRARY(onLibrary = true, target = TourTarget.LIBRARY_TAB),

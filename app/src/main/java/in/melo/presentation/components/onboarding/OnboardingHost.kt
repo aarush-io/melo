@@ -483,7 +483,6 @@ private fun OnboardingStep.titleRes(): Int = when (this) {
     OnboardingStep.WELCOME -> R.string.onboarding_welcome_title
     OnboardingStep.SPEED_DIAL -> R.string.onboarding_speed_dial_title
     OnboardingStep.PINS -> R.string.onboarding_pins_title
-    OnboardingStep.HOME_MENU -> R.string.onboarding_home_menu_title
     OnboardingStep.HISTORY -> R.string.onboarding_history_title
     OnboardingStep.PROFILE -> R.string.onboarding_profile_title
     OnboardingStep.LIBRARY -> R.string.onboarding_library_title
@@ -495,7 +494,6 @@ private fun OnboardingStep.bodyRes(): Int = when (this) {
     OnboardingStep.WELCOME -> R.string.onboarding_welcome_body
     OnboardingStep.SPEED_DIAL -> R.string.onboarding_speed_dial_body
     OnboardingStep.PINS -> R.string.onboarding_pins_body
-    OnboardingStep.HOME_MENU -> R.string.onboarding_home_menu_body
     OnboardingStep.HISTORY -> R.string.onboarding_history_body
     OnboardingStep.PROFILE -> R.string.onboarding_profile_body
     OnboardingStep.LIBRARY -> R.string.onboarding_library_body
