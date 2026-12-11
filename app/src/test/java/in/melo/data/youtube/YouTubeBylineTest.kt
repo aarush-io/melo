@@ -41,6 +41,14 @@ class YouTubeBylineTest {
     }
 
     @Test
+    fun queueBylineNeverTakesALikeCountForTheAlbum() {
+        val credit = YouTubePages.queueByline(runs("Rick Astley", " • ", "1.5B views", " • ", "229K likes"))
+        assertEquals("Rick Astley", credit.artist)
+        assertEquals("", credit.album)
+        assertEquals("", YouTubePages.queueByline(runs("TLC", " • ", "1 like")).album)
+    }
+
+    @Test
     fun queueBylineWithoutAlbumStillReadsTheArtist() {
         val credit = YouTubePages.queueByline(runs("TLC"))
         assertEquals("TLC", credit.artist)

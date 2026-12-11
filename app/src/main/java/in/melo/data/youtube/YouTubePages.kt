@@ -756,7 +756,7 @@ object YouTubePages {
     }
 
     private val QUEUE_YEAR = Regex("\\d{4}")
-    private val QUEUE_COUNT = Regex("^[\\d.,]+[KMB]?\\s+(?:plays|views)$", RegexOption.IGNORE_CASE)
+    private val QUEUE_COUNT = Regex("^[\\d.,]+[KMB]?\\s+(?:plays|views|likes?)$", RegexOption.IGNORE_CASE)
 
     /**
      * The parts of a subtitle, split at its bullets. Runs between two bullets are one part,
