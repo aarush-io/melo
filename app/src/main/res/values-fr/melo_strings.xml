@@ -1,7 +1,7 @@
 <resources>
-    <string name="melo_discover">Découvrir</string>
-    <string name="melo_intro">Place à la musique.</string>
-    <string name="melo_intro_sources">Spotify. YouTube Music. Vos fichiers.\nTout simplement réunis.</string>
+    <string name="melo_discover">Découvrir de la musique</string>
+    <string name="melo_intro">Conçu pour l\'écoute.</string>
+    <string name="melo_intro_sources">Spotify. YouTube Music. Vos fichiers.\nTout dans un espace paisible.</string>
     <string name="melo_updates_unavailable">Les mises à jour de Melo ne sont pas configurées pour cette version.</string>
     <string name="melo_previous">Piste précédente</string>
     <string name="melo_next">Piste suivante</string>
@@ -10,12 +10,12 @@
     <string name="melo_home_compact_title">Écouter maintenant</string>
     <string name="melo_preparing">Préparation de la lecture…</string>
     <string name="melo_loading_library">Chargement de votre musique…</string>
-    <string name="melo_library_error_title">Impossible d’actualiser votre musique</string>
+    <string name="melo_library_error_title">Impossible d\'actualiser votre musique</string>
     <string name="melo_retry">Réessayer</string>
     <string name="melo_empty_home_title">Trouvez votre prochain coup de cœur</string>
-    <string name="melo_empty_home_body">Écoutez un titre ou enregistrez une playlist. Votre musique apparaîtra ici.</string>
+    <string name="melo_empty_home_body">Lancez un titre ou enregistrez une playlist. Votre musique apparaîtra ici.</string>
     <string name="melo_empty_library_title">Votre collection commence ici</string>
     <string name="melo_empty_library_body">Enregistrez la musique que vous aimez pour la retrouver ici.</string>
-    <string name="melo_empty_playlists_body">Créez une playlist pour réunir vos titres préférés.</string>
+    <string name="melo_empty_playlists_body">Créez une playlist pour les titres que vous souhaitez regrouper.</string>
     <string name="melo_create_playlist">Créer une playlist</string>
 </resources>
