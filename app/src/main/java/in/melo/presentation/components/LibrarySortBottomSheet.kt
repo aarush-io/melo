@@ -334,7 +334,7 @@ private fun LibrarySheetSortDirectionCard(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.72f)
-            .clip(AbsoluteSmoothCornerShape(18.dp, 60))
+            .clip(`in`.melo.ui.theme.meloSmoothShape(18.dp, 60))
             .background(containerColor)
             .clickable(enabled = enabled, onClick = onClick)
     ) {
@@ -398,7 +398,7 @@ internal fun LibrarySheetToggleCard(
             .fillMaxWidth()
             .padding(horizontal = 0.dp)
             .clip(
-                AbsoluteSmoothCornerShape(
+                (if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.ui.theme.materialCornerShape(boxCornerRadius) else AbsoluteSmoothCornerShape(
                     cornerRadiusBL = boxCornerRadius,
                     smoothnessAsPercentBR = 60,
                     cornerRadiusTR = boxCornerRadius,
@@ -407,7 +407,7 @@ internal fun LibrarySheetToggleCard(
                     smoothnessAsPercentBL = 60,
                     cornerRadiusBR = boxCornerRadius,
                     smoothnessAsPercentTR = 60
-                )
+                ))
             )
             .background(color = boxBackgroundColor)
             .clickable(onClick = { onCheckedChange(!checked) })

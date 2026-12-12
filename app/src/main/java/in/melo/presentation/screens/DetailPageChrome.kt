@@ -34,15 +34,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.SolidColor
 import kotlin.math.roundToInt
-import android.os.Build
-import coil.size.Size as CoilSize
-import `in`.melo.presentation.components.SmartImage
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.foundation.layout.fillMaxSize
 import `in`.melo.ui.glass.backdrop.backdrops.LayerBackdrop
 import `in`.melo.ui.glass.backdrop.backdrops.rememberLayerBackdrop
@@ -79,6 +70,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -376,6 +368,8 @@ private const val CHROME_TONE_MS = 320
 @Composable
 internal fun Modifier.headerGlass(shape: androidx.compose.ui.graphics.Shape = CircleShape): Modifier {
     // 1 when the ink is white (dark chrome), 0 when it is near-black.
+    // Material 3: a tonal container, no rim or sheen.
+    if (`in`.melo.ui.theme.isMaterialDesign()) return this.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
     val t = MaterialTheme.colorScheme.onSurface.luminance().coerceIn(0f, 1f)
     val edge = surfaceEdgeColor(dark = t > 0.5f)
     when (controlSurfaceStyle()) {
@@ -403,6 +397,27 @@ internal fun Modifier.headerGlass(shape: androidx.compose.ui.graphics.Shape = Ci
 
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
+/**
+ * A header button's surface and press. Melo sinks the button and shades it under the finger;
+ * Material 3 keeps it still and ripples across [surface].
+ */
+@Composable
+private fun Modifier.headerPress(
+    dent: `in`.melo.ui.glass.PressDent,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    surface: @Composable Modifier.() -> Modifier,
+): Modifier =
+    if (`in`.melo.ui.theme.isMaterialDesign()) this
+        .surface()
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    else this
+        .pressSink(dent)
+        .surface()
+        .pressShade(dent)
+        .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled,
+            role = Role.Button, onClick = onClick)
+
 /** A round glass button floating over the page: back, Search. */
 @Composable
 internal fun GlassCircleButton(
@@ -417,13 +432,11 @@ internal fun GlassCircleButton(
     val dent = rememberPressDent()
     Box(
         modifier = modifier
+            // Material 3 keeps every touch target at least 48dp.
+            .then(if (`in`.melo.ui.theme.isMaterialDesign()) Modifier.minimumInteractiveComponentSize() else Modifier)
             .size(size)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .pressSink(dent)
-            .headerGlass(CircleShape)
-            .pressShade(dent)
-            .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled,
-                role = Role.Button, onClick = onClick)
+            .headerPress(dent, enabled, onClick) { headerGlass(CircleShape) }
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
@@ -444,11 +457,7 @@ private fun GlassPill(
     val dent = rememberPressDent()
     Row(
         modifier = modifier
-            .pressSink(dent)
-            .headerGlass(CircleShape)
-            .pressShade(dent)
-            .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled,
-                role = Role.Button, onClick = onClick)
+            .headerPress(dent, enabled, onClick) { headerGlass(CircleShape) }
             .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,
@@ -469,16 +478,17 @@ private fun AccentPlayPill(onClick: () -> Unit, modifier: Modifier = Modifier, e
     val dent = rememberPressDent()
     val accent = MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onPrimary
+    val material = `in`.melo.ui.theme.isMaterialDesign()
     val label = stringResource(R.string.common_play)
     Row(
         modifier = modifier
-            .pressSink(dent)
-            .clip(CircleShape)
-            .background(accent)
-            .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.6f to Color.Transparent))
-            .pressShade(dent)
-            .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled,
-                role = Role.Button, onClick = onClick)
+            .headerPress(dent, enabled, onClick) {
+                clip(CircleShape).background(accent).then(
+                    // Material 3's filled button is flat; Melo's carries a sheen.
+                    if (material) Modifier
+                    else Modifier.background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.6f to Color.Transparent))
+                )
+            }
             .semantics(mergeDescendants = true) { contentDescription = label }
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,
@@ -661,33 +671,6 @@ private fun SearchMorph(
     }
 }
 
-
-/**
- * The cover's lower edge melting into the page: a blurred copy of it, shown only in the bottom
- * band, so the sharp picture softens before the wash takes over. Android 12 and up; the plain
- * gradient carries it below that.
- */
-@Composable
-internal fun CoverEdgeBlur(model: Any?, targetSize: CoilSize, alpha: Float, modifier: Modifier = Modifier) {
-    if (model == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-    SmartImage(
-        model = model,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        targetSize = targetSize,
-        allowHardware = true,
-        crossfadeDurationMillis = 0,
-        alpha = alpha,
-        modifier = modifier
-            .fillMaxSize()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                drawRect(Brush.verticalGradient(0.42f to Color.Transparent, 0.78f to Color.Black), blendMode = BlendMode.DstIn)
-            }
-            .blur(28.dp, BlurredEdgeTreatment.Rectangle),
-    )
-}
 
 /**
  * The page's list, recorded for the folded bar to frost; null where pages draw solid or the

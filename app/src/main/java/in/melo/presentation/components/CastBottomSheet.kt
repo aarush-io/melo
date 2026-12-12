@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.sharedui.components.ShimmerBox
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.icons.meloPainter
@@ -608,8 +609,8 @@ private fun CastSheetContent(
 
             AnimatedVisibility(
                 visible = state.isScanning,
-                enter = fadeIn(animationSpec = tween(180)),
-                exit = fadeOut(animationSpec = tween(160)),
+                enter = fadeIn(animationSpec = tween(MeloMotion.Fast)),
+                exit = fadeOut(animationSpec = tween(MeloMotion.Fast)),
                 label = "tabScanningIndicator"
             ) {
                 BadgeChip(
@@ -628,7 +629,7 @@ private fun CastSheetContent(
                 .heightIn(max = maxPagerHeight)
                 .animateContentSize(
                     animationSpec = if (heightAnimationEnabled) {
-                        tween(durationMillis = 280, easing = FastOutSlowInEasing)
+                        tween(durationMillis = MeloMotion.Emphasised, easing = FastOutSlowInEasing)
                     } else {
                         snap()
                     },
@@ -799,8 +800,8 @@ private fun CastDevicesTabContent(
             item(key = "refreshIndicator") {
                 AnimatedVisibility(
                     visible = state.isRefreshing,
-                    enter = fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)),
-                    exit = fadeOut(animationSpec = tween(180)),
+                    enter = fadeIn(animationSpec = tween(MeloMotion.Standard, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(animationSpec = tween(MeloMotion.Fast)),
                     label = "refreshIndicator"
                 ) {
                     MeloProgressBar(
@@ -875,7 +876,7 @@ private fun CastSheetContainer(
 
     val scrimAlpha by animateFloatAsState(
         targetValue = if (isVisible) 0.45f else 0f,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = MeloMotion.Standard, easing = FastOutSlowInEasing),
         label = "scrimAlpha"
     )
 
@@ -936,7 +937,7 @@ private fun CastSheetContainer(
             try {
                 sheetOffset.animateTo(
                     targetValue = targetOffset,
-                    animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                    animationSpec = tween(durationMillis = MeloMotion.Standard, easing = FastOutSlowInEasing),
                     initialVelocity = velocity
                 )
             } finally {
@@ -1088,17 +1089,17 @@ private fun CollapsibleCastTopBar(
 ) {
     val contentAlpha by animateFloatAsState(
         targetValue = 1f - collapseFraction,
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = MeloMotion.Standard, easing = FastOutSlowInEasing),
         label = "topBarAlpha"
     )
     val translationYOffset by animateDpAsState(
         targetValue = (-12).dp * collapseFraction,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = MeloMotion.Standard, easing = FastOutSlowInEasing),
         label = "topBarTranslation"
     )
     val collapsedTitleAlpha by animateFloatAsState(
         targetValue = collapseFraction,
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = MeloMotion.Standard, easing = FastOutSlowInEasing),
         label = "collapsedTitle"
     )
 
@@ -1150,8 +1151,8 @@ private fun CollapsibleCastTopBar(
 
             AnimatedVisibility(
                 visible = isScanning,
-                enter = fadeIn(animationSpec = tween(180)),
-                exit = fadeOut(animationSpec = tween(160)),
+                enter = fadeIn(animationSpec = tween(MeloMotion.Fast)),
+                exit = fadeOut(animationSpec = tween(MeloMotion.Fast)),
                 label = "scanningIndicator"
             ) {
                 BadgeChip(
@@ -1412,7 +1413,7 @@ private fun CastDeviceRow(
     )
     val backgroundScale by animateFloatAsState(
         targetValue = if (isActiveDevice) 1.16f else 1f,
-        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = MeloMotion.Slow, easing = FastOutSlowInEasing),
         label = "activeDeviceScale"
     )
 

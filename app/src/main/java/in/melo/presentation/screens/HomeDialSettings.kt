@@ -131,17 +131,19 @@ internal fun HomeDialSettingsMenuContent(
             DialSwitchRow(stringResource(R.string.home_dial_new_release_tags), settings.homeDialNewReleaseTags) {
                 onSettingsChange { copy(homeDialNewReleaseTags = it) }
             }
-            Text(stringResource(R.string.home_dial_tile_style), style = MaterialTheme.typography.titleSmall)
-            val tileStyles = listOf(
-                AppSettings.DIAL_TILE_STYLE_PLAIN to R.string.home_dial_tile_style_plain,
-                AppSettings.DIAL_TILE_STYLE_EDGE to R.string.home_dial_tile_style_edge,
-                AppSettings.DIAL_TILE_STYLE_GLASS to R.string.home_dial_tile_style_glass,
-            )
-            MeloSegmentedControl(
-                options = tileStyles.map { stringResource(it.second) },
-                selectedIndex = tileStyles.indexOfFirst { it.first == settings.homeDialTileStyle },
-                onSelect = { index -> onSettingsChange { copy(homeDialTileStyle = tileStyles[index].first) } },
-            )
+            if (`in`.melo.data.preferences.DesignSettings.shows(`in`.melo.data.preferences.DesignOnlySetting.DIAL_TILE_STYLE, settings.designSystem)) {
+                Text(stringResource(R.string.home_dial_tile_style), style = MaterialTheme.typography.titleSmall)
+                val tileStyles = listOf(
+                    AppSettings.DIAL_TILE_STYLE_PLAIN to R.string.home_dial_tile_style_plain,
+                    AppSettings.DIAL_TILE_STYLE_EDGE to R.string.home_dial_tile_style_edge,
+                    AppSettings.DIAL_TILE_STYLE_GLASS to R.string.home_dial_tile_style_glass,
+                )
+                MeloSegmentedControl(
+                    options = tileStyles.map { stringResource(it.second) },
+                    selectedIndex = tileStyles.indexOfFirst { it.first == settings.homeDialTileStyle },
+                    onSelect = { index -> onSettingsChange { copy(homeDialTileStyle = tileStyles[index].first) } },
+                )
+            }
         }
     }
 }

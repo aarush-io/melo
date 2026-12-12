@@ -67,7 +67,16 @@ data class MeloSurfaceOptions(
     val tint: MeloGlassTint = MeloGlassTint.SONG,
     /** How far the glass is darkened under the tint (dark theme), 0..1. */
     val darkness: Float = DEFAULT_DARKNESS,
+    /** Settings → Disable blur: Glass and Frost show what is behind them without blurring it. */
+    val blurOff: Boolean = false,
 ) {
+    /** The blur radius in dp actually drawn for Glass, or for Frost's heavier veil when [frost]. */
+    fun blurDp(frost: Boolean): Float = when {
+        blurOff -> 0f
+        frost -> FROST_BLUR_DP
+        else -> blur
+    }
+
     companion object {
         const val DEFAULT_TRANSPARENCY = 0.9f
         const val DEFAULT_BLUR = 10f
@@ -128,7 +137,7 @@ fun isGlassSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 fun pagesUnderGlass(): Boolean = LocalMeloSurface.current.style != MeloSurfaceStyle.SOLID && isGlassSupported()
 
 private const val RESOLUTION_SCALE = 0.33f
-private const val FROST_BLUR_DP = 24f
+internal const val FROST_BLUR_DP = 24f
 private const val LENS_HEIGHT_DP = 24f
 private const val LENS_AMOUNT_DP = 24f
 private val EDGE_WIDTH = 0.5.dp
@@ -168,6 +177,10 @@ fun Modifier.meloGlass(
     val isDark = isDark(dark)
     val edge = surfaceEdgeColor(isDark)
     val page = if (dark == null) `in`.melo.sharedui.theme.pageChromeFill() else null
+    // Material: a filled container in the scheme's own role, no hairline.
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        return clip(shape).background(page ?: MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+    }
     if (options.style == MeloSurfaceStyle.SOLID || backdrop == null || !isGlassSupported()) {
         val solid = if (dark == null) page ?: MaterialTheme.colorScheme.surfaceContainer
             else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
@@ -177,7 +190,7 @@ fun Modifier.meloGlass(
     val density = LocalDensity.current
     if (options.style == MeloSurfaceStyle.FROST) {
         val fill = frostFill(isDark, carriesText, if (dark == null) page ?: MaterialTheme.colorScheme.surface else null).over(underlay)
-        val blurPx = with(density) { FROST_BLUR_DP.dp.toPx() } * RESOLUTION_SCALE
+        val blurPx = with(density) { options.blurDp(frost = true).dp.toPx() } * RESOLUTION_SCALE
         return drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
@@ -190,7 +203,7 @@ fun Modifier.meloGlass(
         ).border(EDGE_WIDTH, edge, shape)
     }
     val fill = meloGlassFill(isDark, carriesText).over(underlay)
-    val blurPx = with(density) { options.blur.dp.toPx() } * RESOLUTION_SCALE
+    val blurPx = with(density) { options.blurDp(frost = false).dp.toPx() } * RESOLUTION_SCALE
     val lensHeightPx = with(density) { LENS_HEIGHT_DP.dp.toPx() } * RESOLUTION_SCALE
     val lensAmountPx = with(density) { LENS_AMOUNT_DP.dp.toPx() } * RESOLUTION_SCALE
     val saturation = options.saturation
@@ -278,6 +291,9 @@ fun Modifier.meloLightGlass(shape: Shape, carriesText: Boolean = false): Modifie
     val dark = isDark(null)
     val edge = surfaceEdgeColor(dark)
     val page = `in`.melo.sharedui.theme.pageChromeFill()
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        return clip(shape).background(page ?: MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+    }
     if (options.style == MeloSurfaceStyle.SOLID || !isGlassSupported()) {
         return clip(shape).background(page ?: MaterialTheme.colorScheme.surfaceContainer, shape).border(EDGE_WIDTH, edge, shape)
     }

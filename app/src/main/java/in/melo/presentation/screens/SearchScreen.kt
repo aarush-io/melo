@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.ui.glass.MeloSegmentedControl
 import `in`.melo.presentation.icons.meloPainter
 import `in`.melo.ui.theme.controlFill
@@ -213,10 +214,10 @@ fun SearchScreen(
                     AnimatedContent(
                         targetState = discovery.activeSource,
                         transitionSpec = {
-                            (fadeIn(animationSpec = tween(180)) +
-                                scaleIn(initialScale = 0.76f, animationSpec = tween(240))) togetherWith
-                                (fadeOut(animationSpec = tween(100)) +
-                                    scaleOut(targetScale = 0.76f, animationSpec = tween(100)))
+                            (fadeIn(animationSpec = tween(MeloMotion.Fast)) +
+                                scaleIn(initialScale = 0.76f, animationSpec = tween(MeloMotion.Standard))) togetherWith
+                                (fadeOut(animationSpec = tween(MeloMotion.Fast)) +
+                                    scaleOut(targetScale = 0.76f, animationSpec = tween(MeloMotion.Fast)))
                         },
                         label = "Search source logo",
                     ) { source ->

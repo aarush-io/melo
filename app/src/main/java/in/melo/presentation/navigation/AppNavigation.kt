@@ -50,12 +50,15 @@ fun AppNavigation(
     val reducedMotion = rememberReducedMotion()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val transitions = remember(reducedMotion, density, layoutDirection) {
+    val material = `in`.melo.ui.theme.isMaterialDesign()
+    val transitions = remember(reducedMotion, density, layoutDirection, material) {
         PageTransitions(
             reducedMotion = reducedMotion,
             forwardSign = if (layoutDirection == LayoutDirection.Ltr) 1 else -1,
             tabDistancePx = with(density) { 24.dp.roundToPx() },
             detailDistancePx = with(density) { 48.dp.roundToPx() },
+            material = material,
+            sharedAxisDistancePx = with(density) { 30.dp.roundToPx() },
         )
     }
     NavHost(

@@ -180,7 +180,7 @@ private fun LandingCard(
     onLongPress: (Music) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val shape = if (item.kind == MusicKind.Artist) CircleShape else RoundedCornerShape(10.dp)
+    val shape = if (item.kind == MusicKind.Artist) CircleShape else `in`.melo.ui.theme.meloRounded(10.dp)
     Column(
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
         modifier = Modifier

@@ -366,8 +366,6 @@
     <string name="settings_show_queue_history_title">Afficher l\'historique de la file</string>
     <string name="settings_autoplay_similar_subtitle">Continuer avec des titres similaires à la fin de la file d’attente.</string>
     <string name="settings_autoplay_similar_title">Lecture automatique de titres similaires</string>
-    <string name="settings_show_scrollbar_subtitle">Parcourir rapidement les longues listes.</string>
-    <string name="settings_show_scrollbar_title">Afficher la barre de défilement</string>
     <string name="settings_tap_bg_closes_subtitle">Toucher hors du lecteur pour le fermer.</string>
     <string name="settings_tap_bg_closes_title">Appuyer sur l\'arrière-plan ferme le lecteur</string>
     <string name="settings_theme_dark">Thème sombre</string>
@@ -605,4 +603,13 @@
     <string name="playback_skipped_unavailable">« %1$s » ignoré : non disponible sur YouTube</string>
     <string name="onboarding_consent_crash_reports">Les rapports de plantage partent vers Firebase Crashlytics pour que les plantages soient corrigés. Ils ne contiennent aucune donnée personnelle, et vous pouvez les désactiver dans Réglages › Confidentialité.</string>
     <string name="library_recently_added">Ajoutés récemment</string>
+    <string name="settings_theme_vibrant">Vibrant</string>
+    <string name="settings_quick_theme_title">Thème rapide</string>
+    <string name="settings_quick_theme_subtitle">Réglez le thème, le style, les tuiles, la barre d’onglets et le lecteur en un geste</string>
+    <string name="settings_quick_theme_melo">Melo</string>
+    <string name="settings_quick_theme_apple">Apple</string>
+    <string name="settings_quick_theme_google">Google</string>
+    <string name="settings_quick_theme_custom">Personnalisé</string>
+    <string name="mini_player_connecting_device">Connexion à l’appareil…</string>
+    <string name="mini_player_cd_cover">Pochette de %1$s</string>
 </resources>

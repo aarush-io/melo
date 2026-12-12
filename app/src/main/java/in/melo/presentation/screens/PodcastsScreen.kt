@@ -371,7 +371,7 @@ private fun PodcastCard(
     Box(
         modifier = Modifier
             .width(168.dp)
-            .homePress(interactions)
+            .homePress(interactions, MeloLayout.CardShape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, interactionSource = interactions)
             .artworkOutline(MeloLayout.CardShape)
             .clip(MeloLayout.CardShape)

@@ -362,8 +362,6 @@
     <string name="settings_show_queue_history_title">Mostra cronologia coda</string>
     <string name="settings_autoplay_similar_subtitle">Continua con brani correlati quando la coda finisce.</string>
     <string name="settings_autoplay_similar_title">Riproduci automaticamente brani simili</string>
-    <string name="settings_show_scrollbar_subtitle">Scorri rapidamente attraverso elenchi lunghi.</string>
-    <string name="settings_show_scrollbar_title">Mostra barra di scorrimento</string>
     <string name="settings_tap_bg_closes_subtitle">Tocca fuori dal lettore per chiuderlo.</string>
     <string name="settings_tap_bg_closes_title">Tocca lo sfondo per chiudere il lettore</string>
     <string name="settings_theme_dark">Tema scuro</string>
@@ -605,4 +603,13 @@
     <string name="playback_skipped_unavailable">«%1$s» saltato: non disponibile su YouTube</string>
     <string name="onboarding_consent_crash_reports">Le segnalazioni di arresti anomali vanno a Firebase Crashlytics per poterli correggere. Non contengono dati personali e puoi disattivarle in Impostazioni › Privacy.</string>
     <string name="library_recently_added">Aggiunti di recente</string>
+    <string name="settings_theme_vibrant">Vivace</string>
+    <string name="settings_quick_theme_title">Tema rapido</string>
+    <string name="settings_quick_theme_subtitle">Imposta tema, stile, riquadri, barra delle schede e lettore con un tocco</string>
+    <string name="settings_quick_theme_melo">Melo</string>
+    <string name="settings_quick_theme_apple">Apple</string>
+    <string name="settings_quick_theme_google">Google</string>
+    <string name="settings_quick_theme_custom">Personalizzato</string>
+    <string name="mini_player_connecting_device">Connessione al dispositivo…</string>
+    <string name="mini_player_cd_cover">Copertina di %1$s</string>
 </resources>

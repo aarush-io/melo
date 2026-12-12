@@ -360,8 +360,6 @@
     <string name="settings_show_queue_history_title">Warteschlangen-Verlauf anzeigen</string>
     <string name="settings_autoplay_similar_subtitle">Spiele verwandte Titel weiter, wenn die Warteschlange endet.</string>
     <string name="settings_autoplay_similar_title">Ähnliche Titel automatisch abspielen</string>
-    <string name="settings_show_scrollbar_subtitle">Schnell durch lange Listen bewegen.</string>
-    <string name="settings_show_scrollbar_title">Bildlaufleiste anzeigen</string>
     <string name="settings_tap_bg_closes_subtitle">Außerhalb des Players tippen, um ihn zu schließen.</string>
     <string name="settings_tap_bg_closes_title">Tippen auf Hintergrund schließt Player</string>
     <string name="settings_theme_dark">Dunkles Design</string>
@@ -603,4 +601,13 @@
     <string name="playback_skipped_unavailable">„%1$s“ übersprungen: auf YouTube nicht verfügbar</string>
     <string name="onboarding_consent_crash_reports">Absturzberichte gehen an Firebase Crashlytics, damit Abstürze behoben werden. Sie enthalten keine persönlichen Daten, und du kannst sie unter Einstellungen › Datenschutz ausschalten.</string>
     <string name="library_recently_added">Zuletzt hinzugefügt</string>
+    <string name="settings_theme_vibrant">Lebendig</string>
+    <string name="settings_quick_theme_title">Schnelldesign</string>
+    <string name="settings_quick_theme_subtitle">Design, Stil, Kacheln, Tableiste und Player mit einem Tippen festlegen</string>
+    <string name="settings_quick_theme_melo">Melo</string>
+    <string name="settings_quick_theme_apple">Apple</string>
+    <string name="settings_quick_theme_google">Google</string>
+    <string name="settings_quick_theme_custom">Eigenes</string>
+    <string name="mini_player_connecting_device">Verbindung mit dem Gerät…</string>
+    <string name="mini_player_cd_cover">Cover von %1$s</string>
 </resources>

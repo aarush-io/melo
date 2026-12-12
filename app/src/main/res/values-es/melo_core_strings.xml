@@ -347,8 +347,6 @@
     <string name="settings_full_screen_cover_art_subtitle">Extiende la portada hasta los bordes del reproductor en lugar de una tarjeta cuadrada</string>
     <string name="settings_album_cover_mix_title">Mezcla de portadas</string>
     <string name="settings_album_cover_mix_subtitle">Funde la siguiente portada con la anterior al cambiar de canción</string>
-    <string name="settings_full_screen_detail_cover_title">Portada de álbum y playlist a pantalla completa</string>
-    <string name="settings_full_screen_detail_cover_subtitle">Muestra la portada completa en toda la página en lugar de un banner recortado</string>
     <string name="settings_pages_album">Álbumes y artistas</string>
     <string name="settings_pages_playlist">Playlists</string>
     <string name="settings_pages_in_bar">En la página</string>

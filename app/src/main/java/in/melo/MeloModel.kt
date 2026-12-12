@@ -934,7 +934,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         if (item.kind == MusicKind.Artist && item.id.startsWith(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)) { toggleYouTubeArtist(item); return }
         if (item.isLocalTrack || item.isLocalPlaylist || item.source != `in`.melo.data.MusicSource.Spotify || item.id.startsWith("ytm:")) return
         if (item.kind != MusicKind.Track && item.kind != MusicKind.Album && item.kind != MusicKind.Artist) {
-            mutableMessage.value = "This item cannot be changed in your favorites."
+            mutableMessage.value = app.getString(`in`.melo.R.string.favorites_cannot_change)
             return
         }
         val source = collections ?: return
@@ -2268,15 +2268,16 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     fun loadMoreAutoplay() {
         val playback = player.state.value
         val tailId = playback.contextTailId ?: return
-        // Like Spotify, autoplay carries on after any list, a restored one included.
-        if (!ui.settings.value.autoplaySimilarSongs) return
+        // Like Spotify, autoplay carries on after any list, a restored one included, unless Repeat all
+        // starts the list over.
+        if (!`in`.melo.playback.QueueOps.autoplayMayExtend(ui.settings.value.autoplaySimilarSongs, playback.repeat)) return
         startRadioAutoRefill(tailId)
     }
 
     private fun considerRadioAutoRefill(playback: Playback) {
         val currentId = playback.track?.id
         val tailId = playback.contextTailId
-        if (!ui.settings.value.autoplaySimilarSongs ||
+        if (!`in`.melo.playback.QueueOps.autoplayMayExtend(ui.settings.value.autoplaySimilarSongs, playback.repeat) ||
             currentId == null || tailId == null ||
             playback.remainingContextTracks > RADIO_REFILL_THRESHOLD
         ) {

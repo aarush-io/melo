@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -643,7 +644,7 @@ private fun ToggleRow(title: String, note: String, checked: Boolean, onChange: (
 private fun CodeBadge(code: String, modifier: Modifier = Modifier) {
     Text(
         code.chunked(3).joinToString(" "),
-        fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 26.sp, letterSpacing = 3.sp,
+        fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = `in`.melo.ui.theme.meloTextSize(26.sp, androidx.compose.material3.MaterialTheme.typography.headlineMedium), letterSpacing = 3.sp,
         color = MaterialTheme.colorScheme.label,
         modifier = modifier.clip(MeloLayout.CardShape).background(MaterialTheme.colorScheme.controlFill)
             .padding(horizontal = MeloLayout.Space4, vertical = MeloLayout.Space2),
@@ -738,7 +739,8 @@ private fun RoomListingRow(listing: RoomListing, onClick: () -> Unit) {
 
 @Composable
 private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
-    Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    // The circle stays 40dp to look the same, but the touch area meets the 48dp minimum.
+    Box(Modifier.minimumInteractiveComponentSize().size(40.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = MaterialTheme.colorScheme.secondaryLabel, modifier = Modifier.size(20.dp))
     }
 }

@@ -13,6 +13,7 @@
  */
 package `in`.melo.ui.glass
 
+import androidx.compose.material3.SegmentedButton
 import android.os.Build
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -112,6 +113,10 @@ fun MeloSegmentedControl(
     /** An option that can't be picked right now: dimmed, and a drag let go over it springs back. */
     optionEnabled: (Int) -> Boolean = { true },
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        MaterialSegmentedControl(options, selectedIndex, onSelect, modifier, enabled, optionEnabled)
+        return
+    }
     val currentOptionEnabled by rememberUpdatedState(optionEnabled)
     val haptics = LocalHapticFeedback.current
     val dark = controlsDark()
@@ -446,7 +451,7 @@ private val SEGMENT_GAP = 2.dp
 private val THUMB_GROW = 6.dp
 
 private val THUMB_CORNER = 8.dp
-private val TrackShape = RoundedCornerShape(MeloLayout.CornerControl)
+private val TrackShape get() = RoundedCornerShape(MeloLayout.CornerControl)
 private val ThumbShape = RoundedCornerShape(THUMB_CORNER)
 
 /** The resting thumb's shadow: drawn around it only, never under its see-through fill. */
@@ -467,3 +472,31 @@ private val LENS_SHADOW = Shadow(
     offset = DpOffset(0.dp, 2.dp),
     color = Color.Black.copy(alpha = 0.28f),
 )
+
+
+/**
+ * [MeloSegmentedControl] in the Material design: Material 3's single-choice segmented buttons,
+ * the chosen one filled with the secondary container and marked with a check.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun MaterialSegmentedControl(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    optionEnabled: (Int) -> Boolean,
+) {
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier) {
+        options.forEachIndexed { index, label ->
+            SegmentedButton(
+                selected = index == selectedIndex,
+                onClick = { onSelect(index) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, options.size),
+                enabled = enabled && optionEnabled(index),
+                label = { androidx.compose.material3.Text(label, maxLines = 1) },
+            )
+        }
+    }
+}

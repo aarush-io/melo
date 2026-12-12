@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.data.TourTarget
 import `in`.melo.presentation.components.onboarding.tourAnchor
 import `in`.melo.ui.glass.meloMenuColors
@@ -230,11 +231,11 @@ fun HomeGradientTopBar(
                         androidx.compose.animation.AnimatedContent(
                             targetState = title.takeUnless { markAsTitle },
                             transitionSpec = {
-                                (fadeIn(tween(220, delayMillis = 60)) +
-                                    androidx.compose.animation.slideInVertically(tween(280)) { it / 3 }) togetherWith
-                                    (androidx.compose.animation.fadeOut(tween(160)) +
-                                        androidx.compose.animation.slideOutVertically(tween(220)) { -it / 3 }) using
-                                    androidx.compose.animation.SizeTransform(clip = false) { _, _ -> tween(280) }
+                                (fadeIn(tween(MeloMotion.Standard, delayMillis = 60)) +
+                                    androidx.compose.animation.slideInVertically(tween(MeloMotion.Emphasised)) { it / 3 }) togetherWith
+                                    (androidx.compose.animation.fadeOut(tween(MeloMotion.Fast)) +
+                                        androidx.compose.animation.slideOutVertically(tween(MeloMotion.Standard)) { -it / 3 }) using
+                                    androidx.compose.animation.SizeTransform(clip = false) { _, _ -> tween(MeloMotion.Emphasised) }
                             },
                             label = "homePageTitle",
                             modifier = Modifier.weight(1f, fill = false),
@@ -252,7 +253,7 @@ fun HomeGradientTopBar(
                                         fontSize = base.fontSize * fit,
                                         lineHeight = base.lineHeight * fit,
                                     ),
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    fontWeight = if (`in`.melo.ui.theme.isMaterialDesign()) FontWeight.Normal else FontWeight.Bold,
                                     color = colors.onSurface,
                                     maxLines = 1,
                                     softWrap = false,
@@ -265,8 +266,8 @@ fun HomeGradientTopBar(
                         // Beside a written title the M stays on Home's pages; elsewhere it only appears while refreshing.
                         androidx.compose.animation.AnimatedVisibility(
                             visible = !markAsTitle && (markBesideTitle || refreshing || pullFraction() > 0f),
-                            enter = fadeIn(tween(220, delayMillis = 60)) + androidx.compose.animation.expandHorizontally(tween(280)),
-                            exit = androidx.compose.animation.fadeOut(tween(160)) + androidx.compose.animation.shrinkHorizontally(tween(280)),
+                            enter = fadeIn(tween(MeloMotion.Standard, delayMillis = 60)) + androidx.compose.animation.expandHorizontally(tween(MeloMotion.Emphasised)),
+                            exit = androidx.compose.animation.fadeOut(tween(MeloMotion.Fast)) + androidx.compose.animation.shrinkHorizontally(tween(MeloMotion.Emphasised)),
                         ) {
                             MeloMark(refreshing, pullFraction, animateLogo, height = 30.dp)
                         }
@@ -299,6 +300,7 @@ fun HomeGradientTopBar(
             ) { centerContent() }
         }
         MeloTopActionsCapsule(
+            plainUnderMaterial = true,
             modifier = Modifier.align(Alignment.CenterEnd).offset(y = statusBarInset / 2).zIndex(1f)
                 .then(if (centerContent != null) Modifier.onSizeChanged { capsuleWidthPx = it.width } else Modifier)
                 .padding(end = 16.dp),
@@ -388,11 +390,13 @@ fun HomeGradientTopBar(
 @Composable
 fun MeloTopActionsCapsule(
     modifier: Modifier = Modifier,
+    /** A top app bar's actions: under Google they are plain icon buttons, with no capsule behind. */
+    plainUnderMaterial: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     `in`.melo.sharedui.theme.PageChromeTheme {
         Row(
-            modifier = modifier.meloPageGlass(CircleShape),
+            modifier = if (plainUnderMaterial && `in`.melo.ui.theme.isMaterialDesign()) modifier else modifier.meloPageGlass(CircleShape),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
@@ -411,6 +415,8 @@ fun MeloProfileAccountButton(
 ) {
     var accountMenuExpanded by remember { mutableStateOf(false) }
     val accountAvatarUrl = profileImageUrl?.takeIf(String::isNotBlank) ?: spotifyProfile?.imageUrl
+    val material = `in`.melo.ui.theme.isMaterialDesign()
+    Box {
     IconButton(onClick = { accountMenuExpanded = true }, modifier = Modifier.size(48.dp)) {
         if (!accountAvatarUrl.isNullOrBlank()) {
             AsyncImage(
@@ -427,7 +433,27 @@ fun MeloProfileAccountButton(
             )
         }
     }
-    if (accountMenuExpanded) {
+    if (material) {
+        MaterialAccountMenu(
+            expanded = accountMenuExpanded,
+            profileName = profileName,
+            profileHandle = profileHandle,
+            profileImageUrl = profileImageUrl,
+            spotifyConnected = spotifyConnected,
+            spotifyProfile = spotifyProfile,
+            onDismiss = { accountMenuExpanded = false },
+            onManageAccountsClick = {
+                accountMenuExpanded = false
+                onProfileClick()
+            },
+            onSettingsClick = {
+                accountMenuExpanded = false
+                onSettingsClick()
+            },
+        )
+    }
+    }
+    if (accountMenuExpanded && !material) {
         HomeAccountMenuOverlay(
             profileName = profileName,
             profileHandle = profileHandle,
@@ -470,17 +496,18 @@ private fun HomeDialSettingsOverlay(
             // fits without scrolling on normal phone layouts. Keep the scroll fallback for short windows.
             val panelMaxHeight = availableHeight.coerceAtLeast(220.dp)
             val panelWidth = minOf(maxWidth * 0.72f, maxWidth - 32.dp, 288.dp)
-            val shape = MeloLayout.PanelShape
+            val material = `in`.melo.ui.theme.isMaterialDesign()
+            val shape = if (material) MaterialTheme.shapes.large else MeloLayout.PanelShape
             val noRipple = remember { MutableInteractionSource() }
             Box(
                 Modifier.matchParentSize()
-                    .background(`in`.melo.ui.glass.menuScrimColor())
+                    .background(if (material) Color.Transparent else `in`.melo.ui.glass.menuScrimColor())
                     .clickable(interactionSource = noRipple, indication = null, onClick = onDismiss),
             )
             AnimatedVisibility(
                 visible = true,
-                enter = fadeIn(tween(160)) + scaleIn(
-                    animationSpec = tween(180),
+                enter = fadeIn(tween(MeloMotion.Fast)) + scaleIn(
+                    animationSpec = tween(MeloMotion.Fast),
                     initialScale = 0.96f,
                     transformOrigin = TransformOrigin(1f, 0f),
                 ),
@@ -490,7 +517,13 @@ private fun HomeDialSettingsOverlay(
                     modifier = Modifier.padding(top = panelTop, end = 16.dp)
                         .width(panelWidth)
                         .heightIn(max = panelMaxHeight)
-                        .meloPopupPanel(shape, frost),
+                        .then(
+                            if (material) Modifier
+                                .shadow(3.dp, shape, clip = false)
+                                .clip(shape)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                            else Modifier.meloPopupPanel(shape, frost)
+                        ),
                     shape = shape,
                     color = Color.Transparent,
                     contentColor = meloMenuColors().label,
@@ -566,8 +599,8 @@ private fun HomeAccountMenuOverlay(
             )
             AnimatedVisibility(
                 visible = true,
-                enter = fadeIn(tween(160)) + scaleIn(
-                    animationSpec = tween(180),
+                enter = fadeIn(tween(MeloMotion.Fast)) + scaleIn(
+                    animationSpec = tween(MeloMotion.Fast),
                     initialScale = 0.96f,
                     transformOrigin = TransformOrigin(1f, 0f),
                 ),
@@ -636,6 +669,86 @@ private fun HomeAccountMenuOverlay(
             }
         }
     }
+}
+
+/**
+ * Google's account menu: Material 3's dropdown hung off the avatar, with the same rows as Melo's
+ * panel (the two services, then Manage accounts and Settings).
+ */
+@Composable
+private fun MaterialAccountMenu(
+    expanded: Boolean,
+    profileName: String?,
+    profileHandle: String?,
+    profileImageUrl: String?,
+    spotifyConnected: Boolean,
+    spotifyProfile: SpotifyUserProfile?,
+    onDismiss: () -> Unit,
+    onManageAccountsClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+) {
+    androidx.compose.material3.DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = androidx.compose.material3.MenuDefaults.shape,
+        containerColor = androidx.compose.material3.MenuDefaults.containerColor,
+        modifier = Modifier.widthIn(min = 260.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_accounts_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+        )
+        val youTubeDetail = profileName?.let { name ->
+            val handle = profileHandle?.takeIf(String::isNotBlank)
+            if (handle == null) name else "$name · $handle"
+        } ?: stringResource(if (profileName != null) R.string.home_account_connected else R.string.home_account_not_connected)
+        MaterialAccountMenuItem(
+            title = stringResource(R.string.search_source_youtube),
+            detail = youTubeDetail,
+            leading = { AccountServiceMark(profileImageUrl.takeIf { profileName != null }, R.drawable.ic_source_youtube_music) },
+            onClick = onManageAccountsClick,
+        )
+        MaterialAccountMenuItem(
+            title = stringResource(R.string.search_source_spotify),
+            detail = spotifyProfile?.displayName?.takeIf(String::isNotBlank)
+                ?: stringResource(if (spotifyConnected) R.string.home_account_connected else R.string.home_account_not_connected),
+            leading = { AccountServiceMark(spotifyProfile?.imageUrl.takeIf { spotifyConnected }, R.drawable.ic_source_spotify) },
+            onClick = onManageAccountsClick,
+        )
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        MaterialAccountMenuItem(
+            title = stringResource(R.string.home_account_manage),
+            leading = { Icon(MeloIcons.AccountCircle, contentDescription = null) },
+            onClick = onManageAccountsClick,
+        )
+        MaterialAccountMenuItem(
+            title = stringResource(R.string.common_settings),
+            leading = { Icon(meloPainter(R.drawable.rounded_settings_24), contentDescription = null) },
+            onClick = onSettingsClick,
+        )
+    }
+}
+
+@Composable
+private fun MaterialAccountMenuItem(title: String, leading: @Composable () -> Unit, onClick: () -> Unit, detail: String? = null) {
+    androidx.compose.material3.DropdownMenuItem(
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                if (detail != null) Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        },
+        leadingIcon = { Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { leading() } },
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = if (detail != null) 56.dp else 48.dp),
+    )
 }
 
 /**

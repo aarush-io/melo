@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation
 
+import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.presentation.components.MeloSnackbar
 import `in`.melo.presentation.components.ambientBlobs
 import `in`.melo.presentation.components.ambientTouchHold
@@ -210,7 +211,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     }
 
     val playerConfig by playerViewModel.playerConfigSlice.collectAsStateWithLifecycle()
-    val navBarStyle = playerConfig.navBarStyle
+    // The Material design always draws Material's full-width navigation bar.
+    val materialDesign = `in`.melo.ui.theme.isMaterialDesign()
+    val navBarStyle = if (materialDesign) NavBarStyle.FULL_WIDTH else playerConfig.navBarStyle
     // A wide window keeps the player open in a pane at its side, the pages in a lane beside it.
     val window = `in`.melo.sharedui.adaptive.currentWindowLayout
     val sidePane = if (settings.sidePlayer) `in`.melo.sharedui.adaptive.sidePaneWidth(window) else null
@@ -244,7 +247,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     }
     val animatedBottomBarPadding by animateDpAsState(
         targetValue = if (navBarStyle == NavBarStyle.FULL_WIDTH) 0.dp else systemNavBarInset,
-        animationSpec = tween(400),
+        animationSpec = tween(MeloMotion.Slow),
         label = "BottomBarPadding"
     )
     val bottomBarPadding = animatedBottomBarPadding
@@ -254,7 +257,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     }
     val navBarVisibilityProgressState = animateFloatAsState(
         targetValue = if (shouldHideNavigationBar) 0f else 1f,
-        animationSpec = tween(durationMillis = 220, easing = LinearOutSlowInEasing),
+        animationSpec = tween(durationMillis = MeloMotion.Standard, easing = LinearOutSlowInEasing),
         label = "NavBarVisibilityProgress"
     )
     val navBarVisibilityProgress by navBarVisibilityProgressState
@@ -271,9 +274,10 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     LaunchedEffect(currentRoute) { navFoldRequested = false }
     // In landscape the bar keeps its tabs, narrowed to the start, and the mini player sits beside
     // it in the same row for as long as something is playing, rather than in a row of its own.
-    val navSplit = isLandscape && !shouldHideNavigationBar && playingSongId != null
+    // Material's navigation bar neither folds nor splits: the mini player rides above it.
+    val navSplit = isLandscape && !shouldHideNavigationBar && playingSongId != null && !materialDesign
     val navFolded = navSplit ||
-        (!isLandscape && !docked && navFoldRequested && settings.foldMiniPlayer && !shouldHideNavigationBar && playingSongId != null)
+        (!materialDesign && !isLandscape && !docked && navFoldRequested && settings.foldMiniPlayer && !shouldHideNavigationBar && playingSongId != null)
     val navFoldState = animateFloatAsState(
         targetValue = if (navFolded) 1f else 0f,
         animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 420f),
@@ -355,7 +359,8 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     // The colour background: soft blobs in the playing song's colour (the colour of the chosen
     // app icon with nothing playing, first launch included) behind every page, inside the layer the glass bars sample,
     // so the bars pick the colour up too. The selected tab takes the same colour.
-    val ambientOn = settings.ambientBackground
+    // Material pages are plain Material surfaces, so the colour background stays off there.
+    val ambientOn = settings.ambientBackground && !materialDesign
     val playingArt by remember {
         playerViewModel.stablePlayerState.map { it.currentSong?.albumArtUriString }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
@@ -438,12 +443,12 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 val navBarElevation = 0.dp
                 val animatedNavBarCornerRadius = animateDpAsState(
                     targetValue = floatingNavBarCornerRadius,
-                    animationSpec = tween(400),
+                    animationSpec = tween(MeloMotion.Slow),
                     label = "NavBarCornerRadius"
                 )
                 val animatedDefaultTopCornerRadius = animateDpAsState(
                     targetValue = if (showPlayerContentArea && !isMiniPlayerDismissing) 10.dp else floatingNavBarCornerRadius,
-                    animationSpec = tween(400),
+                    animationSpec = tween(MeloMotion.Slow),
                     label = "NavBarDefaultTopCornerRadius"
                 )
                 var componentHeightPx by remember { mutableStateOf(0) }
@@ -492,6 +497,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                                 val fraction = playerViewModel.playerContentExpansionFraction.value
                                 val safeFraction = fraction.coerceIn(0f, 1f)
                                 val topDp = when {
+                                    materialDesign -> 0.dp
                                     navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
                                     navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(floatingNavBarCornerRadius, 26.dp, safeFraction)
                                     showPlayerContentArea -> if (fraction < 0.2f) {
@@ -603,8 +609,8 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             if (!docked) {
             AnimatedVisibility(
                 visible = isExpandedOrExpanding,
-                enter = fadeIn(animationSpec = tween(durationMillis = 350)),
-                exit = fadeOut(animationSpec = tween(durationMillis = 350)),
+                enter = fadeIn(animationSpec = tween(durationMillis = MeloMotion.Emphasised)),
+                exit = fadeOut(animationSpec = tween(durationMillis = MeloMotion.Emphasised)),
                 modifier = Modifier.fillMaxSize()
             ) {
                 Box(

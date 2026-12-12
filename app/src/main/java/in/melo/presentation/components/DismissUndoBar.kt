@@ -107,7 +107,7 @@ fun DismissUndoBar(
                     .fillMaxHeight()
                     .background(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = MeloAlpha.Divider),
-                        shape = AbsoluteSmoothCornerShape(
+                        shape = (if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.ui.theme.materialCornerShape(12.dp) else AbsoluteSmoothCornerShape(
                             cornerRadiusTR = 12.dp,
                             smoothnessAsPercentTL = 60,
                             cornerRadiusTL = 12.dp,
@@ -116,7 +116,7 @@ fun DismissUndoBar(
                             smoothnessAsPercentBL = 60,
                             cornerRadiusBL = 12.dp,
                             smoothnessAsPercentBR = 60
-                        )
+                        ))
                     )
             )
         }

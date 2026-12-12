@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components.scoped
 
+import `in`.melo.ui.theme.MeloMotion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -39,7 +40,6 @@ import `in`.melo.presentation.viewmodel.ColorSchemePair
 internal data class SheetThemeState(
     val albumColorScheme: ColorScheme,
     val miniPlayerScheme: ColorScheme,
-    val isPreparingPlayback: Boolean,
     val miniReadyAlpha: Float,
     val miniAppearScale: Float,
     val playerAreaBackground: Color
@@ -67,7 +67,6 @@ internal fun rememberSheetThemeState(
     playerThemePreference: String,
     currentSong: Song?,
     themedAlbumArtUri: String?,
-    preparingSongId: String?,
     systemColorScheme: ColorScheme
 ): SheetThemeState {
     val isAlbumArtTheme = playerThemePreference == ThemePreference.ALBUM_ART
@@ -110,9 +109,6 @@ internal fun rememberSheetThemeState(
         }
     }
 
-    val isPreparingPlayback = remember(preparingSongId, currentSong?.id) {
-        preparingSongId != null && preparingSongId == currentSong?.id
-    }
 
     // Capture nullable var for smart-cast
     val lastAlbumSchemeSnapshot = lastAlbumScheme
@@ -150,7 +146,7 @@ internal fun rememberSheetThemeState(
         } else if (miniAppearProgress.value < 1f) {
             miniAppearProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = MeloMotion.Standard, easing = FastOutSlowInEasing)
             )
         }
     }
@@ -171,7 +167,6 @@ internal fun rememberSheetThemeState(
     return SheetThemeState(
         albumColorScheme = albumColorScheme,
         miniPlayerScheme = miniPlayerScheme,
-        isPreparingPlayback = isPreparingPlayback,
         miniReadyAlpha = miniReadyAlpha,
         miniAppearScale = miniAppearScale,
         playerAreaBackground = playerAreaBackground
