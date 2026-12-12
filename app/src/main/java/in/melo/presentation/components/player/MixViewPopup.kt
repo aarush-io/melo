@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components.player
 
+import `in`.melo.ui.theme.MeloMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.scaleOut
@@ -109,7 +110,7 @@ import kotlin.math.sin
 import `in`.melo.ui.theme.MeloLayout
 import `in`.melo.ui.theme.MeloTextSize
 
-private val PopupShape = RoundedCornerShape(MeloLayout.CornerPopup)
+private val PopupShape get() = RoundedCornerShape(MeloLayout.CornerPopup)
 private val ScrimColor = Color.Black.copy(alpha = 0.6f)
 private val PopupColor = Color(0xFF0D0D0D)
 private val PopupMaxWidth = 480.dp
@@ -169,7 +170,7 @@ internal fun MixViewPopup(
     val progress = MixSettings.smartMixProgress.collectAsStateWithLifecycle()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(visible) { shown = visible }
-    val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "mixViewScrim")
+    val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(MeloMotion.Standard), label = "mixViewScrim")
 
     Box(
         modifier = modifier
@@ -191,8 +192,8 @@ internal fun MixViewPopup(
     ) {
         AnimatedVisibility(
             visible = shown,
-            enter = fadeIn(tween(180)) + scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.92f),
-            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.95f),
+            enter = fadeIn(tween(MeloMotion.Fast)) + scaleIn(tween(MeloMotion.Standard, easing = FastOutSlowInEasing), initialScale = 0.92f),
+            exit = fadeOut(tween(MeloMotion.Fast)) + scaleOut(tween(MeloMotion.Fast), targetScale = 0.95f),
         ) {
             Column(
                 modifier = Modifier

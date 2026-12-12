@@ -13,6 +13,7 @@
  */
 package `in`.melo.ui.glass
 
+import `in`.melo.ui.theme.MeloMotion
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -188,6 +190,25 @@ fun MeloSwitch(
     @Suppress("UNUSED_PARAMETER") colors: SwitchColors? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material 3's own switch, with the check mark in its thumb while on.
+        androidx.compose.material3.Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            thumbContent = thumbContent ?: if (checked) ({
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
+                )
+            }) else null,
+            enabled = enabled,
+            colors = colors ?: androidx.compose.material3.SwitchDefaults.colors(),
+            interactionSource = interactionSource,
+        )
+        return
+    }
     val dark = controlsDark()
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -201,7 +222,7 @@ fun MeloSwitch(
         if (pressed) 1.18f else 1f, spring(dampingRatio = 0.7f, stiffness = 900f), label = "switchStretch",
     )
     val clarity by animateFloatAsState(
-        if (pressed) 0.55f else 1f, spring(dampingRatio = 0.8f, stiffness = 900f), label = "switchClarity",
+        if (pressed) 0.55f else 1f, MeloMotion.pressSpec(), label = "switchClarity",
     )
     val track by animateColorAsState(
         if (checked) film.accent(frostedOnTint(dark, density)) else film.track(frostedTrackTint(dark, density)), label = "switchTrack",
@@ -295,6 +316,24 @@ fun MeloSlider(
     activeColor: Color = MaterialTheme.colorScheme.primary,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material 3's own slider: the track, the bar handle and its value steps.
+        androidx.compose.material3.Slider(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = steps,
+            onValueChangeFinished = onValueChangeFinished,
+            colors = colors ?: androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = activeColor,
+                activeTrackColor = activeColor,
+            ),
+            interactionSource = interactionSource ?: remember { MutableInteractionSource() },
+        )
+        return
+    }
     val dark = controlsDark()
     val density = frostedDensity()
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
@@ -305,7 +344,7 @@ fun MeloSlider(
         if (held) 1.22f else 1f, spring(dampingRatio = 0.6f, stiffness = 800f), label = "sliderSwell",
     )
     val clarity by animateFloatAsState(
-        if (held) 0.6f else 1f, spring(dampingRatio = 0.8f, stiffness = 900f), label = "sliderClarity",
+        if (held) 0.6f else 1f, MeloMotion.pressSpec(), label = "sliderClarity",
     )
     val film = controlFilm(dark)
     val emptyTint = film.track(frostedTrackTint(dark, density))

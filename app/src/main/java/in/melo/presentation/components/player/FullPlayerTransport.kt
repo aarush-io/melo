@@ -211,6 +211,7 @@ private const val PLAYER_FROST_BLUR_DP = 20f
  */
 @Composable
 internal fun Modifier.playerDockGlass(shape: Shape, dark: Boolean, veil: Color = Color.Transparent): Modifier {
+    if (`in`.melo.ui.theme.isMaterialDesign()) return this.materialPlayerContainer(shape, dark, veil)
     val backdrop = LocalPlayerGlassBackdrop.current
     val edge = surfaceEdgeColor(dark)
     when (controlSurfaceStyle()) {
@@ -239,7 +240,8 @@ internal fun Modifier.playerDockGlass(shape: Shape, dark: Boolean, veil: Color =
     }
     if (backdrop != null && shape is CornerBasedShape && isClearGlassSupported()) {
         return this
-            .clearLiquidGlass(shape = shape, backdrop = backdrop, blurDp = PLAYER_GLASS_BLUR_DP, dark = dark, surfaceColor = veil)
+            .clearLiquidGlass(shape = shape, backdrop = backdrop,
+                blurDp = if (`in`.melo.ui.glass.LocalMeloSurface.current.blurOff) 0f else PLAYER_GLASS_BLUR_DP, dark = dark, surfaceColor = veil)
             .clip(shape)
     }
     val fill = if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f)
@@ -256,6 +258,27 @@ internal fun Modifier.playerDockGlass(shape: Shape, dark: Boolean, veil: Color =
         .background(sheen)
         .border(BorderStroke(0.75.dp, rim), shape)
 }
+
+/**
+ * Google's player buttons: a flat tonal container from the player's own colour scheme, with no rim
+ * or sheen. When the caller asks for the other brightness than the scheme's (white glyphs over the
+ * cover), the container follows that ask so the glyph still reads.
+ */
+@Composable
+private fun Modifier.materialPlayerContainer(shape: Shape, dark: Boolean, veil: Color): Modifier {
+    val scheme = LocalMaterialTheme.current
+    val schemeDark = scheme.surface.luminance() < 0.5f
+    val base = when {
+        dark == schemeDark -> scheme.surfaceContainerHighest
+        dark -> scheme.inverseSurface
+        else -> scheme.inverseOnSurface
+    }
+    val fill = veil.compositeOver(base.copy(alpha = MATERIAL_PLAYER_CONTAINER_ALPHA))
+    return this.clip(shape).background(fill, shape)
+}
+
+/** Slightly see-through, so the album colours behind the player still tint the buttons. */
+private const val MATERIAL_PLAYER_CONTAINER_ALPHA = 0.88f
 
 internal data class TransportButtonColors(
     val container: Color,
@@ -289,9 +312,29 @@ private fun BottomToggleRow(
 ) {
     val isFavorite = isFavoriteProvider()
     val rowCorners = 60.dp
-    val onGlass = LocalPlayerGlassBackdrop.current != null
-    val inactiveBg = if (onGlass) Color.Transparent else LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
-    val inactiveContentColor = if (onGlass) rememberPlayerInk() else LocalMaterialTheme.current.onSurface
+    val material = `in`.melo.ui.theme.isMaterialDesign()
+    // Under Google the row sits on a tonal container, so its idle buttons need no fill of their own.
+    val onGlass = !material && LocalPlayerGlassBackdrop.current != null
+    val inactiveBg = if (onGlass || material) Color.Transparent else LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
+    val inactiveContentColor = when {
+        material -> LocalMaterialTheme.current.onSurfaceVariant
+        onGlass -> rememberPlayerInk()
+        else -> LocalMaterialTheme.current.onSurface
+    }
+    val rowShape: Shape = when {
+        material -> androidx.compose.foundation.shape.CircleShape
+        onGlass -> RoundedCornerShape(rowCorners)
+        else -> AbsoluteSmoothCornerShape(
+            cornerRadiusBL = rowCorners,
+            smoothnessAsPercentTR = 60,
+            cornerRadiusBR = rowCorners,
+            smoothnessAsPercentBL = 60,
+            cornerRadiusTL = rowCorners,
+            smoothnessAsPercentBR = 60,
+            cornerRadiusTR = rowCorners,
+            smoothnessAsPercentTL = 60
+        )
+    }
     // Hairlines between two clear segments; an active segment's own fill already marks its edge.
     val divider: @Composable (Boolean) -> Unit = { visible ->
         if (onGlass) Box(
@@ -304,16 +347,7 @@ private fun BottomToggleRow(
 
     Box(
         modifier = modifier.playerDockGlass(
-            shape = if (onGlass) RoundedCornerShape(rowCorners) else AbsoluteSmoothCornerShape(
-                cornerRadiusBL = rowCorners,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBR = rowCorners,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusTL = rowCorners,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusTR = rowCorners,
-                smoothnessAsPercentTL = 60
-            ),
+            shape = rowShape,
             dark = LocalMaterialTheme.current.surface.luminance() < 0.5f,
         )
     ) {
@@ -322,7 +356,7 @@ private fun BottomToggleRow(
                 .fillMaxWidth()
                 .padding(6.dp)
                 .clip(
-                    AbsoluteSmoothCornerShape(
+                    if (material) androidx.compose.foundation.shape.CircleShape else AbsoluteSmoothCornerShape(
                         cornerRadiusBL = rowCorners,
                         smoothnessAsPercentTR = 60,
                         cornerRadiusBR = rowCorners,

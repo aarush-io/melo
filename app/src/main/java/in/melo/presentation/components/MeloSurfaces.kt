@@ -79,6 +79,8 @@ fun MeloGroupedList(modifier: Modifier = Modifier, content: @Composable () -> Un
 fun Modifier.meloPanel(shape: Shape = MeloLayout.PanelShape, color: Color? = null): Modifier = composed {
     if (LocalMeloGrouped.current) return@composed Modifier
     val colors = MaterialTheme.colorScheme
+    // Material: a flat filled card on the surface container, no rim or sheen.
+    if (`in`.melo.ui.theme.isMaterialDesign()) return@composed clip(shape).background(color ?: colors.surfaceContainer)
     val ground = color ?: pageCardColor(colors.surface)
     clip(shape)
         .background(ground)
@@ -98,6 +100,8 @@ fun Modifier.meloPanel(shape: Shape = MeloLayout.PanelShape, color: Color? = nul
  */
 fun Modifier.meloBarMaterial(shape: Shape, elevation: Dp = BarShadow): Modifier = composed {
     val colors = MaterialTheme.colorScheme
+    // Material: tonal elevation, the container role a step above the page, no hairline or shadow.
+    if (`in`.melo.ui.theme.isMaterialDesign()) return@composed background(colors.surfaceContainerHigh, shape)
     // Over the recorded pages the bar is the app's material (Glass or Frost); elsewhere, and in
     // the Solid style, it keeps its own lifted fill.
     if (`in`.melo.ui.glass.LocalAppBackdrop.current != null) return@composed meloGlass(shape)
@@ -113,6 +117,7 @@ fun Modifier.meloBarMaterial(shape: Shape, elevation: Dp = BarShadow): Modifier 
  * fill (with the user's tint), light and hairline, and the colour background showing through it.
  */
 fun Modifier.meloPageGlass(shape: Shape): Modifier = composed {
+    if (`in`.melo.ui.theme.isMaterialDesign()) return@composed background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
     if (`in`.melo.ui.glass.LocalAppBackdrop.current != null) meloGlass(shape)
     else with(Modifier) { meloLightGlass(shape) }
 }
@@ -154,6 +159,7 @@ fun meloPageBarColors(): TopAppBarColors =
 @Composable
 fun barMaterialColor(): Color {
     val colors = MaterialTheme.colorScheme
+    if (`in`.melo.ui.theme.isMaterialDesign()) return colors.surfaceContainer
     val alpha = if (`in`.melo.ui.glass.controlSurfaceStyle() == `in`.melo.ui.glass.MeloSurfaceStyle.SOLID) 1f else BarAlpha
     `in`.melo.sharedui.theme.pageChromeFill()?.let { return it.copy(alpha = alpha) }
     return if (`in`.melo.ui.theme.LocalMeloDarkTheme.current) colors.surfaceContainerHigh.copy(alpha = alpha)
@@ -229,7 +235,7 @@ fun MeloBottomSheet(
         shape = shape,
         containerColor = containerColor ?: sheetColor(),
         contentColor = contentColor,
-        scrimColor = Color.Black.copy(alpha = 0.4f),
+        scrimColor = if (`in`.melo.ui.theme.isMaterialDesign()) BottomSheetDefaults.ScrimColor else Color.Black.copy(alpha = 0.4f),
         tonalElevation = 0.dp,
         dragHandle = dragHandle,
         contentWindowInsets = contentWindowInsets,
@@ -247,11 +253,19 @@ fun MeloBottomSheet(
  */
 @Composable
 fun sheetColor(): Color =
-    if (`in`.melo.ui.theme.LocalMeloDarkTheme.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
+    // Material: the sheet's own container role.
+    if (`in`.melo.ui.theme.isMaterialDesign()) MaterialTheme.colorScheme.surfaceContainerLow
+    else if (`in`.melo.ui.theme.LocalMeloDarkTheme.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
 
 /** The small grey bar at the top of a sheet that says it can be dragged down. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun MeloSheetGrabber(color: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material's own drag handle, which also carries the sheet's accessibility actions.
+        BottomSheetDefaults.DragHandle()
+        return
+    }
     Box(
         Modifier.padding(top = MeloLayout.Space2, bottom = MeloLayout.Space3)
             .size(width = 36.dp, height = 5.dp)

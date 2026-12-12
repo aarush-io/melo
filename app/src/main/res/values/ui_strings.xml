@@ -366,8 +366,6 @@
     <string name="settings_show_queue_history_title">Show queue history</string>
     <string name="settings_autoplay_similar_subtitle">Keep playing related songs when the queue ends.</string>
     <string name="settings_autoplay_similar_title">Autoplay similar songs</string>
-    <string name="settings_show_scrollbar_subtitle">Quickly move through long lists.</string>
-    <string name="settings_show_scrollbar_title">Show the scrollbar</string>
     <string name="settings_tap_bg_closes_subtitle">Tap outside the player to close it.</string>
     <string name="settings_tap_bg_closes_title">Tap background closes player</string>
     <string name="settings_theme_dark">Dark Theme</string>
@@ -605,4 +603,13 @@
     <string name="playback_skipped_unavailable">Skipped “%1$s”: not available on YouTube</string>
     <string name="onboarding_consent_crash_reports">Crash reports go to Firebase Crashlytics so crashes get fixed. They hold no personal details, and you can turn them off in Settings › Privacy.</string>
     <string name="library_recently_added">Recently added</string>
+    <string name="settings_theme_vibrant">Vibrant</string>
+    <string name="settings_quick_theme_title">Quick theme</string>
+    <string name="settings_quick_theme_subtitle">Set the theme, style, tiles, tab bar and player look in one tap</string>
+    <string name="settings_quick_theme_melo">Melo</string>
+    <string name="settings_quick_theme_apple">Apple</string>
+    <string name="settings_quick_theme_google">Google</string>
+    <string name="settings_quick_theme_custom">Custom</string>
+    <string name="mini_player_connecting_device">Connecting to device…</string>
+    <string name="mini_player_cd_cover">Cover of %1$s</string>
 </resources>

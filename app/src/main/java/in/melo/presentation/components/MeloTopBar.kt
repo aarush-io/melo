@@ -47,6 +47,20 @@ fun MeloLargeTopBar(
     scrolledContainerColor: Color = barMaterialColor(),
     showHairline: Boolean = true,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material 3's large top app bar, collapsing to the small bar on the scrolled container.
+        LargeTopAppBar(
+            title = { Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            modifier = modifier,
+            navigationIcon = navigationIcon,
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = if (containerColor == Color.Transparent) MaterialTheme.colorScheme.surface else containerColor,
+            ),
+            scrollBehavior = scrollBehavior,
+        )
+        return
+    }
     val colors = MaterialTheme.colorScheme
     val hairline = colors.separator
     LargeTopAppBar(

@@ -362,8 +362,6 @@
     <string name="settings_show_queue_history_title">Mostrar histórico da fila</string>
     <string name="settings_autoplay_similar_subtitle">Continue com músicas relacionadas quando a fila terminar.</string>
     <string name="settings_autoplay_similar_title">Reproduzir músicas semelhantes automaticamente</string>
-    <string name="settings_show_scrollbar_subtitle">Navegue rapidamente por listas longas.</string>
-    <string name="settings_show_scrollbar_title">Mostrar barra de rolagem</string>
     <string name="settings_tap_bg_closes_subtitle">Toque fora do player para fechá-lo.</string>
     <string name="settings_tap_bg_closes_title">Tocar no fundo fecha o player</string>
     <string name="settings_theme_dark">Tema escuro</string>
@@ -605,4 +603,13 @@
     <string name="playback_skipped_unavailable">“%1$s” pulada: indisponível no YouTube</string>
     <string name="onboarding_consent_crash_reports">Os relatórios de falhas vão para o Firebase Crashlytics para que as falhas sejam corrigidas. Eles não têm dados pessoais, e você pode desativá-los em Configurações › Privacidade.</string>
     <string name="library_recently_added">Adicionados recentemente</string>
+    <string name="settings_theme_vibrant">Vibrante</string>
+    <string name="settings_quick_theme_title">Tema rápido</string>
+    <string name="settings_quick_theme_subtitle">Defina o tema, o estilo, os blocos, a barra de abas e o player com um toque</string>
+    <string name="settings_quick_theme_melo">Melo</string>
+    <string name="settings_quick_theme_apple">Apple</string>
+    <string name="settings_quick_theme_google">Google</string>
+    <string name="settings_quick_theme_custom">Personalizado</string>
+    <string name="mini_player_connecting_device">Conectando ao dispositivo…</string>
+    <string name="mini_player_cd_cover">Capa de %1$s</string>
 </resources>

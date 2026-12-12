@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,6 +77,11 @@ fun MeloButton(
     val scheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val alertAction = LocalMeloAlertAction.current
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        MaterialButton(text, onClick, modifier, icon, leadingContent, enabled, size,
+            if (alertAction != null) MeloButtonStyle.Text else style, containerColor, contentColor)
+        return
+    }
     if (alertAction != null) {
         // In an alert's button row the button is the word alone; a destructive one keeps its red.
         val ink = when {
@@ -145,6 +151,21 @@ fun MeloIconButton(
     containerColor: Color? = null,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material: a standard icon button on the page, a filled one where a colour is given.
+        val content: @Composable () -> Unit = {
+            Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(MeloLayout.IconDefault))
+        }
+        if (containerColor == null) {
+            IconButton(onClick = onClick, modifier = modifier, enabled = enabled,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor), content = content)
+        } else {
+            androidx.compose.material3.FilledIconButton(onClick = onClick, modifier = modifier, enabled = enabled,
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = containerColor, contentColor = contentColor),
+                content = content)
+        }
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     androidx.compose.foundation.layout.Box(
         modifier = modifier.size(MeloLayout.ControlSize)
@@ -225,14 +246,85 @@ private fun Modifier.pressShadeFill(source: MutableInteractionSource): Modifier 
 
 /** A round or rounded icon button's secondary look: [controlFill] under the page's ink, as iOS's grey buttons. */
 @Composable
-fun meloTonalIconColors(): androidx.compose.material3.IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(
-    containerColor = MaterialTheme.colorScheme.controlFill,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-)
+fun meloTonalIconColors(): androidx.compose.material3.IconButtonColors =
+    if (`in`.melo.ui.theme.isMaterialDesign()) IconButtonDefaults.filledTonalIconButtonColors()
+    else IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.controlFill,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
 
 /** The same for a text button. */
 @Composable
-fun meloTonalButtonColors(): androidx.compose.material3.ButtonColors = ButtonDefaults.filledTonalButtonColors(
-    containerColor = MaterialTheme.colorScheme.controlFill,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-)
+fun meloTonalButtonColors(): androidx.compose.material3.ButtonColors =
+    if (`in`.melo.ui.theme.isMaterialDesign()) ButtonDefaults.filledTonalButtonColors()
+    else ButtonDefaults.filledTonalButtonColors(
+        containerColor = MaterialTheme.colorScheme.controlFill,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
+
+/**
+ * [MeloButton] in the Material design: Material 3's filled, tonal, outlined and text buttons,
+ * at least [MeloLayout.ButtonMedium] tall, with an icon before the label where one is given.
+ */
+@Composable
+private fun MaterialButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    icon: ImageVector?,
+    leadingContent: (@Composable () -> Unit)?,
+    enabled: Boolean,
+    size: MeloButtonSize,
+    style: MeloButtonStyle,
+    containerColor: Color?,
+    contentColor: Color?,
+) {
+    val minHeight = if (size == MeloButtonSize.Large) MeloLayout.ButtonLarge else MeloLayout.ButtonMedium
+    val sized = modifier.heightIn(min = minHeight)
+    val padding = if (leadingContent != null || icon != null) ButtonDefaults.ButtonWithIconContentPadding
+        else ButtonDefaults.ContentPadding
+    val content: @Composable RowScope.() -> Unit = {
+        if (leadingContent != null) {
+            leadingContent()
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        } else if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        }
+        Text(text = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    val scheme = MaterialTheme.colorScheme
+    when (style) {
+        MeloButtonStyle.Primary -> androidx.compose.material3.Button(
+            onClick, sized, enabled,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = containerColor ?: scheme.primary,
+                contentColor = contentColor ?: if (containerColor == null) scheme.onPrimary else scheme.contentColorFor(containerColor),
+            ),
+            contentPadding = padding, content = content,
+        )
+        MeloButtonStyle.Tonal -> androidx.compose.material3.FilledTonalButton(
+            onClick, sized, enabled,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = containerColor ?: scheme.secondaryContainer,
+                contentColor = contentColor ?: scheme.onSecondaryContainer,
+            ),
+            contentPadding = padding, content = content,
+        )
+        MeloButtonStyle.Outlined -> OutlinedButton(
+            onClick, sized, enabled,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor ?: scheme.primary),
+            contentPadding = padding, content = content,
+        )
+        MeloButtonStyle.Text -> TextButton(
+            onClick, sized, enabled,
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = when {
+                    containerColor == scheme.error || containerColor == scheme.errorContainer -> scheme.error
+                    else -> contentColor ?: scheme.primary
+                },
+            ),
+            contentPadding = ButtonDefaults.TextButtonContentPadding, content = content,
+        )
+    }
+}

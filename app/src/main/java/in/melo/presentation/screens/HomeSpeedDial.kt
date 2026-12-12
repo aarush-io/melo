@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.ui.theme.MeloMotion
 import androidx.compose.ui.draw.drawWithContent
 
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -113,7 +114,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.offset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -137,7 +141,7 @@ internal const val SPEED_DIAL_MAX_PAGES = 3
 /** The page's 16dp gutters, 8dp between tiles, 10dp corners. */
 private val SPEED_DIAL_GAP = 8.dp
 private val SPEED_DIAL_EDGE = 16.dp
-private val SPEED_DIAL_SHAPE = androidx.compose.foundation.shape.RoundedCornerShape(MeloLayout.CornerControl)
+private val SPEED_DIAL_SHAPE get() = androidx.compose.foundation.shape.RoundedCornerShape(MeloLayout.CornerControl)
 /** A short page shrinks the square tiles, to no less than this much of a third of the width. */
 private const val SPEED_DIAL_MIN_SCALE = 0.8f
 
@@ -778,11 +782,29 @@ private fun SpeedDialTile(
     val reducedMotion = LocalReducedMotion.current
     val visual = SpeedDialTileVisual(title = entry.title, artworkUrl = dialArtwork(entry.artworkUrl))
     val isNewRelease = entry.isNewRelease || entry.recommendation?.type == `in`.melo.data.HomeRecommendationType.LATEST_RELEASE
+    // Where the tile sits in the window, so the page it opens can grow out of it.
+    val launchOrigin = remember { arrayOf(androidx.compose.ui.graphics.TransformOrigin.Center) }
     Box(
         modifier = modifier
-            .homePress(interactions)
+            .onGloballyPositioned { coordinates ->
+                val window = coordinates.findRootCoordinates().size
+                if (window.width > 0 && window.height > 0) {
+                    val centre = coordinates.boundsInRoot().center
+                    launchOrigin[0] = androidx.compose.ui.graphics.TransformOrigin(
+                        centre.x / window.width, centre.y / window.height,
+                    )
+                }
+            }
+            .homePress(interactions, SPEED_DIAL_SHAPE)
             // Ahead of the clip, so a hold records the tile as drawn, corners and all, for the menu it lifts into.
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, interactionSource = interactions)
+            .longPressMenuClickable(
+                onClick = {
+                    `in`.melo.presentation.navigation.TileLaunch.arm(launchOrigin[0])
+                    onClick()
+                },
+                onLongClick = onLongPress,
+                interactionSource = interactions,
+            )
             .clip(SPEED_DIAL_SHAPE)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .then(if (tileStyle == `in`.melo.data.preferences.AppSettings.DIAL_TILE_STYLE_GLASS) Modifier
@@ -802,24 +824,24 @@ private fun SpeedDialTile(
                 // sweeps across the grid corner to corner.
                 val stagger = if (reducedMotion) 0 else animationStaggerIndex * 70
                 val enter = if (reducedMotion) {
-                    fadeIn(tween(durationMillis = 160))
+                    fadeIn(tween(durationMillis = MeloMotion.Fast))
                 } else {
                     val timing = tween<Float>(
-                        durationMillis = 380,
+                        durationMillis = MeloMotion.Emphasised,
                         delayMillis = stagger,
                         easing = FastOutSlowInEasing,
                     )
                     fadeIn(timing) + scaleIn(initialScale = 0.94f, animationSpec = timing) +
                         slideIn(
-                            animationSpec = tween(durationMillis = 380, delayMillis = stagger, easing = FastOutSlowInEasing),
+                            animationSpec = tween(durationMillis = MeloMotion.Emphasised, delayMillis = stagger, easing = FastOutSlowInEasing),
                             initialOffset = { size -> androidx.compose.ui.unit.IntOffset(-size.width / 10, -size.height / 10) },
                         )
                 }
                 val exit = if (reducedMotion) {
-                    fadeOut(tween(durationMillis = 120))
+                    fadeOut(tween(durationMillis = MeloMotion.Fast))
                 } else {
                     val timing = tween<Float>(
-                        durationMillis = 170,
+                        durationMillis = MeloMotion.Fast,
                         delayMillis = stagger,
                         easing = FastOutSlowInEasing,
                     )
@@ -931,7 +953,7 @@ private fun HistoryDialTile(modifier: Modifier, tileStyle: String, showLabel: Bo
     val labelStyle = MaterialTheme.typography.labelLarge
     Box(
         modifier = modifier
-            .homePress(interactions)
+            .homePress(interactions, SPEED_DIAL_SHAPE)
             .clip(SPEED_DIAL_SHAPE)
             .background(Color(0xFF141414).copy(alpha = 0.5f))
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
@@ -978,7 +1000,7 @@ private fun LuckyDiceTile(modifier: Modifier, tileStyle: String, onRoll: () -> J
     val interactions = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .homePress(interactions)
+            .homePress(interactions, SPEED_DIAL_SHAPE)
             .clip(SPEED_DIAL_SHAPE)
             .background(look.ground)
             .clickable(interactionSource = interactions, indication = null, role = Role.Button) {
@@ -1150,7 +1172,7 @@ private fun Modifier.dialEntrance(entering: Boolean, row: Int): Modifier {
     val progress = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(row * 70L)
-        progress.animateTo(1f, tween(durationMillis = 420, easing = FastOutSlowInEasing))
+        progress.animateTo(1f, tween(durationMillis = MeloMotion.Slow, easing = FastOutSlowInEasing))
     }
     return graphicsLayer {
         val p = progress.value

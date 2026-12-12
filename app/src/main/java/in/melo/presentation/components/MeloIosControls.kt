@@ -57,6 +57,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -140,6 +141,12 @@ fun MeloFilledIconButton(
     pressMotion: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        androidx.compose.material3.FilledIconButton(onClick, modifier, enabled, shape,
+            colors ?: androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(),
+            interactionSource = interactionSource, content = content)
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val container = colors?.let { if (enabled) it.containerColor else it.disabledContainerColor } ?: scheme.primary
     val ink = colors?.let { if (enabled) it.contentColor else it.disabledContentColor } ?: scheme.onPrimary
@@ -157,6 +164,12 @@ fun MeloTonalIconButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        androidx.compose.material3.FilledTonalIconButton(onClick, modifier, enabled, shape,
+            colors ?: androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(),
+            interactionSource = interactionSource, content = content)
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val container = colors?.let { if (enabled) it.containerColor else it.disabledContainerColor } ?: scheme.controlFill
     val ink = colors?.let { if (enabled) it.contentColor else it.disabledContentColor } ?: scheme.onSurface
@@ -205,6 +218,14 @@ fun MeloFilledButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material's tonal button unless colours are given.
+        androidx.compose.material3.FilledTonalButton(onClick, modifier, enabled,
+            shape = if (shape == MeloLayout.PillShape) androidx.compose.material3.ButtonDefaults.shape else shape,
+            colors = colors ?: androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(),
+            border = border, contentPadding = contentPadding, interactionSource = interactionSource, content = content)
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val container = colors?.let { if (enabled) it.containerColor else it.disabledContainerColor } ?: scheme.controlFill
     val ink = colors?.let { if (enabled) it.contentColor else it.disabledContentColor } ?: scheme.onSurface
@@ -231,7 +252,7 @@ fun MeloFilledButton(
 // Text field
 // ---------------------------------------------------------------------------------------------
 
-private val FieldShape = RoundedCornerShape(MeloLayout.CornerCard)
+private val FieldShape get() = RoundedCornerShape(MeloLayout.CornerCard)
 
 /**
  * A text field as iOS draws one: a grey rounded fill with the text in it, the [label] as a
@@ -260,6 +281,19 @@ fun MeloTextField(
     interactionSource: MutableInteractionSource? = null,
     shape: Shape = FieldShape,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material 3's outlined text field, its label floating into the outline.
+        androidx.compose.material3.OutlinedTextField(
+            value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
+            readOnly = readOnly, textStyle = textStyle, label = label, placeholder = placeholder,
+            leadingIcon = leadingIcon, trailingIcon = trailingIcon, supportingText = supportingText,
+            isError = isError, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+            interactionSource = interactionSource,
+            shape = if (shape == FieldShape) androidx.compose.material3.OutlinedTextFieldDefaults.shape else shape,
+        )
+        return
+    }
     val colors = MaterialTheme.colorScheme
     val source = interactionSource ?: remember { MutableInteractionSource() }
     FieldFrame(modifier, enabled, isError, label, supportingText) {
@@ -309,6 +343,19 @@ fun MeloTextField(
     interactionSource: MutableInteractionSource? = null,
     shape: Shape = FieldShape,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material 3's outlined text field, its label floating into the outline.
+        androidx.compose.material3.OutlinedTextField(
+            value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
+            readOnly = readOnly, textStyle = textStyle, label = label, placeholder = placeholder,
+            leadingIcon = leadingIcon, trailingIcon = trailingIcon, supportingText = supportingText,
+            isError = isError, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+            interactionSource = interactionSource,
+            shape = if (shape == FieldShape) androidx.compose.material3.OutlinedTextFieldDefaults.shape else shape,
+        )
+        return
+    }
     val colors = MaterialTheme.colorScheme
     val source = interactionSource ?: remember { MutableInteractionSource() }
     FieldFrame(modifier, enabled, isError, label, supportingText) {
@@ -420,6 +467,16 @@ fun MeloProgressBar(
     trackColor: Color = MaterialTheme.colorScheme.controlFill,
     height: Dp = 4.dp,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        if (progress != null) {
+            androidx.compose.material3.LinearProgressIndicator(progress = progress, modifier = modifier, color = color,
+                trackColor = MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            androidx.compose.material3.LinearProgressIndicator(modifier = modifier, color = color,
+                trackColor = MaterialTheme.colorScheme.secondaryContainer)
+        }
+        return
+    }
     val slide = if (progress == null) {
         val transition = rememberInfiniteTransition(label = "progressSlide")
         transition.animateFloat(
@@ -455,6 +512,11 @@ fun MeloSpinner(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.secondaryLabel,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material Expressive's loading indicator: a shape morphing as it turns.
+        MaterialLoadingIndicator(modifier.defaultMinSize(24.dp, 24.dp))
+        return
+    }
     val transition = rememberInfiniteTransition(label = "spinner")
     val turn by transition.animateFloat(
         initialValue = 0f, targetValue = SPOKES.toFloat(),
@@ -491,6 +553,11 @@ fun MeloProgressRing(
     trackColor: Color = MaterialTheme.colorScheme.controlFill,
     strokeWidth: Dp = 2.dp,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        androidx.compose.material3.CircularProgressIndicator(progress = progress, modifier = modifier.defaultMinSize(18.dp, 18.dp),
+            color = color, strokeWidth = strokeWidth, trackColor = MaterialTheme.colorScheme.secondaryContainer)
+        return
+    }
     Canvas(modifier.defaultMinSize(18.dp, 18.dp)) {
         val stroke = strokeWidth.toPx()
         val inset = stroke / 2f
@@ -502,7 +569,7 @@ fun MeloProgressRing(
 }
 
 /** Pull to refresh with iOS's spinner, fading in as the list is pulled and turning while it loads. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MeloPullToRefreshBox(
     isRefreshing: Boolean,
@@ -511,6 +578,25 @@ fun MeloPullToRefreshBox(
     indicatorTop: androidx.compose.ui.unit.Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        val state = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = modifier,
+            state = state,
+            indicator = {
+                // Material Expressive's pull-to-refresh: the loading indicator in its container.
+                androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator(
+                    state = state,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = indicatorTop),
+                )
+            },
+            content = content,
+        )
+        return
+    }
     val state = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -623,6 +709,10 @@ fun MeloCheckbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Box(
         modifier
@@ -661,6 +751,14 @@ fun MeloListItem(
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        androidx.compose.material3.ListItem(
+            headlineContent = headlineContent, modifier = modifier, supportingContent = supportingContent,
+            leadingContent = leadingContent, trailingContent = trailingContent,
+            colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Row(
         modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = MeloLayout.Space4, vertical = 10.dp),
@@ -689,6 +787,7 @@ fun MeloListItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 /**
  * iOS's navigation bar: the round glass back button, the title centred in semibold, and the
  * page's actions at the end, under the status bar.
@@ -701,6 +800,16 @@ fun MeloTopBar(
     actions: @Composable RowScope.() -> Unit = {},
     containerColor: Color = Color.Transparent,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material 3's small top app bar: title at the start, the back arrow before it.
+        androidx.compose.material3.TopAppBar(
+            title = title, modifier = modifier, navigationIcon = navigationIcon, actions = actions,
+            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                containerColor = if (containerColor == Color.Transparent) MaterialTheme.colorScheme.surface else containerColor,
+            ),
+        )
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Box(
         modifier
@@ -741,7 +850,8 @@ fun MeloTopBar(
         modifier = modifier,
         navigationIcon = {
             if (onBack != null) MeloIconButton(
-                icon = MeloIcons.ArrowBack,
+                icon = if (`in`.melo.ui.theme.isMaterialDesign()) androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack
+                    else MeloIcons.ArrowBack,
                 contentDescription = backDescription ?: androidx.compose.ui.res.stringResource(`in`.melo.R.string.common_back),
                 onClick = onBack,
             )
@@ -758,6 +868,10 @@ fun MeloTopBar(
 /** A message as iOS shows a passing notice: a rounded dark or light card with its action in accent. */
 @Composable
 fun MeloSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        androidx.compose.material3.Snackbar(data, modifier.padding(MeloLayout.Space3))
+        return
+    }
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
     val card = if (dark) Color(0xFF2C2C2E) else Color.White
@@ -794,4 +908,12 @@ fun MeloSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+
+/** Material 3 Expressive's loading indicator, for waits of unknown length in the Material design. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun MaterialLoadingIndicator(modifier: Modifier = Modifier) {
+    androidx.compose.material3.LoadingIndicator(modifier)
 }

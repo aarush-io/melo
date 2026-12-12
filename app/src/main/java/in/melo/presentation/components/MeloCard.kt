@@ -28,6 +28,18 @@ fun MeloCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign() && !LocalMeloGrouped.current) {
+        // Material 3's filled card; a colour given by the caller still wins.
+        val colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = if (color == MaterialTheme.colorScheme.surface) MaterialTheme.colorScheme.surfaceContainerHighest else color,
+        )
+        val inner: @Composable () -> Unit = {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMeloGrouped provides false) { content() }
+        }
+        if (onClick == null) androidx.compose.material3.Card(modifier, shape, colors) { inner() }
+        else androidx.compose.material3.Card(onClick, modifier, shape = shape, colors = colors) { inner() }
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     // Inside a grouped list the card is just a row: no rim, no scale, a highlight on press.
     val grouped = LocalMeloGrouped.current

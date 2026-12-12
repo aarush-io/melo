@@ -287,7 +287,7 @@ internal fun SelectionActionCapsule(visible: Boolean, enabled: Boolean, actions:
                     else -> MaterialTheme.colorScheme.onSurface
                 }
                 Column(
-                    Modifier.clip(RoundedCornerShape(22.dp)).clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
+                    Modifier.clip(`in`.melo.ui.theme.meloRounded(22.dp)).clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
                         .padding(horizontal = 10.dp, vertical = 8.dp).widthIn(min = 56.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

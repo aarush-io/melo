@@ -852,7 +852,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                             maxGridHeight = heroGridRoom,
                                             showLabels = settings.homeDialLabels,
                                             showPinIcon = settings.homeDialPinIcon,
-                                            tileStyle = settings.homeDialTileStyle,
+                                            tileStyle = `in`.melo.data.preferences.DesignSettings.drawnDialTileStyle(settings.homeDialTileStyle, settings.designSystem),
                                             showNewReleaseTags = settings.homeDialNewReleaseTags,
                                             showHistoryTile = !filteredHome,
                                             onScrollToFeed = {
@@ -887,7 +887,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                             maxGridHeight = heroGridRoom,
                                             showLabels = settings.homeDialLabels,
                                             showPinIcon = false,
-                                            tileStyle = settings.homeDialTileStyle,
+                                            tileStyle = `in`.melo.data.preferences.DesignSettings.drawnDialTileStyle(settings.homeDialTileStyle, settings.designSystem),
                                             showNewReleaseTags = settings.homeDialNewReleaseTags,
                                             showHistoryTile = false,
                                             showMixBadges = true,
@@ -927,7 +927,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                 maxGridHeight = titledGridRoom,
                                 showLabels = settings.homeDialLabels,
                                 showPinIcon = settings.homeDialPinIcon,
-                                tileStyle = settings.homeDialTileStyle,
+                                tileStyle = `in`.melo.data.preferences.DesignSettings.drawnDialTileStyle(settings.homeDialTileStyle, settings.designSystem),
                                 showNewReleaseTags = false,
                                 showHistoryTile = false,
                                 onMissingArtwork = { artist -> model.loadDetail(artist) },
@@ -1305,7 +1305,7 @@ private fun PinnedPill(
     Box(
         modifier = modifier
             .height(PinPillHeight)
-            .homePress(press)
+            .homePress(press, shape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongClick, interactionSource = press)
             .clip(shape)
             .background(container)

@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.ui.glass.MeloAlertDialog
 import `in`.melo.ui.glass.meloGlass
 import `in`.melo.ui.glass.menuScrimColor
@@ -135,7 +136,6 @@ import `in`.melo.presentation.viewmodel.PlayerViewModel
 import `in`.melo.presentation.utils.LocalAppHapticsConfig
 import `in`.melo.presentation.utils.performAppCompatHapticFeedback
 import `in`.melo.ui.theme.GoogleSansRounded
-import `in`.melo.ui.theme.LocalShowScrollbar
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -200,7 +200,7 @@ fun QueueBottomSheet(
     onDismiss: () -> Unit,
     onSongInfoClick: (Song) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
-    onRemoveSong: (String) -> Unit,
+    onRemoveSong: (String, Int) -> Unit,
     onReorder: (from: Int, to: Int) -> Unit,
     onToggleRepeat: () -> Unit,
     onToggleShuffle: () -> Unit,
@@ -554,11 +554,11 @@ fun QueueBottomSheet(
                 reorderHandleInUse
         }
     }
-    val queueListShape = remember(useLightweightQueueListShape) {
-        if (useLightweightQueueListShape) {
+    val queueListShape = remember(useLightweightQueueListShape, `in`.melo.ui.theme.MeloDesign.material) {
+        if (useLightweightQueueListShape && !`in`.melo.ui.theme.MeloDesign.material) {
             RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
         } else {
-            AbsoluteSmoothCornerShape(
+            (if (`in`.melo.ui.theme.MeloDesign.material) androidx.compose.foundation.shape.RoundedCornerShape(topStart = `in`.melo.ui.theme.MaterialShapeScale.ExtraLarge, topEnd = `in`.melo.ui.theme.MaterialShapeScale.ExtraLarge) else AbsoluteSmoothCornerShape(
                 cornerRadiusTR = 26.dp,
                 smoothnessAsPercentTR = 60,
                 cornerRadiusTL = 26.dp,
@@ -567,7 +567,7 @@ fun QueueBottomSheet(
                 smoothnessAsPercentBR = 60,
                 cornerRadiusBL = 0.dp,
                 smoothnessAsPercentBL = 60
-            )
+            ))
         }
     }
 
@@ -778,9 +778,10 @@ fun QueueBottomSheet(
                             .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        // The queue sits on the darkened cover in every theme, so its text is white, as in the rows.
                         Text(
                             stringResource(R.string.queue_empty_label),
-                            color = colors.onSurface
+                            color = Color.White.copy(alpha = 0.75f)
                         )
                     }
                 } else {
@@ -805,7 +806,7 @@ fun QueueBottomSheet(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                             contentPadding = PaddingValues(
                                 start = 0.dp,
-                                end = if (LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward)) 26.dp else 0.dp,
+                                end = 0.dp,
                                 bottom = 16.dp
                             )
                         ) {
@@ -838,9 +839,9 @@ fun QueueBottomSheet(
                                             )
                                         )
                                         else -> Modifier.animateItem(
-                                            fadeInSpec = tween(durationMillis = 140),
-                                            fadeOutSpec = tween(durationMillis = 120),
-                                            placementSpec = tween(durationMillis = 180)
+                                            fadeInSpec = tween(durationMillis = MeloMotion.Fast),
+                                            fadeOutSpec = tween(durationMillis = MeloMotion.Fast),
+                                            placementSpec = tween(durationMillis = MeloMotion.Fast)
                                         )
                                     }
                                 ) { isDragging ->
@@ -863,7 +864,8 @@ fun QueueBottomSheet(
                                                 // Only this section: the songs added to the queue by hand.
                                                 val from = (currentSongIndex + 1).coerceIn(0, queue.size)
                                                 val to = (from + queuedCount).coerceAtMost(queue.size)
-                                                queue.subList(from, to).map { it.id }.forEach(onRemoveSong)
+                                                // From the bottom up, so each row's place still holds as the rows go.
+                                                for (row in (to - 1) downTo from) onRemoveSong(queue[row].id, row)
                                             })
                                         }
                                     } else if (firstFromList) {
@@ -884,13 +886,13 @@ fun QueueBottomSheet(
                                         isCurrentSong = index == currentSongDisplayIndex,
                                         isPlaying = isPlaying && isVisible,
                                         isDragging = isDragging,
-                                        onRemoveClick = { onRemoveSong(song.id) },
+                                        onRemoveClick = { onRemoveSong(song.id, queueIndex) },
                                         isReorderModeEnabled = false,
                                         isDragHandleVisible = canReorder,
                                         isRemoveButtonVisible = false,
                                         enableSwipeToDismiss = canReorder,
                                         swipeStateIdentity = itemStableKey,
-                                        onDismissSong = { onRemoveSong(song.id) },
+                                        onDismissSong = { onRemoveSong(song.id, queueIndex) },
                                         isFromPlaylist = true,
                                         onMoreOptionsClick = { onSongInfoClick(song) },
                                         dragHandle = {
@@ -935,24 +937,6 @@ fun QueueBottomSheet(
                                 // Autoplay's songs carry the heading above them; with none yet it stands here.
                                 if (displaySongs.none { it.id == autoplayFromId }) autoplayHeading()
                             }
-                        }
-
-                        MaterialTheme(
-                            colorScheme = MaterialTheme.colorScheme.copy(
-                                primary = Color.White.copy(alpha = 0.7f),
-                                secondaryContainer = Color.White.copy(alpha = 0.08f)
-                            )
-                        ) {
-                            ExpressiveScrollBar(
-                                listState = listState,
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .padding(
-                                        top = 24.dp,
-                                        end = MeloLayout.Space4,
-                                        bottom = 14.dp
-                                    )
-                            )
                         }
                     }
                 }
@@ -1183,7 +1167,7 @@ private fun QueueHeaderSection(
                 SmartImage(
                     model = currentSong.albumArtUriString,
                     contentDescription = currentSong.title,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = `in`.melo.ui.theme.meloRounded(6.dp),
                     targetSize = Size(168, 168),
                     modifier = Modifier.size(44.dp)
                 )
@@ -1192,7 +1176,8 @@ private fun QueueHeaderSection(
                     Text(
                         currentSong.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurface,
+                        // White like the artist under it: the header is on the darkened cover in light mode too.
+                        color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1207,14 +1192,16 @@ private fun QueueHeaderSection(
                 IconButton(onClick = onToggleFavorite) {
                     Icon(
                         imageVector = if (isFavorite) MeloIcons.Star else MeloIcons.StarBorder,
-                        contentDescription = null,
+                        contentDescription = stringResource(
+                            if (isFavorite) R.string.song_info_cd_remove_from_favorites else R.string.song_info_cd_add_to_favorites
+                        ),
                         tint = if (isFavorite) colors.primary else Color.White.copy(alpha = 0.75f)
                     )
                 }
                 IconButton(onClick = onSongOptions) {
                     Icon(
                         imageVector = MeloIcons.MoreVert,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.player_cd_more_options),
                         tint = Color.White.copy(alpha = 0.75f)
                     )
                 }
@@ -1281,7 +1268,7 @@ private fun QueueHeaderSection(
             IconButton(onClick = onTimerClick) {
                 Icon(
                     MeloIcons.Timer,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.queue_cd_sleep_timer_action),
                     tint = if (isTimerActive) colors.primary else Color.White.copy(alpha = 0.75f)
                 )
             }
@@ -1411,8 +1398,8 @@ fun SaveQueueAsPlaylistSheet(
 ) {
     val focusRequester = remember { FocusRequester() }
     val animatedAlbumCornerRadius = 60.dp
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        AbsoluteSmoothCornerShape(
+    val albumShape = remember(animatedAlbumCornerRadius, `in`.melo.ui.theme.MeloDesign.material) {
+        (if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.ui.theme.materialCornerShape(animatedAlbumCornerRadius) else AbsoluteSmoothCornerShape(
             cornerRadiusTL = animatedAlbumCornerRadius,
             smoothnessAsPercentTR = 60,
             cornerRadiusTR = animatedAlbumCornerRadius,
@@ -1421,7 +1408,7 @@ fun SaveQueueAsPlaylistSheet(
             smoothnessAsPercentBL = 60,
             cornerRadiusBR = animatedAlbumCornerRadius,
             smoothnessAsPercentTL = 60
-        )
+        ))
     }
 
     var playlistName by rememberSaveable(stateSaver = TextFieldValue.Saver) {
@@ -1844,17 +1831,17 @@ fun QueuePlaylistSongItem(
 
     val dismissBackgroundColor by animateColorAsState(
         targetValue = if (isSwipeTargeted) colors.errorContainer else colors.errorContainer.copy(alpha = MeloAlpha.Secondary),
-        animationSpec = tween(durationMillis = 150),
+        animationSpec = tween(durationMillis = MeloMotion.Fast),
         label = "dismissBackgroundColor"
     )
     val dismissIconAlpha by animateFloatAsState(
         targetValue = revealProgress * if (isSwipeTargeted) 1f else 0.88f,
-        animationSpec = tween(durationMillis = 120),
+        animationSpec = tween(durationMillis = MeloMotion.Fast),
         label = "dismissIconAlpha"
     )
     val dismissIconScale by animateFloatAsState(
         targetValue = if (isSwipeTargeted) 1.08f else 0.95f,
-        animationSpec = tween(durationMillis = 120),
+        animationSpec = tween(durationMillis = MeloMotion.Fast),
         label = "dismissIconScale"
     )
 

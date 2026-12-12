@@ -63,9 +63,13 @@ fun Modifier.meloPress(source: MutableInteractionSource, enabled: Boolean = true
     return graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
-/** A card's press: a rounded wash around it, the card itself staying still. */
+/**
+ * A card's press: a rounded wash around it, the card itself staying still. Under Google it is
+ * the theme's ripple, kept inside the card's own [shape] when the card gives one.
+ */
 @Composable
-fun Modifier.homePress(source: MutableInteractionSource): Modifier = pressWash(source)
+fun Modifier.homePress(source: MutableInteractionSource, shape: androidx.compose.ui.graphics.Shape? = null): Modifier =
+    pressWash(source, shape = shape)
 
 /** Mood colors paired with contrasting text for legibility. */
 fun moodColors(mood: HomeMood): Pair<Color, Color> = when (mood) {

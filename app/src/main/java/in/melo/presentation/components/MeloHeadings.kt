@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -161,6 +162,24 @@ fun MeloChip(
      */
     onWash: Boolean = false,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Material 3's filter chip: outlined, filled with the secondary container and ticked when chosen.
+        androidx.compose.material3.FilterChip(
+            selected = selected,
+            onClick = onClick,
+            label = { Text(label, maxLines = 1) },
+            modifier = modifier,
+            enabled = enabled,
+            leadingIcon = leading ?: if (selected) ({
+                Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
+                )
+            }) else null,
+        )
+        return
+    }
     if (onWash) {
         WashChip(label, selected, onClick, modifier, enabled)
         return
@@ -286,7 +305,7 @@ private fun WashChip(label: String, selected: Boolean, onClick: () -> Unit, modi
     }
 }
 
-private val WashChipShape = androidx.compose.foundation.shape.RoundedCornerShape(MeloLayout.CornerCard)
+private val WashChipShape get() = androidx.compose.foundation.shape.RoundedCornerShape(MeloLayout.CornerCard)
 private const val WashChipFill = 0.86f
 private const val WashChipFillMs = 240
 private const val WashChipPressScale = 0.88f

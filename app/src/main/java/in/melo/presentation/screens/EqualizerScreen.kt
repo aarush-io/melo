@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.ui.glass.MeloSlider
 import `in`.melo.ui.glass.MeloSwitch
 import `in`.melo.presentation.icons.MeloIcons
@@ -199,12 +200,12 @@ fun EqualizerScreen(
     
     val contentAlpha by transition.animateFloat(
         label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 500) }
+        transitionSpec = { tween(durationMillis = MeloMotion.Slow) }
     ) { if (it) 1f else 0f }
     
     val contentOffset by transition.animateDp(
         label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) }
+        transitionSpec = { tween(durationMillis = MeloMotion.Slow, easing = FastOutSlowInEasing) }
     ) { if (it) 0.dp else 40.dp }
     
     val density = LocalDensity.current

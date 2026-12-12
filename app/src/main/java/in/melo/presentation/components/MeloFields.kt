@@ -26,16 +26,28 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
 import `in`.melo.ui.theme.MeloLayout
 import `in`.melo.ui.theme.label
 import `in`.melo.ui.theme.secondaryLabel
 
-/** The Liquid Glass pill behind the search fields on Search and Settings. */
+/**
+ * The Liquid Glass pill behind the search fields on Search and Settings. Under Material 3 it is
+ * the search bar's own container: a full pill in the scheme's high surface container.
+ */
 @Composable
-fun searchFieldSurface(): Modifier = Modifier.meloLightGlass(MeloLayout.PillShape, carriesText = true)
+fun searchFieldSurface(): Modifier =
+    if (`in`.melo.ui.theme.isMaterialDesign()) Modifier.background(
+        androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+        androidx.compose.foundation.shape.CircleShape,
+    )
+    else Modifier.meloLightGlass(MeloLayout.PillShape, carriesText = true)
 
-/** How tall the search pill is. Its row is padded out to a full touch target by its caller. */
-val SearchFieldHeight = 40.dp
+/**
+ * How tall the search pill is. Its row is padded out to a full touch target by its caller.
+ * Material 3's search bar is 56dp tall.
+ */
+val SearchFieldHeight get() = if (`in`.melo.ui.theme.MeloDesign.material) 56.dp else 40.dp
 
 /**
  * What a page shows in place of its content when there is none to show: nothing found,

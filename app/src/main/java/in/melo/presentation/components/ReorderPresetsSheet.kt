@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.ui.glass.MeloAlertDialog
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.icons.meloPainter
@@ -170,8 +171,8 @@ fun ReorderPresetsSheet(
         ) {
         AnimatedVisibility(
             visibleState = transitionState,
-            enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
-            exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(200)),
+            enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(MeloMotion.Standard)),
+            exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(MeloMotion.Standard)),
             label = "manage_presets_dialog"
         ) {
             Surface(
@@ -277,7 +278,7 @@ fun ReorderPresetsSheet(
                                 items(localItems, key = { it.preset.name }) { item ->
                                     ReorderableItem(reorderableState, key = item.preset.name) { isDragging ->
                                         val elevation = if (isDragging) 8.dp else 0.dp
-                                        val itemShape = AbsoluteSmoothCornerShape(
+                                        val itemShape = (if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.ui.theme.materialCornerShape(20.dp) else AbsoluteSmoothCornerShape(
                                             cornerRadiusTR = 20.dp,
                                             smoothnessAsPercentTL = 60,
                                             cornerRadiusTL = 20.dp,
@@ -286,7 +287,7 @@ fun ReorderPresetsSheet(
                                             smoothnessAsPercentBL = 60,
                                             cornerRadiusBL = 20.dp,
                                             smoothnessAsPercentBR = 60
-                                        )
+                                        ))
 
                                         val bgColor by animateColorAsState(
                                             targetValue = when {

@@ -22,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,7 +71,7 @@ internal fun QueueAutoplaySection(
                     color = Color.White.copy(alpha = 0.55f),
                 )
             }
-            Switch(checked = enabled, onCheckedChange = onToggle)
+            `in`.melo.ui.glass.MeloSwitch(checked = enabled, onCheckedChange = onToggle)
         }
         if (enabled && styles.size > 1) {
             val shown = AutoplayStyles.shownId(styles).takeIf { chosen != null } ?: styles.firstOrNull { it.isDefault }?.id

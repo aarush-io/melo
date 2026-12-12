@@ -455,6 +455,24 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
         modifier = Modifier
             .background(brush = gradientBrush),
         containerColor = `in`.melo.presentation.components.pageBackground(),
+        floatingActionButton = {
+            // Material 3: a new playlist is the Playlists tab's primary action, so it gets the FAB.
+            if (`in`.melo.ui.theme.isMaterialDesign() && section != null && currentTab == LibraryTabId.PLAYLISTS && selection == null) {
+                // It sits above the mini player only while one is showing.
+                val fabHasSong by model.ui.derivedHasSong.collectAsStateWithLifecycle()
+                androidx.compose.material3.FloatingActionButton(
+                    onClick = { creatingPlaylist = true },
+                    modifier = Modifier.padding(
+                        bottom = paddingValues.calculateBottomPadding() + if (fabHasSong) MiniPlayerHeight else 0.dp
+                    ),
+                ) {
+                    androidx.compose.material3.Icon(
+                        MeloIcons.Add,
+                        contentDescription = stringResource(R.string.library_cd_create_new_playlist),
+                    )
+                }
+            }
+        },
         topBar = {
             // No fill behind the header: the list starts below it, so nothing ever runs under it.
             Column {

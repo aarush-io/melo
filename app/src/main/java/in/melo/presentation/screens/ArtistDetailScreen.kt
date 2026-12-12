@@ -90,7 +90,6 @@ import `in`.melo.data.MusicKind
 import `in`.melo.data.model.toAlbum
 import `in`.melo.data.model.toArtist
 import `in`.melo.data.model.toSong
-import `in`.melo.presentation.components.ExpressiveScrollBar
 import `in`.melo.presentation.components.MiniPlayerHeight
 import `in`.melo.presentation.components.SmartImage
 import `in`.melo.presentation.components.SongOptionsHost
@@ -98,7 +97,6 @@ import `in`.melo.presentation.components.subcomps.EnhancedSongListItem
 import `in`.melo.presentation.components.subcomps.AutoSizingTextToFill
 import `in`.melo.presentation.navigation.openMusic
 import `in`.melo.ui.theme.LocalMeloDarkTheme
-import `in`.melo.ui.theme.LocalShowScrollbar
 import `in`.melo.ui.theme.GoogleSansRounded
 import `in`.melo.R
 import `in`.melo.data.model.Song
@@ -251,8 +249,6 @@ fun ArtistDetailScreen(
                         }
                     }
             }
-            val showScrollBar = LocalShowScrollbar.current && collapseFraction > 0.95f &&
-                (lazyListState.canScrollForward || lazyListState.canScrollBackward)
             val listBackdrop = rememberPageBackdrop(blurAllowed = !pageSettings.disableBlur)
             val entrance = rememberEntranceRun(lazyListState)
             Box(
@@ -276,7 +272,7 @@ fun ArtistDetailScreen(
                     top = 0.dp,
                     // Rows carry their own 16dp inset so artwork lines up with the title.
                     start = 0.dp,
-                    end = if (showScrollBar) 8.dp else 0.dp,
+                    end = 0.dp,
                     bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp
                 ),
             ) {
@@ -445,14 +441,6 @@ fun ArtistDetailScreen(
                 }
             }
             }
-            if (showScrollBar) {
-                ExpressiveScrollBar(
-                    listState = lazyListState,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(top = minTopBarHeight + 12.dp, bottom = MiniPlayerHeight + 16.dp)
-                )
-            }
             CustomCollapsingTopBar(
                 title = artist.name,
                 collapseFraction = collapseFraction,
@@ -470,7 +458,8 @@ fun ArtistDetailScreen(
                             contentDescription = stringResource(R.string.player_cd_more_options),
                             onClick = { menuOpen = true },
                         )
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        // The design's own menu: an iOS-style panel under Melo and Apple, Material's under Google.
+                        `in`.melo.presentation.components.MeloMenu(expanded = menuOpen, onDismiss = { menuOpen = false }) {
                             ArtistMenuItem(
                                 if (pinned) MeloIcons.PushPinFill else MeloIcons.PushPin,
                                 stringResource(if (pinned) R.string.pin_remove else R.string.pin_add_home),
@@ -585,12 +574,12 @@ private fun ArtistAlbumSectionSongItem(
     }
 
     val containerShape = if (isLastSong) {
-        AbsoluteSmoothCornerShape(
+        (if (`in`.melo.ui.theme.MeloDesign.material) androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = `in`.melo.ui.theme.meloCorner(24.dp), bottomEnd = `in`.melo.ui.theme.meloCorner(24.dp)) else AbsoluteSmoothCornerShape(
             cornerRadiusTR = 0.dp, smoothnessAsPercentTR = 0,
             cornerRadiusTL = 0.dp, smoothnessAsPercentTL = 0,
             cornerRadiusBR = 24.dp, smoothnessAsPercentBR = 60,
             cornerRadiusBL = 24.dp, smoothnessAsPercentBL = 60
-        )
+        ))
     } else {
         RectangleShape
     }
@@ -889,9 +878,9 @@ private fun MusicIconPattern(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun ArtistMenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
+    `in`.melo.presentation.components.MeloMenuItem(
+        label = label,
+        icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
         onClick = onClick,
     )
 }

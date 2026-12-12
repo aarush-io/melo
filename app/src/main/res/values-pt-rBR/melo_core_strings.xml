@@ -347,8 +347,6 @@
     <string name="settings_full_screen_cover_art_subtitle">Estende a capa até as bordas do player em vez de um cartão quadrado</string>
     <string name="settings_album_cover_mix_title">Mistura de capas</string>
     <string name="settings_album_cover_mix_subtitle">Funde a próxima capa na anterior quando a faixa muda</string>
-    <string name="settings_full_screen_detail_cover_title">Capa de álbum e playlist em tela cheia</string>
-    <string name="settings_full_screen_detail_cover_subtitle">Mostra a capa inteira pela página em vez de um banner recortado</string>
     <string name="settings_pages_album">Álbuns e artistas</string>
     <string name="settings_pages_playlist">Playlists</string>
     <string name="settings_pages_in_bar">Na página</string>

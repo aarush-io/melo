@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components.player
 
+import `in`.melo.ui.theme.MeloMotion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.SideEffect
@@ -310,7 +311,12 @@ fun FullPlayerContent(
     val playerAccentColor = LocalMaterialTheme.current.primary
     // The top buttons wear the dock's glass and its ink.
     val chromeDark = LocalMaterialTheme.current.surface.luminance() < 0.5f
-    val chromeContent = if (appSettings.playerArtworkGradient) playerOnBaseColor else LocalMaterialTheme.current.onSurface
+    val chromeContent = when {
+        // Google's buttons sit on a tonal container of the player scheme, so they take its ink.
+        `in`.melo.ui.theme.isMaterialDesign() -> LocalMaterialTheme.current.onSurface
+        appSettings.playerArtworkGradient -> playerOnBaseColor
+        else -> LocalMaterialTheme.current.onSurface
+    }
     val playerOnAccentColor = LocalMaterialTheme.current.onPrimary
     val transportPlayPauseColors = expressivePlayPauseButtonColors(LocalMaterialTheme.current)
     val transportSkipColors = expressiveSkipButtonColors(LocalMaterialTheme.current)
@@ -745,15 +751,15 @@ fun FullPlayerContent(
             // MD3: TopAppBar 在竖屏时滑入，横屏时向上滑出淡出
             AnimatedVisibility(
                 visible = !isLandscape || bandedLandscape || tabletopHinge != null,
-                enter = fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
+                enter = fadeIn(animationSpec = tween(MeloMotion.Emphasised, easing = FastOutSlowInEasing)) +
                         slideInVertically(
                             initialOffsetY = { -it / 2 },
-                            animationSpec = tween(350, easing = FastOutSlowInEasing)
+                            animationSpec = tween(MeloMotion.Emphasised, easing = FastOutSlowInEasing)
                         ),
-                exit = fadeOut(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                exit = fadeOut(animationSpec = tween(MeloMotion.Standard, easing = FastOutSlowInEasing)) +
                        slideOutVertically(
                            targetOffsetY = { -it / 2 },
-                           animationSpec = tween(220, easing = FastOutSlowInEasing)
+                           animationSpec = tween(MeloMotion.Standard, easing = FastOutSlowInEasing)
                        )
             ) {
                 TopAppBar(
@@ -878,7 +884,7 @@ fun FullPlayerContent(
         LaunchedEffect(isLandscape) { contentVisible = true }
         val contentAlpha by animateFloatAsState(
             targetValue = if (contentVisible) 1f else 0f,
-            animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = MeloMotion.Emphasised, easing = FastOutSlowInEasing),
             label = "orientationAlpha"
         )
         Box(
@@ -1067,7 +1073,7 @@ internal fun FullPlayerAlbumCoverSection(
     // art's "pause squish" visible but removing the long tail of frame work.
     val albumArtScale by animateFloatAsState(
         targetValue = if (shouldApplyPausedScale) 0.95f else 1f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = MeloMotion.Standard, easing = FastOutSlowInEasing),
         label = "AlbumArtScale"
     )
 
@@ -1156,7 +1162,7 @@ internal fun FullPlayerAlbumCoverSection(
                 // Edge to edge, one cover at a time: a peek or a gap would read as a seam.
                 carouselStyle = if (fullBleed) CarouselStyle.NO_PEEK else carouselStyle,
                 itemSpacing = if (fullBleed) 0.dp else 8.dp,
-                itemCornerRadius = if (fullBleed) 0.dp else 18.dp,
+                itemCornerRadius = if (fullBleed) 0.dp else if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.ui.theme.MaterialShapeScale.ExtraLarge else 18.dp,
                 fillHeight = fullBleed,
                 modifier = Modifier
                     .height(carouselHeight)

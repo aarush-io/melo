@@ -321,7 +321,7 @@ private fun rememberStyleMotion(glow: Boolean, wave: Boolean, touching: Boolean,
         )
     }
     LaunchedEffect(glow, touching) {
-        if (glow) motion.held.animateTo(if (touching) 1f else 0f, tween(220, easing = FastOutSlowInEasing))
+        if (glow) motion.held.animateTo(if (touching) 1f else 0f, tween(MeloMotion.Standard, easing = FastOutSlowInEasing))
     }
     LaunchedEffect(glow, touching, playing) {
         if (glow) motion.lit.animateTo(if (playing || touching) 1f else 0f, tween(700, easing = FastOutSlowInEasing))
@@ -330,7 +330,7 @@ private fun rememberStyleMotion(glow: Boolean, wave: Boolean, touching: Boolean,
         if (glow && playing && animate) {
             motion.breath.animateTo(GlowBreathLow, infiniteRepeatable(tween(GlowBreathMs, easing = FastOutSlowInEasing), RepeatMode.Reverse))
         } else {
-            motion.breath.animateTo(1f, tween(400))
+            motion.breath.animateTo(1f, tween(MeloMotion.Slow))
         }
     }
     LaunchedEffect(wave, playing, animate) {

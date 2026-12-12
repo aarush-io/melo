@@ -347,8 +347,6 @@
     <string name="settings_full_screen_cover_art_subtitle">Führt das Cover bis an die Ränder des Players statt einer quadratischen Karte</string>
     <string name="settings_album_cover_mix_title">Albumcover-Übergang</string>
     <string name="settings_album_cover_mix_subtitle">Mischt beim Titelwechsel das nächste Cover in das vorherige</string>
-    <string name="settings_full_screen_detail_cover_title">Vollbild-Album- und Playlist-Cover</string>
-    <string name="settings_full_screen_detail_cover_subtitle">Zeigt das gesamte Cover über die Seite statt eines zugeschnittenen Banners</string>
     <string name="settings_pages_album">Alben und Künstler</string>
     <string name="settings_pages_playlist">Playlists</string>
     <string name="settings_pages_in_bar">Auf der Seite</string>
