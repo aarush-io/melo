@@ -30,8 +30,9 @@ jobs:
           java-version: "21"
 
       # The runner image ships the Android SDK; add the platform this project compiles against.
-      - name: Install Android SDK platform 37
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+      # Compose UI 1.13+ (Material3 1.5 / google-fonts) requires API 37.1+.
+      - name: Install Android SDK platform 37.2
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
