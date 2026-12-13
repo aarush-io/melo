@@ -491,12 +491,10 @@
     <string name="onboarding_speed_dial_body">La Home si apre sulla musica che ascolti di più, a un tocco di distanza. Scorri di lato per i tuoi Mix e verso il basso per i tuoi Artisti e i consigli Per te.</string>
     <string name="onboarding_pins_title">Fissa ciò che ami</string>
     <string name="onboarding_pins_body">Apri qualsiasi album o playlist e scegli Fissa nella Home dal relativo menu per tenerlo nell\’Accesso rapido.</string>
-    <string name="onboarding_home_menu_title">Rendi la Home tua</string>
-    <string name="onboarding_home_menu_body">Questo pulsante contiene le opzioni della Home: quali selettori mostrare, quante righe hanno e cosa li riempie.</string>
     <string name="onboarding_history_title">Cronologia di ascolto</string>
     <string name="onboarding_history_body">Tutto ciò che hai ascoltato, dal più recente. Quando è disponibile una nuova versione di Melo, una freccia di aggiornamento prende questo posto.</string>
     <string name="onboarding_profile_title">Account e impostazioni</string>
-    <string name="onboarding_profile_body">Nel tuo profilo colleghi Spotify e YouTube Music e trovi le Impostazioni.</string>
+    <string name="onboarding_profile_body">Nel tuo profilo colleghi Spotify e YouTube Music, personalizzi la Home e apri le Impostazioni.</string>
     <string name="onboarding_library_title">La tua Libreria</string>
     <string name="onboarding_library_body">Le tue playlist, album, artisti, download e la musica su questo telefono, tutto in un unico posto.</string>
     <string name="onboarding_finish_title">È tutto pronto</string>

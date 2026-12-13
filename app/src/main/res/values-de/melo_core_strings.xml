@@ -100,6 +100,7 @@
     <string name="home_speed_dial_lucky_description">Eine Überraschungsauswahl.</string>
     <string name="home_speed_dial_lucky_finding">Titel wird gesucht…</string>
     <string name="home_account_manage">Konten verwalten</string>
+    <string name="home_account_customize_home">Startseite anpassen</string>
     <string name="home_account_connected">Verbunden</string>
     <string name="home_account_not_connected">Nicht verbunden</string>
     <string name="home_speed_dial_history_description">Zuletzt gehört.</string>

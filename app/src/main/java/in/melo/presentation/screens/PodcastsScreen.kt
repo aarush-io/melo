@@ -163,12 +163,12 @@ fun PodcastsScreen(model: MeloModel, navController: NavHostController, paddingVa
                 onSettingsClick = { navController.navigateSafely(Screen.Settings.route) },
                 onHistoryClick = { navController.navigateSafely(Screen.History.route) },
                 profileImageUrl = youtubeAccount?.photoUrl,
+                profileName = youtubeAccount?.name,
+                profileHandle = youtubeAccount?.handle,
                 spotifyConnected = discovery.spotifyEnabled,
                 spotifyProfile = spotifyProfile,
                 onProfileClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("account")) },
                 transparentContainer = true,
-                // Podcasts has no options of its own, so the button is Settings itself, not a menu holding only it.
-                settingsButtonDirect = true,
                 title = stringResource(R.string.podcasts_title),
             )
             }

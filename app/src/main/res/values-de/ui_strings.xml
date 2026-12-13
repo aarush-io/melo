@@ -489,12 +489,10 @@
     <string name="onboarding_speed_dial_body">Start öffnet deine meistgehörte Musik, nur einen Tipp entfernt. Wische darüber für deine Mixes und scrolle nach unten für deine Künstler und Empfehlungen „Für dich“.</string>
     <string name="onboarding_pins_title">Pinne an, was du liebst</string>
     <string name="onboarding_pins_body">Öffne ein beliebiges Album oder eine Playlist und wähle „An Start anpinnen“ aus dem Menü, um es in deiner Schnellwahl zu behalten.</string>
-    <string name="onboarding_home_menu_title">Mach Start zu deinem</string>
-    <string name="onboarding_home_menu_body">Diese Schaltfläche enthält die Optionen für Start: welche Wahlen angezeigt werden, wie viele Zeilen sie haben und womit sie gefüllt sind.</string>
     <string name="onboarding_history_title">Hörverlauf</string>
     <string name="onboarding_history_body">Alles, was du gehört hast, das Neueste zuerst. Wenn eine neue Version von Melo verfügbar ist, erscheint hier ein Update-Pfeil.</string>
     <string name="onboarding_profile_title">Konten und Einstellungen</string>
-    <string name="onboarding_profile_body">In deinem Profil verbindest du Spotify und YouTube Music und findest die Einstellungen.</string>
+    <string name="onboarding_profile_body">In deinem Profil verbindest du Spotify und YouTube Music, passt die Startseite an und öffnest die Einstellungen.</string>
     <string name="onboarding_library_title">Deine Mediathek</string>
     <string name="onboarding_library_body">Deine Playlists, Alben, Künstler, Downloads und die Musik auf diesem Telefon, alles an einem Ort.</string>
     <string name="onboarding_finish_title">Alles bereit</string>
