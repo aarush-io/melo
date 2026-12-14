@@ -44,6 +44,7 @@ A native YouTube Music client for Android, with Spotify for your library, playli
 - [GH Trending Explorer](https://gh-trending.bintini.com/repo/aarush-io/melo)
 - [RepoRank](https://reporank.net/en/repo/aarush-io-melo.html)
 - [OSS Today Android listing](https://osstoday.dev/framework/android)
+- [PickOpenSource](https://pickopensource.com/project/melo)
 
 </details>
 
