@@ -15,11 +15,13 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+# The checks run side by side, so a run takes as long as the slowest one. The build cache lets each
+# one reuse what an earlier run already compiled.
 jobs:
-  build:
-    name: Compile, test and lint
+  test:
+    name: Compile and test
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -39,24 +41,79 @@ jobs:
       - name: Check shared UI tokens
         run: bash scripts/check-ui-tokens.sh
 
-      # Compiles the app, runs the JVM tests and lint.
-      - name: Build, test and lint
-        run: ./gradlew --no-daemon :app:assemblePhoneDebug :app:assembleTvDebug :app:testPhoneDebugUnitTest :app:lintPhoneDebug
+      # Compiling the phone app and its tests is what the JVM tests need; no APK is packaged here.
+      - name: Test
+        run: ./gradlew :sharedUi:testDebugUnitTest :app:testPhoneDebugUnitTest
 
-      - name: Upload test and lint reports
+      - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reports
-          path: |
-            app/build/reports/tests/
-            app/build/reports/lint-results-phoneDebug.html
+          name: test-reports
+          path: app/build/reports/tests/
           if-no-files-found: ignore
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # The runner image ships the Android SDK; add the platform this project compiles against.
+      - name: Install Android SDK platform 37
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Lint
+        run: ./gradlew :app:lintPhoneDebug
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-phoneDebug.html
+          if-no-files-found: ignore
+
+  # Only on main: the debug APK is packaged and the TV sources are compiled once changes land.
+  apk:
+    name: Debug APK
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # The runner image ships the Android SDK; add the platform this project compiles against.
+      - name: Install Android SDK platform 37
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Assemble the phone debug APK
+        run: ./gradlew :app:assemblePhoneDebug
+
+      - name: Compile the TV sources
+        run: ./gradlew :app:compileTvDebugKotlin
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: melo-debug
-          path: |
-            app/build/outputs/apk/phone/debug/app-phone-debug.apk
-            app/build/outputs/apk/tv/debug/app-tv-debug.apk
+          path: app/build/outputs/apk/phone/debug/app-phone-debug.apk

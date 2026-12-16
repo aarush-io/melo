@@ -852,7 +852,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                             maxGridHeight = heroGridRoom,
                                             showLabels = settings.homeDialLabels,
                                             showPinIcon = settings.homeDialPinIcon,
-                                            tileStyle = settings.homeDialTileStyle,
+                                            tileStyle = `in`.melo.data.preferences.DesignSettings.drawnDialTileStyle(settings.homeDialTileStyle, settings.designSystem),
                                             showNewReleaseTags = settings.homeDialNewReleaseTags,
                                             showHistoryTile = !filteredHome,
                                             onScrollToFeed = {
@@ -887,7 +887,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                             maxGridHeight = heroGridRoom,
                                             showLabels = settings.homeDialLabels,
                                             showPinIcon = false,
-                                            tileStyle = settings.homeDialTileStyle,
+                                            tileStyle = `in`.melo.data.preferences.DesignSettings.drawnDialTileStyle(settings.homeDialTileStyle, settings.designSystem),
                                             showNewReleaseTags = settings.homeDialNewReleaseTags,
                                             showHistoryTile = false,
                                             showMixBadges = true,
@@ -927,7 +927,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                 maxGridHeight = titledGridRoom,
                                 showLabels = settings.homeDialLabels,
                                 showPinIcon = settings.homeDialPinIcon,
-                                tileStyle = settings.homeDialTileStyle,
+                                tileStyle = `in`.melo.data.preferences.DesignSettings.drawnDialTileStyle(settings.homeDialTileStyle, settings.designSystem),
                                 showNewReleaseTags = false,
                                 showHistoryTile = false,
                                 onMissingArtwork = { artist -> model.loadDetail(artist) },
@@ -1305,7 +1305,7 @@ private fun PinnedPill(
     Box(
         modifier = modifier
             .height(PinPillHeight)
-            .homePress(press)
+            .homePress(press, shape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongClick, interactionSource = press)
             .clip(shape)
             .background(container)
@@ -1430,7 +1430,7 @@ private fun PinsReorderSheet(pins: List<Music>, ui: PlayerViewModel, model: Melo
         ) { _, item, _ ->
             key(item.id) {
             ReorderableItem {
-                Surface(
+                `in`.melo.presentation.components.MeloCard(
                     color = `in`.melo.presentation.components.pageCardColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                     shape = MeloLayout.PanelShape,
                 ) {
@@ -1449,10 +1449,10 @@ private fun PinsReorderSheet(pins: List<Music>, ui: PlayerViewModel, model: Melo
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        IconButton(onClick = { ui.togglePin(item) }) {
+                        `in`.melo.presentation.components.MeloRowIconButton(onClick = { ui.togglePin(item) }) {
                             Icon(MeloIcons.PushPin, stringResource(R.string.pin_remove))
                         }
-                        IconButton(onClick = {}, modifier = Modifier.draggableHandle()) {
+                        `in`.melo.presentation.components.MeloRowIconButton(onClick = {}, modifier = Modifier.draggableHandle()) {
                             Icon(MeloIcons.DragHandle, stringResource(R.string.reorder))
                         }
                     }

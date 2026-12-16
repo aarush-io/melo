@@ -224,7 +224,7 @@ dependencies {
     implementation("com.google.code.findbugs:jsr305:3.0.2")
     implementation("org.mozilla:rhino:1.8.1")
     implementation("org.mozilla:rhino-engine:1.8.1")
-    implementation("io.github.dokar3:quickjs-kt-android:1.0.14")
+    implementation("io.github.dokar3:quickjs-kt-android:1.1.3")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     // AutoMix's beat and vocal models: onnxruntime-android 1.28.0 with libonnxruntime.so rebuilt from the

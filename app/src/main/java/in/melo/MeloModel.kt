@@ -47,6 +47,7 @@ import `in`.melo.data.isLocalPlaylist
 import `in`.melo.data.isLocalTrack
 import `in`.melo.data.source
 import `in`.melo.data.isPodcastSearchContainer
+import `in`.melo.data.model.SearchFilterType as SearchFilter
 import `in`.melo.data.PinnedStore
 import `in`.melo.data.SpotifyAccount
 import `in`.melo.presentation.viewmodel.PlayerViewModel
@@ -128,6 +129,8 @@ data class Discovery(
     val spotifyEnabled: Boolean = false,
     val source: SearchSource = SearchSource.All,
     val addonsEnabled: Boolean = false,
+    /** The tab: All shows each kind in its own section; every other tab runs its own search for that kind. */
+    val filter: `in`.melo.data.model.SearchFilterType = `in`.melo.data.model.SearchFilterType.ALL,
 ) {
     /** The source actually searched: Spotify needs an account, add-ons an enabled add-on. */
     val activeSource: SearchSource get() = when {
@@ -136,6 +139,14 @@ data class Discovery(
         else -> source
     }
     val hasMore: Boolean get() = nextPage != null || youTubeNext != null
+    /** YouTube Music is read: the only source with videos, so the Videos tab shows only then. */
+    val searchesYouTube: Boolean get() = activeSource == SearchSource.All || activeSource == SearchSource.YouTubeMusic
+    /**
+     * The tab actually shown and searched. Videos come only from YouTube Music, so when the source in
+     * use stops reading it (Spotify signed in while Spotify was picked, say) Videos falls back to All.
+     */
+    val activeFilter: `in`.melo.data.model.SearchFilterType get() =
+        if (filter == `in`.melo.data.model.SearchFilterType.VIDEOS && !searchesYouTube) `in`.melo.data.model.SearchFilterType.ALL else filter
 }
 
 data class AccountUi(
@@ -934,7 +945,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         if (item.kind == MusicKind.Artist && item.id.startsWith(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)) { toggleYouTubeArtist(item); return }
         if (item.isLocalTrack || item.isLocalPlaylist || item.source != `in`.melo.data.MusicSource.Spotify || item.id.startsWith("ytm:")) return
         if (item.kind != MusicKind.Track && item.kind != MusicKind.Album && item.kind != MusicKind.Artist) {
-            mutableMessage.value = "This item cannot be changed in your favorites."
+            mutableMessage.value = app.getString(`in`.melo.R.string.favorites_cannot_change)
             return
         }
         val source = collections ?: return
@@ -1366,7 +1377,11 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
                 val resolved = item.copy(
                     title = public.name.ifBlank { item.title },
                     imageUrl = public.imageUrl ?: `in`.melo.data.playlistMosaic(public.tracks),
-                    subtitle = if (item.kind == MusicKind.Playlist) `in`.melo.utils.formatSongCount(public.tracks.size) else item.subtitle,
+                    subtitle = when (item.kind) {
+                        MusicKind.Playlist -> `in`.melo.utils.formatSongCount(public.tracks.size)
+                        MusicKind.Album -> public.subtitle.ifBlank { item.subtitle }
+                        else -> item.subtitle
+                    },
                 )
                 if (public.tracks.isEmpty() && item.kind != MusicKind.Artist) {
                     throw java.io.IOException(app.getString(`in`.melo.R.string.spotify_link_unavailable))
@@ -2268,15 +2283,16 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     fun loadMoreAutoplay() {
         val playback = player.state.value
         val tailId = playback.contextTailId ?: return
-        // Like Spotify, autoplay carries on after any list, a restored one included.
-        if (!ui.settings.value.autoplaySimilarSongs) return
+        // Like Spotify, autoplay carries on after any list, a restored one included, unless Repeat all
+        // starts the list over.
+        if (!`in`.melo.playback.QueueOps.autoplayMayExtend(ui.settings.value.autoplaySimilarSongs, playback.repeat)) return
         startRadioAutoRefill(tailId)
     }
 
     private fun considerRadioAutoRefill(playback: Playback) {
         val currentId = playback.track?.id
         val tailId = playback.contextTailId
-        if (!ui.settings.value.autoplaySimilarSongs ||
+        if (!`in`.melo.playback.QueueOps.autoplayMayExtend(ui.settings.value.autoplaySimilarSongs, playback.repeat) ||
             currentId == null || tailId == null ||
             playback.remainingContextTracks > RADIO_REFILL_THRESHOLD
         ) {
@@ -2625,7 +2641,30 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         if (discovery.value.activeSource == SearchSource.Local) { showDeviceResults(trimmed); return }
         if (!online.value) { showLocalResults(trimmed, null); return }
         if (discovery.value.activeSource == SearchSource.Addons) { loadAddonResults(trimmed, debounce); return }
+        // A search already run (this text, source and tab) shows again at once, as it was.
+        searchCache[searchKey(trimmed)]?.let { kept ->
+            mutableDiscovery.update {
+                it.copy(loading = false, results = kept.results, nextPage = kept.nextPage, youTubeNext = kept.youTubeNext, error = null)
+            }
+            return
+        }
         loadResults(trimmed, debounce)
+    }
+
+    /** The last searches run, newest kept: a tab opened again or a word typed back shows without waiting. */
+    private val searchCache = object : LinkedHashMap<String, Discovery>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Discovery>?) = size > MAX_CACHED_SEARCHES
+    }
+
+    private fun searchKey(query: String): String = discovery.value.let {
+        "${it.activeSource}|${it.spotifyEnabled}|${it.activeFilter}|${query.lowercase()}"
+    }
+
+    /** Another tab: its own search for the text shown, at once. */
+    fun setSearchFilter(filter: `in`.melo.data.model.SearchFilterType) {
+        if (discovery.value.activeFilter == filter) return
+        mutableDiscovery.update { it.copy(filter = filter) }
+        search(discovery.value.query, debounce = false)
     }
 
     /** Rows from every enabled add-on, played straight from the add-on that listed them. */
@@ -2668,7 +2707,12 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setSearchSource(source: SearchSource) {
         if (discovery.value.source == source) return
-        mutableDiscovery.update { it.copy(source = source) }
+        mutableDiscovery.update {
+            val moved = it.copy(source = source)
+            // Only YouTube Music has videos: another source leaves the Videos tab for All.
+            if (!moved.searchesYouTube && moved.filter == `in`.melo.data.model.SearchFilterType.VIDEOS)
+                moved.copy(filter = `in`.melo.data.model.SearchFilterType.ALL) else moved
+        }
         search(discovery.value.query, debounce = false)
     }
 
@@ -2679,13 +2723,18 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     /**
      * First page: every source of the active choice at once. Each one is shown as soon as it answers,
      * merged with what is already there; a failing one leaves the others.
+     * All reads YouTube Music's mixed search and its songs, without videos: those have their own tab.
+     * Every other tab sends its own search for that kind, and only that tab loads more as it scrolls.
      */
     private fun loadResults(query: String, debounce: Boolean) {
         val choice = discovery.value.activeSource
+        val filter = discovery.value.activeFilter
+        val kind = filter.searchKind()
+        val key = searchKey(query)
         searchJob = viewModelScope.launch {
             if (debounce) delay(SEARCH_DEBOUNCE_MS)
             val started = android.os.SystemClock.elapsedRealtime()
-            val spotify = remote.takeIf { choice == SearchSource.All || choice == SearchSource.Spotify }
+            val spotify = remote.takeIf { (choice == SearchSource.All || choice == SearchSource.Spotify) && filter != SearchFilter.VIDEOS }
             val withYouTube = choice == SearchSource.All || choice == SearchSource.YouTubeMusic
             val locale = app.resources.configuration.locales.get(0) ?: Locale.getDefault()
             var spotifyItems: List<Music>? = null
@@ -2693,21 +2742,28 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
             var youTubeSongs: List<Music>? = null
             val device = emptyList<Music>()
             val failures = ArrayList<Throwable>()
-            var pending = (if (spotify != null) 1 else 0) + (if (withYouTube) 2 else 0)
+            var pending = (if (spotify != null) 1 else 0) + (if (withYouTube) (if (filter == SearchFilter.ALL) 2 else 1) else 0)
+            val asked = pending > 0
             fun publish() {
                 val youTube = (youTubeMixed.orEmpty() + youTubeSongs.orEmpty()).distinctBy(Music::id)
-                val results = (if (choice == SearchSource.Spotify) spotifyItems.orEmpty()
-                    else `in`.melo.data.SearchRanking.merge(query, listOfNotNull(
-                        spotifyItems?.let { `in`.melo.data.SearchRanking.Source(it, 1.0) },
+                val fromSpotify = spotifyItems?.filter { kind == null || it.kind == kind }
+                val results = (when {
+                    filter == SearchFilter.VIDEOS -> youTube
+                    choice == SearchSource.Spotify -> fromSpotify.orEmpty()
+                    else -> `in`.melo.data.SearchRanking.merge(query, listOfNotNull(
+                        fromSpotify?.let { `in`.melo.data.SearchRanking.Source(it, 1.0) },
                         `in`.melo.data.SearchRanking.Source(youTube, if (spotify != null) 0.97 else 1.0),
                         `in`.melo.data.SearchRanking.Source(device, 1.02, deduplicated = false),
-                    ))).filterNot { it.isPodcastSearchContainer() }
+                    ))
+                }).filterNot { it.isPodcastSearchContainer() }
                 val finished = pending == 0
                 if (finished && results.isEmpty() && failures.isNotEmpty()) { showLocalResults(query, readableSearchFailure(failures.first())); return }
                 if (!finished && results.isEmpty()) return
                 mutableDiscovery.update { it.copy(loading = !finished, results = results, error = null) }
+                if (finished && failures.isEmpty() && asked) searchCache[key] = discovery.value
             }
-            if (device.isNotEmpty()) publish()
+            // No source to ask (Spotify chosen while its session is still opening): say so instead of spinning.
+            if (device.isNotEmpty() || pending == 0) publish()
             // Each source writes on the main thread, so the merges never overlap.
             fun <T> source(name: String, read: suspend () -> T, keep: (T) -> Unit) = launch {
                 val result = try { Result.success(read()) } catch (cancelled: CancellationException) { throw cancelled } catch (failure: Exception) { Result.failure(failure) }
@@ -2716,15 +2772,27 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
                 pending--
                 publish()
             }
+            // All shows a few of each kind and does not page; a tab pages through its kind.
+            val pages = filter != SearchFilter.ALL
             if (spotify != null) source("spotify", { spotify.search(query, locale, null) }) { page ->
                 spotifyItems = page.items
-                mutableDiscovery.update { it.copy(nextPage = page.nextToken) }
+                if (pages) mutableDiscovery.update { it.copy(nextPage = page.nextToken) }
             }
             if (withYouTube) {
-                source("youtube-mixed", { withContext(Dispatchers.IO) { `in`.melo.data.youtube.YouTubePages.searchAll(query) } }) { youTubeMixed = it }
-                source("youtube-songs", { withContext(Dispatchers.IO) { `in`.melo.data.youtube.YouTubeMusic.searchSongsPage(query) } }) { page ->
+                fun keepPage(page: `in`.melo.data.youtube.YouTubePage) {
                     youTubeSongs = page.tracks
-                    mutableDiscovery.update { it.copy(youTubeNext = page.next) }
+                    if (pages) mutableDiscovery.update { it.copy(youTubeNext = page.next) }
+                }
+                when (filter) {
+                    SearchFilter.ALL -> {
+                        source("youtube-mixed", { withContext(Dispatchers.IO) { `in`.melo.data.youtube.YouTubePages.searchAll(query) } }) { mixed ->
+                            youTubeMixed = mixed.filterNot(Music::isVideo)
+                        }
+                        source("youtube-songs", { withContext(Dispatchers.IO) { `in`.melo.data.youtube.YouTubeMusic.searchSongsPage(query) } }, ::keepPage)
+                    }
+                    SearchFilter.SONGS -> source("youtube-songs", { withContext(Dispatchers.IO) { `in`.melo.data.youtube.YouTubeMusic.searchSongsPage(query) } }, ::keepPage)
+                    SearchFilter.VIDEOS -> source("youtube-videos", { withContext(Dispatchers.IO) { `in`.melo.data.youtube.YouTubeMusic.searchVideosPage(query) } }, ::keepPage)
+                    else -> source("youtube-$kind", { withContext(Dispatchers.IO) { `in`.melo.data.youtube.YouTubePages.searchKind(query, kind!!) } }, ::keepPage)
                 }
             }
         }
@@ -2747,14 +2815,29 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         mutableDiscovery.update { it.copy(loading = true, error = null) }
         searchJob = viewModelScope.launch {
             val locale = app.resources.configuration.locales.get(0) ?: Locale.getDefault()
+            val filter = state.activeFilter
+            val kind = filter.searchKind()
             val spotify = async { spotifyToken?.let { token -> remote?.let { source -> runCatching { source.search(query, locale, token) } } } }
-            val youTube = async(Dispatchers.IO) { youTubeToken?.let { token -> runCatching { `in`.melo.data.youtube.YouTubeMusic.searchMore(token) } } }
+            val youTube = async(Dispatchers.IO) {
+                youTubeToken?.let { token ->
+                    runCatching {
+                        when (filter) {
+                            SearchFilter.VIDEOS -> `in`.melo.data.youtube.YouTubeMusic.searchVideosMore(token)
+                            SearchFilter.ALBUMS, SearchFilter.ARTISTS, SearchFilter.PLAYLISTS ->
+                                `in`.melo.data.youtube.YouTubePages.searchKindMore(token, kind!!)
+                            else -> `in`.melo.data.youtube.YouTubeMusic.searchMore(token)
+                        }
+                    }
+                }
+            }
             val spotifyPage = spotify.await()
             val youTubePage = youTube.await()
-            val added = `in`.melo.data.SearchRanking.merge(query, listOfNotNull(
-                spotifyPage?.getOrNull()?.items?.let { `in`.melo.data.SearchRanking.Source(it) },
-                youTubePage?.getOrNull()?.tracks?.let { `in`.melo.data.SearchRanking.Source(it, 0.97) },
-            )).filterNot { it.isPodcastSearchContainer() }
+            val fromSpotify = spotifyPage?.getOrNull()?.items?.filter { kind == null || it.kind == kind }
+            val added = (if (filter == SearchFilter.VIDEOS) youTubePage?.getOrNull()?.tracks.orEmpty()
+                else `in`.melo.data.SearchRanking.merge(query, listOfNotNull(
+                    fromSpotify?.let { `in`.melo.data.SearchRanking.Source(it) },
+                    youTubePage?.getOrNull()?.tracks?.let { `in`.melo.data.SearchRanking.Source(it, 0.97) },
+                ))).filterNot { it.isPodcastSearchContainer() }
             val failed = listOfNotNull(spotifyPage?.exceptionOrNull(), youTubePage?.exceptionOrNull()).firstOrNull()
             mutableDiscovery.update {
                 it.copy(loading = false, results = (it.results + added).distinctBy(Music::id),
@@ -3276,6 +3359,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         private const val PODCAST_FEED_TTL_MS = 6L * 60 * 60 * 1000
         private const val YOUTUBE_PAGE_TTL_MS = 24L * 60 * 60 * 1000
         private const val SEARCH_DEBOUNCE_MS = 250L
+        private const val MAX_CACHED_SEARCHES = 12
         const val TRACKS_SPOTIFY = "spotify"
         const val TRACKS_YOUTUBE = "youtube"
         const val TRACKS_FILES = "files"
@@ -3333,3 +3417,12 @@ data class MixesDialSources(
 
 /** How many of the account's YouTube history songs Home keeps: the speed dial's size. */
 private const val HOME_YOUTUBE_RECENT = 36
+
+/** The kind a search tab asks for; null for All. Videos are tracks marked as videos. */
+internal fun `in`.melo.data.model.SearchFilterType.searchKind(): MusicKind? = when (this) {
+    `in`.melo.data.model.SearchFilterType.ALL -> null
+    `in`.melo.data.model.SearchFilterType.SONGS, `in`.melo.data.model.SearchFilterType.VIDEOS -> MusicKind.Track
+    `in`.melo.data.model.SearchFilterType.ALBUMS -> MusicKind.Album
+    `in`.melo.data.model.SearchFilterType.ARTISTS -> MusicKind.Artist
+    `in`.melo.data.model.SearchFilterType.PLAYLISTS -> MusicKind.Playlist
+}
