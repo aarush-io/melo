@@ -1361,8 +1361,6 @@ private fun LocalTab(
             }
         }
             }
-        }
-    }
     SongOptionsHost(ui, navController, selected, songs, title) { selected = null }
 }
 
