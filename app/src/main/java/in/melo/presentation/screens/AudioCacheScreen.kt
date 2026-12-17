@@ -236,7 +236,8 @@ private fun UsageCard(used: Long, limit: Long, free: Long, entries: List<CachedA
 
 @Composable
 private fun CachedTrackRow(entry: CachedAudio, selected: Boolean, onToggle: () -> Unit) {
-    // The theme's card, as the usage card above it.
+    val zoom = `in`.melo.presentation.components.LocalMusicZoom.current
+    val artworkSize = (48.dp * zoom).coerceIn(28.dp, 88.dp)
     Surface(
         color = androidx.compose.ui.graphics.Color.Transparent,
         modifier = Modifier.fillMaxWidth()
@@ -245,7 +246,7 @@ private fun CachedTrackRow(entry: CachedAudio, selected: Boolean, onToggle: () -
     ) {
         Row(Modifier.padding(MeloLayout.Space3), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(48.dp).clip(MeloLayout.ArtworkShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                Modifier.size(artworkSize).clip(MeloLayout.ArtworkShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 when {
