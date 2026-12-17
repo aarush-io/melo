@@ -12,6 +12,9 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +29,12 @@ import kotlinx.coroutines.launch
 internal object NetworkMonitor {
     private val mutable = MutableStateFlow(true)
     val online: StateFlow<Boolean> = mutable.asStateFlow()
+    /**
+     * Snapshot of [online] for Compose: every [in.melo.presentation.components.SmartImage] can
+     * read it without starting its own collector.
+     */
+    var onlineState by mutableStateOf(true)
+        private set
     private val mutableMetered = MutableStateFlow(false)
     /** Whether the network in use is billed by the byte, such as mobile data; quality follows it. */
     val metered: StateFlow<Boolean> = mutableMetered.asStateFlow()
@@ -38,8 +47,10 @@ internal object NetworkMonitor {
 
     private fun publish(invalidate: Boolean = false) {
         val previous = mutable.value
-        mutable.value = connected && !userOffline && !testOffline && !`in`.melo.BuildConfig.FORCE_OFFLINE
-        if (invalidate || previous != mutable.value) changeListeners.forEach { it() }
+        val next = connected && !userOffline && !testOffline && !`in`.melo.BuildConfig.FORCE_OFFLINE
+        mutable.value = next
+        onlineState = next
+        if (invalidate || previous != next) changeListeners.forEach { it() }
     }
 
     @Synchronized fun start(context: Context) {
