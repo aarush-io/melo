@@ -9,6 +9,8 @@
 
 A native YouTube Music client for Android, with Spotify for your library, playlists and recommendations.
 
+On a computer? [**Melo Desktop**](https://github.com/aarush-io/melo-desktop) is the desktop version, for Windows, macOS and Linux.
+
 [![Latest release](https://img.shields.io/github/v/release/aarush-io/melo?style=for-the-badge&label=release&color=8FE3BC&labelColor=0B0B0C)](https://github.com/aarush-io/melo/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/aarush-io/melo/total?style=for-the-badge&label=downloads&color=8FE3BC&labelColor=0B0B0C)](https://github.com/aarush-io/melo/releases)
 [![Listening now](https://api.melo.aarushsagar.com/api/stats/live/badge.svg)](https://api.melo.aarushsagar.com/api/stats/live)
@@ -82,6 +84,8 @@ The music on your phone plays too, and add-ons can bring lossless catalogues for
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80" />](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/aarush-io/melo)
 
 </div>
+
+<p align="center">Looking for the desktop version? See <a href="https://github.com/aarush-io/melo-desktop">Melo Desktop</a> for Windows, macOS and Linux.</p>
 
 <details>
 <summary>Which file to pick, and how to install</summary>
@@ -180,15 +184,13 @@ And more: downloads, offline mode, switching between Google accounts, Cast, Andr
 
 ## Support
 
-Melo is free and will always be. If it has earned a place in your rotation, you can support it with a voluntary contribution: buy me a coffee from anywhere, or, in India, scan the QR code with any UPI app and choose an amount.
+Melo is free and will always be. If it has earned a place in your rotation, you can support it with a voluntary contribution, through Buy Me a Coffee or Thank You Very Much.
 
 <div align="center">
 
 [<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="54" />](https://buymeacoffee.com/ogbauaa)
 
-<img src="docs/assets/img/readme/support-melo.svg" alt="UPI QR code for aarushhh@fam" width="300" />
-
-UPI ID: `aarushhh@fam`
+[**Support me on Thank You Very Much**](https://www.thankyouverymuch.co/aarush_io)
 </div>
 
 ---
