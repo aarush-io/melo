@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import `in`.melo.R
+import `in`.melo.data.lyrics.latin.LatinLyricsMode
 import `in`.melo.data.model.Lyrics
 import `in`.melo.presentation.components.MeloButton
 import `in`.melo.presentation.components.MeloButtonSize
@@ -84,11 +85,11 @@ fun LyricsMoreBottomSheet(
     lyricsAlignment: String,
     onLyricsAlignmentChange: (String) -> Unit,
     hasTranslatedLyrics: Boolean,
-    hasRomanizedLyrics: Boolean,
+    /** How Latin letters show; null when these lyrics have none to show. */
+    latinMode: LatinLyricsMode?,
     showTranslation: Boolean,
-    showRomanization: Boolean,
     onShowTranslationChange: (Boolean) -> Unit,
-    onShowRomanizationChange: (Boolean) -> Unit,
+    onLatinModeChange: (LatinLyricsMode) -> Unit,
     immersiveLyricsEnabled: Boolean,
     // BottomToggleRow params
     isShuffleEnabled: Boolean,
@@ -319,20 +320,46 @@ fun LyricsMoreBottomSheet(
                 }
             }
 
+            if (latinMode != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MeloLayout.PanelShape)
+                        .background(itemBackgroundColor)
+                        .padding(MeloLayout.Space4),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.lyrics_latin_title),
+                        color = contentColor,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    // The song's colours can leave the options not chosen too faint on the sheet.
+                    MaterialTheme(
+                        colorScheme = MaterialTheme.colorScheme.copy(onSurfaceVariant = contentColor.copy(alpha = MeloAlpha.Secondary)),
+                    ) {
+                        `in`.melo.ui.glass.MeloSegmentedControl(
+                            options = LatinLyricsMode.entries.map { stringResource(it.label) },
+                            selectedIndex = latinMode.ordinal,
+                            onSelect = { onLatinModeChange(LatinLyricsMode.entries[it]) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
             // Control Settings Group
             val isSyncVisible = showSyncedLyrics
-            val isRomanizationVisible = hasRomanizedLyrics
             val isTranslationVisible = hasTranslatedLyrics
             val isImmersiveVisible = showSyncedLyrics && immersiveLyricsEnabled
             val isKeepScreenOnVisible = true
 
-            if (isSyncVisible || isRomanizationVisible || isTranslationVisible || isKeepScreenOnVisible) {
+            if (isSyncVisible || isTranslationVisible || isKeepScreenOnVisible) {
                 // Determine first and last items for rounding
-                val isRomanizationFirst = isRomanizationVisible && !isSyncVisible
-                val isTranslationFirst = isTranslationVisible && !isSyncVisible && !isRomanizationVisible
+                val isTranslationFirst = isTranslationVisible && !isSyncVisible
 
-                val isSyncLast = isSyncVisible && !isRomanizationVisible && !isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
-                val isRomanizationLast = isRomanizationVisible && !isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
+                val isSyncLast = isSyncVisible && !isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
                 val isTranslationLast = isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
                 val isImmersiveLast = isImmersiveVisible && !isKeepScreenOnVisible
 
@@ -380,41 +407,6 @@ fun LyricsMoreBottomSheet(
                                     onDismissRequest()
                                     onToggleSyncControls()
                                 })
-                    }
-
-                    if (isRomanizationVisible) {
-                        MeloListItem(
-                            headlineContent = { Text(stringResource(R.string.lyrics_controls_show_romanization)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = MeloIcons.Abc,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                MeloSwitch(
-                                    checked = showRomanization,
-                                    onCheckedChange = onShowRomanizationChange,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = MeloAlpha.Disabled)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
-                                        topStart = if (isRomanizationFirst) 18.dp else 8.dp,
-                                        topEnd = if (isRomanizationFirst) 18.dp else 8.dp,
-                                        bottomStart = if (isRomanizationLast) 24.dp else 8.dp,
-                                        bottomEnd = if (isRomanizationLast) 24.dp else 8.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable { onShowRomanizationChange(!showRomanization) })
                     }
 
                     if (isTranslationVisible) {
@@ -554,3 +546,11 @@ fun LyricsMoreBottomSheet(
         }
     }
 }
+
+/** What each place for Latin letters is called. */
+internal val LatinLyricsMode.label: Int
+    get() = when (this) {
+        LatinLyricsMode.Off -> R.string.lyrics_latin_off
+        LatinLyricsMode.Under -> R.string.lyrics_latin_under
+        LatinLyricsMode.Instead -> R.string.lyrics_latin_instead
+    }

@@ -59,7 +59,7 @@ import `in`.melo.ui.theme.MeloTextSize
 @Immutable
 internal class PickableLine(
     val text: String,
-    /** The romanization or translation shown under the line, or null. */
+    /** The Latin letters or translation shown under the line, or null. */
     val subText: String?,
     /** The line's sweep, for synced lyrics; null for plain ones. */
     val timing: SweptLine?,

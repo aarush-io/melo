@@ -825,9 +825,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun podcastListenerKey(): String = YouTubeAccount.info.value?.let { info ->
-        info.handle.ifBlank { info.name }
-    }?.lowercase(Locale.ROOT) ?: if (YouTubeAccount.signedIn) "signed-in" else "anonymous"
+    private fun podcastListenerKey(): String = YouTubePodcasts.listenerKey()
 
     /*
      * Everything the start-up work below can reach is declared above it. Kotlin sets properties in

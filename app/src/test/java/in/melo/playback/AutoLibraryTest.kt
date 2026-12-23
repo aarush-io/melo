@@ -33,4 +33,13 @@ class AutoLibraryTest {
         assertEquals(emptyList<Int>(), AutoLibrary.page(items, 3, 10))
         assertEquals(items, AutoLibrary.page(items, 0, Int.MAX_VALUE))
     }
+
+    @Test
+    fun aQueueRowIsFoundAgainAfterTheQueueMoved() {
+        val row = AutoLibrary.queueRow(2, "spotify:track:b/1")
+        assertEquals(2, AutoLibrary.queueIndex(listOf("a", "x", "spotify:track:b/1"), row))
+        assertEquals(1, AutoLibrary.queueIndex(listOf("a", "spotify:track:b/1", "c", "d", "spotify:track:b/1"), row))
+        assertNull(AutoLibrary.queueIndex(listOf("a", "c"), row))
+        assertNull(AutoLibrary.queueIndex(listOf("a"), "a"))
+    }
 }

@@ -57,12 +57,6 @@ import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
 
-// Roman Multilang
-/** Romanization needs bundled dictionaries, which Melo does not ship. */
-object MultiLangRomanizer {
-    fun isScriptThatNeedsRomanization(@Suppress("UNUSED_PARAMETER") text: String): Boolean = false
-}
-
 private fun String.capitalizeFirstLetter(): String {
     if (this.isEmpty()) return this
     return this.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
@@ -100,8 +94,6 @@ object LyricsUtils {
         if (lyricsText.isNullOrEmpty()) {
             return Lyrics(plain = emptyList(), synced = emptyList())
         }
-
-        val entireLyricsHasKana = lyricsText.any { it in '\u3040'..'\u309F' || it in '\u30A0'..'\u30FF' }
 
         val normalizedInput = stripLeadingLyricsDocumentNoise(lyricsText)
         if (looksLikeTtmlDocument(normalizedInput)) {
@@ -258,26 +250,16 @@ object LyricsUtils {
 
         return if (isSynced && syncedLines.isNotEmpty()) {
             val sortedSyncedLines = syncedLines.sortedBy { it.time }
-            val pairedLines = pairTranslationLines(sortedSyncedLines).map { line ->
-                val romanized: String? = null
-
-                line.copy(romanization = romanized)
-            }
+            val pairedLines = pairTranslationLines(sortedSyncedLines)
             val plainVersion = pairedLines.map { line ->
                 buildString {
                     append(line.line)
-                    if (!line.romanization.isNullOrEmpty()) append("\n").append(line.romanization)
                     if (!line.translation.isNullOrEmpty()) append("\n").append(line.translation)
                 }
             }
             Lyrics(synced = pairedLines, plain = plainVersion)
         } else {
-            val processedPlain = plainLines.map { line ->
-                val romanized: String? = null
-
-                if (!romanized.isNullOrEmpty()) "$line\n$romanized" else line
-            }
-            Lyrics(plain = processedPlain)
+            Lyrics(plain = plainLines)
         }
     }
 
@@ -463,12 +445,11 @@ object LyricsUtils {
 
     /**
      * Converts plain lyrics (list of lines) to a plain text string.
-     * Strips any auto-generated romanization suffix (after '\n') before storage.
+     * Drops a translation carried below a line (after '\n') before storage.
      * @param plainLines The list of plain text lines.
      * @return A string with each line separated by a newline.
      */
     fun plainToString(plainLines: List<String>): String {
-        // Strip auto-generated romanization (if present after \n) when converting back to string for storage.
         return plainLines.joinToString("\n") { it.substringBefore('\n') }
     }
 

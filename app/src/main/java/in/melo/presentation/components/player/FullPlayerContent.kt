@@ -17,6 +17,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import `in`.melo.presentation.components.SafeOriginalAlbumArtSize
 import `in`.melo.presentation.components.CurrentLyricStrip
+import `in`.melo.data.lyrics.latin.LatinLyricsMode
+import `in`.melo.presentation.components.rememberShownLyrics
 import `in`.melo.data.preferences.AppSettings
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.icons.meloPainter
@@ -502,9 +504,12 @@ fun FullPlayerContent(
         }
     }
 
+    // The strip is one line, so Latin letters show there only when they take the line's place.
+    val stripLatin = LatinLyricsMode.of(appSettings.lyricsLatin).takeIf { it == LatinLyricsMode.Instead } ?: LatinLyricsMode.Off
+    val stripLyrics = rememberShownLyrics(currentLyrics, stripLatin)
     val lyricStripSection: @Composable () -> Unit = {
         CurrentLyricStrip(
-            synced = currentLyrics?.synced,
+            synced = stripLyrics?.synced,
             hasPlainLyrics = !currentLyrics?.plain.isNullOrEmpty(),
             loading = stableForLyrics.isLoadingLyrics || !lyricsLookedUp,
             trackKey = song.id,

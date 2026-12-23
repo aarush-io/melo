@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import `in`.melo.presentation.MeloMain
 import `in`.melo.data.model.Song
 import `in`.melo.data.LocalLibrary
@@ -115,6 +116,10 @@ class MainActivity : ComponentActivity() {
                         media.launch(LocalLibrary.PERMISSION)
                     }
                 }
+            }
+            // Only while Melo is on screen: the window's flag holds nothing awake behind another app.
+            LaunchedEffect(model) {
+                `in`.melo.playback.CarBluetooth.keepScreenOn(this@MainActivity, model.ui.settings.map { it.screenOnCars }, model.player.state.map { it.playing })
             }
             val downloading = downloads.values.any { it.isActive }
             LaunchedEffect(downloading) {

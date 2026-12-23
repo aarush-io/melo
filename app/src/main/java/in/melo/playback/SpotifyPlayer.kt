@@ -728,6 +728,16 @@ internal object CarQueue {
         AutoBridge.changed()
     }
 
+    /** Turns shuffle off before a book or a podcast starts, which are heard in order. */
+    fun ensureShuffleOff(context: Context) {
+        ShuffleMemory.load(context)
+        if (!ShuffleMemory.enabled) return
+        ShuffleMemory.enabled = false
+        ShuffleMemory.original = null
+        ShuffleMemory.save(context)
+        AutoBridge.changed()
+    }
+
     fun toggleShuffle(context: Context, player: Player) {
         ShuffleMemory.load(context)
         ShuffleMemory.enabled = !ShuffleMemory.enabled

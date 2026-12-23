@@ -174,7 +174,11 @@
     <string name="lyrics_controls_hide_sync">Sync-Steuerung ausblenden</string>
     <string name="lyrics_controls_keep_screen_on">Bildschirm eingeschaltet lassen</string>
     <string name="lyrics_controls_section">Steuerung</string>
-    <string name="lyrics_controls_show_romanization">Romanisierung anzeigen</string>
+    <string name="lyrics_latin_title">Lateinische Buchstaben</string>
+    <string name="lyrics_latin_off">Aus</string>
+    <string name="lyrics_latin_under">Unter der Zeile</string>
+    <string name="lyrics_latin_instead">Stattdessen</string>
+    <string name="settings_lyrics_latin_subtitle">Zeigt Songtexte in anderen Schriften mit lateinischen Buchstaben zum Mitsingen. Funktioniert ohne Internet.</string>
     <string name="lyrics_controls_show_translations">Übersetzungen anzeigen</string>
     <string name="lyrics_custom_search_field_artist">Künstler (optional)</string>
     <string name="lyrics_custom_search_field_title">Songtitel</string>
@@ -540,7 +544,7 @@
     <string name="settings_auto_translate_lyrics_title">Songtexte automatisch übersetzen</string>
     <string name="settings_auto_translate_lyrics_subtitle">Übersetzt die Songtexte jedes Titels beim Anzeigen, ohne Umweg über das Menü</string>
     <string name="settings_car_lyrics_title">Songtexte in Android Auto</string>
-    <string name="settings_car_lyrics_subtitle">Zeigt die gesungene Zeile mit ihrer Übersetzung oder der nächsten Zeile anstelle von Titel und Interpret</string>
+    <string name="settings_car_lyrics_subtitle">Für Mitfahrende. Zeigt die gesungene Zeile mit ihrer Übersetzung oder der nächsten Zeile anstelle von Titel und Interpret</string>
     <string name="settings_lyrics_translation_app_language">App-Sprache</string>
     <string name="settings_lyrics_translation_app_language_detail">App-Sprache (%1$s)</string>
     <string name="settings_lyrics_translation_filter">Sprachen suchen</string>

@@ -17,6 +17,8 @@ import android.widget.Toast
 import `in`.melo.data.model.Song
 import `in`.melo.data.model.Lyrics
 import `in`.melo.data.lyrics.LyricsTranslation
+import `in`.melo.data.lyrics.latin.LatinLyrics
+import `in`.melo.data.lyrics.latin.LatinLyricsMode
 import `in`.melo.data.lyrics.translationLanguageName
 import `in`.melo.data.preferences.SettingsStore
 import androidx.compose.ui.platform.LocalConfiguration
@@ -147,7 +149,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import `in`.melo.presentation.components.subcomps.PlayingEqIcon
-import `in`.melo.utils.MultiLangRomanizer
 import `in`.melo.ui.theme.MeloLayout
 import `in`.melo.ui.theme.MeloTextSize
 
@@ -346,15 +347,14 @@ fun LyricsSheet(
             lyrics?.plainTranslations?.any { !it.isNullOrBlank() } == true
     }
 
-    val hasRomanizedLyrics = remember(lyrics) {
-        val hasSynced = lyrics?.synced?.any { !it.romanization.isNullOrBlank() } == true
-        val hasPlain = lyrics?.plain?.any { line ->
-            MultiLangRomanizer.isScriptThatNeedsRomanization(line)
-        } == true
-        hasSynced || hasPlain
-    }
-
     val context = LocalContext.current
+
+    // Latin letters are for the screen only: saving and translating keep to [lyrics].
+    val savedSettings by remember(context) { SettingsStore.get(context).settings }.collectAsStateWithLifecycle()
+    val latinMode = LatinLyricsMode.of(savedSettings.lyricsLatin)
+    val shownLyrics = rememberShownLyrics(lyrics, latinMode)
+    var latinAvailable by remember(sourceLyrics) { mutableStateOf(false) }
+    LaunchedEffect(sourceLyrics) { latinAvailable = sourceLyrics?.let { LatinLyrics.isAvailable(it) } == true }
 
     // Read lyrics alignment preference internally from DataStore
     val lyricsAlignmentFlow = remember(context) {
@@ -367,12 +367,6 @@ fun LyricsSheet(
         context.dataStore.data.map { it[booleanPreferencesKey("show_lyrics_translation")] ?: true }
     }
     val showLyricsTranslation by showLyricsTranslationFlow.collectAsStateWithLifecycle(initialValue = true)
-
-    // Read lyrics romanization preference internally from DataStore
-    val showLyricsRomanizationFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("show_lyrics_romanization")] ?: true }
-    }
-    val showLyricsRomanization by showLyricsRomanizationFlow.collectAsStateWithLifecycle(initialValue = true)
 
     // Read animated lyrics preference internally from DataStore
     val useAnimatedLyricsFlow = remember(context) {
@@ -769,14 +763,12 @@ fun LyricsSheet(
             val staticListState = rememberLazyListState()
 
             // The lines as shown, for choosing a passage to share.
-            val pickableLines = remember(lyrics, showSyncedLyrics, showLyricsTranslation, showLyricsRomanization, hasTranslatedLyrics, hasRomanizedLyrics) {
+            val pickableLines = remember(shownLyrics, showSyncedLyrics, showLyricsTranslation, hasTranslatedLyrics) {
                 pickableLyricLines(
-                    lyrics = lyrics,
+                    lyrics = shownLyrics,
                     synced = showSyncedLyrics == true,
                     showTranslation = showLyricsTranslation,
-                    showRomanization = showLyricsRomanization,
                     hasTranslated = hasTranslatedLyrics,
-                    hasRomanized = hasRomanizedLyrics,
                 )
             }
             var shareRequest by remember { mutableStateOf<LyricsShareRequest?>(null) }
@@ -856,7 +848,7 @@ fun LyricsSheet(
                     }
 
                     true -> {
-                        lyrics?.synced?.let { synced ->
+                        shownLyrics?.synced?.let { synced ->
                             SyncedLyricsList(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -888,7 +880,6 @@ fun LyricsSheet(
                                 reducedMotion = reducedMotion,
                                 lyricsAlignment = lyricsAlignment,
                                 showTranslation = showLyricsTranslation,
-                                showRomanization = showLyricsRomanization,
                                 picks = picker.picks,
                                 picking = picker.picking,
                                 onLineLongPress = { picker.pick(it) },
@@ -913,7 +904,7 @@ fun LyricsSheet(
                     }
 
                     false -> {
-                        lyrics?.plain?.let { plain ->
+                        shownLyrics?.plain?.let { plain ->
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize().padding(top = 66.dp).clipToBounds().lyricsEdgeFade(top = 56.dp, bottom = 80.dp),
                                 state = staticListState,
@@ -931,11 +922,11 @@ fun LyricsSheet(
                                     val picked = picker.picking && index in picker.picks
                                     PlainLyricsLine(
                                         line = line,
-                                        translation = lyrics?.plainTranslations?.getOrNull(index),
+                                        translation = shownLyrics.plainTranslations?.getOrNull(index),
+                                        latin = shownLyrics.plainLatin?.getOrNull(index),
                                         style = plainTextStyle,
                                         lyricsAlignment = lyricsAlignment,
                                         showTranslation = if (hasTranslatedLyrics) showLyricsTranslation else true,
-                                        showRomanization = if (hasRomanizedLyrics) showLyricsRomanization else true,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(MeloLayout.CornerControl))
@@ -1194,9 +1185,8 @@ fun LyricsSheet(
                         }
                     },
                     hasTranslatedLyrics = hasTranslatedLyrics,
-                    hasRomanizedLyrics = hasRomanizedLyrics,
+                    latinMode = latinMode.takeIf { latinAvailable },
                     showTranslation = showLyricsTranslation,
-                    showRomanization = showLyricsRomanization,
                     onShowTranslationChange = { enabled ->
                         resetImmersiveTimer()
                         coroutineScope.launch {
@@ -1205,13 +1195,9 @@ fun LyricsSheet(
                             }
                         }
                     },
-                    onShowRomanizationChange = { enabled ->
+                    onLatinModeChange = { mode ->
                         resetImmersiveTimer()
-                        coroutineScope.launch {
-                            context.dataStore.edit { preferences ->
-                                preferences[booleanPreferencesKey("show_lyrics_romanization")] = enabled
-                            }
-                        }
+                        SettingsStore.get(context).update { it.copy(lyricsLatin = mode.key) }
                     },
                     immersiveLyricsEnabled = immersiveLyricsEnabled,
                     isShuffleEnabled = isShuffleEnabled,
@@ -1283,18 +1269,18 @@ fun LyricsSheet(
 /** The controls panel beside the lyrics in landscape. */
 private val LandscapeLyricsControlsWidth = 360.dp
 
-/** A plain lyrics entry's words, its romanization and its translation ("" when absent). */
-internal fun splitPlainLyric(line: String): Triple<String, String, String> {
-    val parts = line.split("\n")
-    val primary = parts.firstOrNull()?.let(::sanitizeLyricLineText).orEmpty()
-    if (parts.size < 2) return Triple(primary, "", "")
-    val firstExtra = parts[1]
-    val isFirstRomanization = MultiLangRomanizer.isScriptThatNeedsRomanization(primary) &&
-        firstExtra.any { it.code in 32..126 }
-    val romanization = if (isFirstRomanization) sanitizeLyricLineText(firstExtra) else ""
-    val translation = if (isFirstRomanization) parts.drop(2).joinToString("\n") { sanitizeLyricLineText(it) }
-    else parts.drop(1).joinToString("\n") { sanitizeLyricLineText(it) }
-    return Triple(primary, romanization, translation)
+/** [lyrics] as the screen shows them in [mode]; as they came until the Latin letters are ready. */
+@Composable
+internal fun rememberShownLyrics(lyrics: Lyrics?, mode: LatinLyricsMode): Lyrics? {
+    var shown by remember(lyrics, mode) { mutableStateOf(lyrics) }
+    LaunchedEffect(lyrics, mode) { if (lyrics != null) shown = LatinLyrics.shown(lyrics, mode) }
+    return shown
+}
+
+/** A plain lyrics entry's words and the translation carried below them ("" when absent). */
+internal fun splitPlainLyric(entry: String): Pair<String, String> {
+    val parts = entry.split("\n").map(::sanitizeLyricLineText)
+    return parts.first() to parts.drop(1).joinToString("\n")
 }
 
 /**
@@ -1305,15 +1291,13 @@ internal fun pickableLyricLines(
     lyrics: `in`.melo.data.model.Lyrics?,
     synced: Boolean,
     showTranslation: Boolean,
-    showRomanization: Boolean,
     hasTranslated: Boolean,
-    hasRomanized: Boolean,
 ): List<PickableLine> {
     if (lyrics == null) return emptyList()
     if (synced) {
         val lines = lyrics.synced ?: return emptyList()
         return lines.mapIndexed { i, line ->
-            val sub = line.romanization?.takeIf { showRomanization && it.isNotBlank() }
+            val sub = line.romanization?.takeIf { it.isNotBlank() }
                 ?: line.translation?.takeIf { showTranslation && it.isNotBlank() }
             PickableLine(
                 text = sanitizeLyricLineText(line.line),
@@ -1323,13 +1307,12 @@ internal fun pickableLyricLines(
         }
     }
     val plain = lyrics.plain ?: return emptyList()
-    val romanizationShown = if (hasRomanized) showRomanization else true
     val translationShown = if (hasTranslated) showTranslation else true
     return plain.mapIndexed { index, entry ->
-        val (primary, romanization, ownTranslation) = splitPlainLyric(entry)
+        val (primary, ownTranslation) = splitPlainLyric(entry)
         val asked = lyrics.plainTranslations
         val translation = if (asked != null) asked.getOrNull(index)?.takeIf { it.isNotBlank() } else ownTranslation
-        val sub = romanization.takeIf { romanizationShown && it.isNotBlank() }
+        val sub = lyrics.plainLatin?.getOrNull(index)?.takeIf { it.isNotBlank() }
             ?: translation?.takeIf { translationShown && it.isNotBlank() }
         PickableLine(text = primary, subText = sub, timing = null)
     }
@@ -1342,39 +1325,14 @@ fun PlainLyricsLine(
     lyricsAlignment: String = "left",
     /** A translation from the lyrics menu; it replaces one carried inside [line]. */
     translation: String? = null,
+    /** The line in Latin letters, shown under it. */
+    latin: String? = null,
     showTranslation: Boolean = true,
-    showRomanization: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val sanitizedLines = remember(line) { line.split("\n") }
-    val primaryText = remember(sanitizedLines) { if (sanitizedLines.isNotEmpty()) sanitizeLyricLineText(sanitizedLines[0]) else "" }
-
-    val isRomanizedScript = remember(primaryText) {
-        MultiLangRomanizer.isScriptThatNeedsRomanization(primaryText)
-    }
-
-    val translationText = remember(sanitizedLines, primaryText, isRomanizedScript, translation) {
-        if (!translation.isNullOrBlank()) sanitizeLyricLineText(translation)
-        else if (sanitizedLines.size > 1) {
-            val firstExtra = sanitizedLines[1]
-            val rest = if (sanitizedLines.size > 2) sanitizedLines.drop(2).joinToString("\n") { sanitizeLyricLineText(it) } else ""
-            
-            val isLatin = firstExtra.any { it.code in 32..126 } 
-            val isFirstRomanization = isRomanizedScript && isLatin
-
-            if (isFirstRomanization) rest else sanitizedLines.drop(1).joinToString("\n") { sanitizeLyricLineText(it) }
-        } else ""
-    }
-
-    val romanizationText = remember(sanitizedLines, primaryText, isRomanizedScript) {
-         if (sanitizedLines.size > 1) {
-            val firstExtra = sanitizedLines[1]
-            val isLatin = firstExtra.any { it.code in 32..126 } 
-            val isFirstRomanization = isRomanizedScript && isLatin
-            
-            if (isFirstRomanization) sanitizeLyricLineText(firstExtra) else ""
-        } else ""
-    }
+    val (primaryText, ownTranslation) = remember(line) { splitPlainLyric(line) }
+    val translationText = if (translation.isNullOrBlank()) ownTranslation else sanitizeLyricLineText(translation)
+    val latinText = latin?.let(::sanitizeLyricLineText).orEmpty()
     val textAlign = when (lyricsAlignment) {
         "center" -> TextAlign.Center
         "right" -> TextAlign.Right
@@ -1399,9 +1357,9 @@ fun PlainLyricsLine(
         if (primaryText.isNotBlank()) {
             Text(text = primaryText, style = style, color = LocalContentColor.current, textAlign = textAlign)
 
-            if (showRomanization && romanizationText.isNotBlank()) {
+            if (latinText.isNotBlank()) {
                 Text(
-                    text = romanizationText,
+                    text = latinText,
                     style = translationStyle,
                     color = translationColor,
                     textAlign = textAlign,
@@ -1415,7 +1373,7 @@ fun PlainLyricsLine(
                     style = translationStyle,
                     color = translationColor,
                     textAlign = textAlign,
-                    modifier = Modifier.padding(top = if (showRomanization && romanizationText.isNotBlank()) 2.dp else 4.dp)
+                    modifier = Modifier.padding(top = if (latinText.isNotBlank()) 2.dp else 4.dp)
                 )
             }
         }

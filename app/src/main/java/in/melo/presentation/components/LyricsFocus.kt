@@ -357,7 +357,6 @@ fun SyncedLyricsList(
     reducedMotion: Boolean = false,
     lyricsAlignment: String = "left",
     showTranslation: Boolean = true,
-    showRomanization: Boolean = true,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     /** Lines chosen for a share card, by index. */
@@ -501,7 +500,6 @@ fun SyncedLyricsList(
                         style = textStyle,
                         lyricsAlignment = lyricsAlignment,
                         showTranslation = showTranslation,
-                        showRomanization = showRomanization,
                         modifier = stagger.fillMaxWidth().testTag("synced_line_${line.time}"),
                         onClick = { if (picking) onLineToggle(index) else onLineClick(line) },
                         onLongClick = { onLineLongPress(index) },
@@ -533,7 +531,6 @@ private fun FocusedLyricRow(
     style: TextStyle,
     lyricsAlignment: String,
     showTranslation: Boolean,
-    showRomanization: Boolean,
     modifier: Modifier = Modifier,
     picked: Boolean = false,
     picking: Boolean = false,
@@ -604,7 +601,7 @@ private fun FocusedLyricRow(
             room = GlowRoom,
         )
         val romanization = line.romanization
-        if (showRomanization && !romanization.isNullOrBlank()) {
+        if (!romanization.isNullOrBlank()) {
             Text(romanization, style = subStyle, color = ink.copy(alpha = 0.85f), textAlign = textAlign,
                 modifier = Modifier.padding(start = GlowRoom, end = GlowRoom, bottom = GlowRoom))
         }

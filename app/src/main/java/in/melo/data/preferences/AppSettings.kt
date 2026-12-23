@@ -215,8 +215,18 @@ data class AppSettings(
     val lyricsTranslationLanguage: String = "",
     /** Translates each song's lyrics as soon as they show, without asking from the lyrics menu. */
     val autoTranslateLyrics: Boolean = false,
+    /** Latin letters for lyrics in another script: a [`in`.melo.data.lyrics.latin.LatinLyricsMode] key. */
+    val lyricsLatin: String = "off",
     /** Shows the line being sung, and its translation or the next line, in Android Auto's now-playing card. */
     val carLyrics: Boolean = false,
+    /** The tabs along the top of a car's screen, in order: [CarTab] keys. */
+    val carTabs: String = CarTab.DEFAULT,
+    /** The buttons beside the playback controls in a car, in order: [CarButton] keys. */
+    val carButtons: String = CarButton.DEFAULT,
+    /** A held Next or Previous in a car seeks through the song. */
+    val carHoldToSeek: Boolean = false,
+    /** Bluetooth devices marked as a car: the screen stays on in Melo while music plays through one. */
+    val screenOnCars: List<String> = emptyList(),
     /** Puts the song title on the bold line of the card instead of the artist. */
     val discordUseDetails: Boolean = true,
     val discordShowAudioQuality: Boolean = true,
@@ -298,7 +308,9 @@ data class AppSettings(
         .put("scrobblePrimaryArtistOnly", scrobblePrimaryArtistOnly).put("statsGenres", statsGenres).put("fasterSkips", fasterSkips)
         .put("lyricsTranslationLanguage", lyricsTranslationLanguage)
         .put("autoTranslateLyrics", autoTranslateLyrics)
-        .put("carLyrics", carLyrics)
+        .put("lyricsLatin", lyricsLatin)
+        .put("carLyrics", carLyrics).put("carTabs", carTabs).put("carButtons", carButtons)
+        .put("carHoldToSeek", carHoldToSeek).put("screenOnCars", org.json.JSONArray(screenOnCars))
         .put("discordRpcEnabled", discordRpcEnabled).put("discordUseDetails", discordUseDetails)
         .put("discordShowAudioQuality", discordShowAudioQuality).put("discordAdvancedMode", discordAdvancedMode)
         .put("discordStatus", discordStatus).put("discordActivityType", discordActivityType)
@@ -479,7 +491,14 @@ data class AppSettings(
                 fasterSkips = json.optBoolean("fasterSkips", d.fasterSkips),
                 lyricsTranslationLanguage = json.optString("lyricsTranslationLanguage", d.lyricsTranslationLanguage),
                 autoTranslateLyrics = json.optBoolean("autoTranslateLyrics", d.autoTranslateLyrics),
+                lyricsLatin = json.optString("lyricsLatin", d.lyricsLatin),
                 carLyrics = json.optBoolean("carLyrics", d.carLyrics),
+                carTabs = json.optString("carTabs", d.carTabs),
+                carButtons = json.optString("carButtons", d.carButtons),
+                carHoldToSeek = json.optBoolean("carHoldToSeek", d.carHoldToSeek),
+                screenOnCars = json.optJSONArray("screenOnCars")?.let { names ->
+                    (0 until names.length()).map(names::optString).filter(String::isNotBlank)
+                } ?: d.screenOnCars,
                 discordUseDetails = json.optBoolean("discordUseDetails", d.discordUseDetails),
                 discordShowAudioQuality = json.optBoolean("discordShowAudioQuality", d.discordShowAudioQuality),
                 discordAdvancedMode = json.optBoolean("discordAdvancedMode", d.discordAdvancedMode),

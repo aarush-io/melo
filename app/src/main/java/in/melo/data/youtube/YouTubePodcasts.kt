@@ -53,6 +53,11 @@ object YouTubePodcasts {
     private const val EPISODES_SEARCH_PARAMS = "EgWKAQJIAWoKEAkQChAFEAMQBA=="
     private const val PODCAST_SHOW_PREFIX = "MPSP"
 
+    /** Who the kept feed belongs to: another account's recommendations are never shown. */
+    fun listenerKey(): String = YouTubeAccount.info.value?.let { info ->
+        info.handle.ifBlank { info.name }
+    }?.lowercase(java.util.Locale.ROOT) ?: if (YouTubeAccount.signedIn) "signed-in" else "anonymous"
+
     fun cached(context: Context, listener: String, region: String): CachedYouTubePodcastFeed? {
         val raw = context.getSharedPreferences(CACHE_NAME, Context.MODE_PRIVATE).getString(CACHE_KEY, null) ?: return null
         return runCatching {

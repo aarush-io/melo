@@ -46,6 +46,7 @@ import com.composables.sfsymbols.monochrome.SFBackwardFill
 import com.composables.sfsymbols.monochrome.SFBattery100percent
 import com.composables.sfsymbols.monochrome.SFBubbleLeftAndBubbleRight
 import com.composables.sfsymbols.monochrome.SFCableConnectorSlash
+import com.composables.sfsymbols.monochrome.SFCar
 import com.composables.sfsymbols.monochrome.SFCpu
 import com.composables.sfsymbols.monochrome.SFCellularbars
 import com.composables.sfsymbols.monochrome.SFCharacterBubble
@@ -188,6 +189,8 @@ object MeloIcons {
     private val sfBlock: ImageVector by lazy { bold(SfSymbols.Monochrome.SFNosign) }
     val Bluetooth: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.Bluetooth else sfBluetooth
     private val sfBluetooth: ImageVector by lazy { bold(SfSymbols.Monochrome.SFAntennaRadiowavesLeftAndRight) }
+    val Car: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.DirectionsCar else sfCar
+    private val sfCar: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCar) }
     val Phone: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.PhoneAndroid else sfPhone
     private val sfPhone: ImageVector by lazy { bold(SfSymbols.Monochrome.SFIphone) }
     val BluetoothDisabled: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.BluetoothDisabled else sfBluetoothDisabled

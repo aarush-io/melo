@@ -56,6 +56,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableFloatStateOf
 import kotlin.math.roundToInt
+import `in`.melo.data.lyrics.latin.LatinLyricsMode
+import `in`.melo.presentation.components.subcomps.label
 import `in`.melo.data.settings.BitPerfectMode
 import `in`.melo.playback.audio.bitperfect.BitPerfectOutput
 import androidx.compose.foundation.layout.widthIn
@@ -311,6 +313,7 @@ private fun SettingsOverview(model: MeloModel, navController: NavHostController)
         CategoryRow(stringResource(R.string.settings_section_player), stringResource(R.string.settings_category_player_subtitle), MeloIcons.PlayCircle) { open("player") }
         CategoryRow(stringResource(R.string.settings_section_downloads), stringResource(R.string.settings_category_downloads_subtitle), MeloIcons.Download) { open("downloads") }
         CategoryRow(stringResource(R.string.settings_library_title), stringResource(R.string.settings_library_subtitle), MeloIcons.LibraryMusic) { open("library") }
+        CategoryRow(stringResource(R.string.settings_car_title), stringResource(R.string.settings_car_subtitle), MeloIcons.Car) { open("car") }
     }
     SettingsSection(title = stringResource(R.string.settings_group_look)) {
         CategoryRow(stringResource(R.string.settings_category_appearance_title), stringResource(R.string.settings_category_appearance_subtitle), MeloIcons.Palette) { open("appearance") }
@@ -346,6 +349,7 @@ private fun SettingsSearchResults(model: MeloModel, navController: NavHostContro
             PlayerSettings(model, navController)
             DownloadsSettings(model, navController)
             LibrarySettings(model, navController)
+            CarSettings(model, navController)
             AppearanceSettings(model, navController)
             LayoutSettings(model, navController)
             MiscSettings(model, navController)
@@ -431,6 +435,7 @@ fun SettingsCategoryScreen(model: MeloModel, navController: NavHostController, c
         "layout", "home", "pages" -> LayoutSettings(model, navController)
         "storage" -> StorageSettings(model, navController)
         "library" -> LibrarySettings(model, navController)
+        "car" -> CarSettings(model, navController)
         "data", "backup", "privacy" -> DataSettings(model, navController)
         "account" -> AccountSettings(model, navController)
         "diagnostics" -> DiagnosticsSettings(model, navController)
@@ -944,6 +949,14 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
         }
         SettingsSection(title = stringResource(R.string.settings_lyrics_screen_section)) {
             SwitchSettingItem(stringResource(R.string.settings_immersive_lyrics_title), stringResource(R.string.settings_immersive_lyrics_subtitle), s.immersiveLyrics, { v -> update { it.copy(immersiveLyrics = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_lyrics_24), null, tint = MaterialTheme.colorScheme.secondary) })
+            ThemeSelectorItem(
+                label = stringResource(R.string.lyrics_latin_title),
+                description = stringResource(R.string.settings_lyrics_latin_subtitle),
+                options = LatinLyricsMode.entries.associate { it.key to stringResource(it.label) },
+                selectedKey = LatinLyricsMode.of(s.lyricsLatin).key,
+                onSelectionChanged = { key -> update { it.copy(lyricsLatin = key) } },
+                leadingIcon = { Icon(MeloIcons.Abc, null, tint = MaterialTheme.colorScheme.secondary) },
+            )
             var pickTranslation by remember { mutableStateOf(false) }
             SettingsItem(
                 title = stringResource(R.string.settings_lyrics_translation_title),
@@ -960,7 +973,6 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
                 )
             }
             SwitchSettingItem(stringResource(R.string.settings_auto_translate_lyrics_title), stringResource(R.string.settings_auto_translate_lyrics_subtitle), s.autoTranslateLyrics, { v -> update { it.copy(autoTranslateLyrics = v) } }, leadingIcon = { Icon(MeloIcons.Translate, null, tint = MaterialTheme.colorScheme.secondary) })
-            SwitchSettingItem(stringResource(R.string.settings_car_lyrics_title), stringResource(R.string.settings_car_lyrics_subtitle), s.carLyrics, { v -> update { it.copy(carLyrics = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_lyrics_24), null, tint = MaterialTheme.colorScheme.secondary) })
         }
         SettingsSection(title = stringResource(R.string.settings_lyrics_sources_section)) {
             val enabled = s.lyricsProviderList()

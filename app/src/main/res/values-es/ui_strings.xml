@@ -174,7 +174,11 @@
     <string name="lyrics_controls_hide_sync">Ocultar controles de sincronización</string>
     <string name="lyrics_controls_keep_screen_on">Mantener pantalla encendida</string>
     <string name="lyrics_controls_section">Controles</string>
-    <string name="lyrics_controls_show_romanization">Mostrar romanización</string>
+    <string name="lyrics_latin_title">Letras latinas</string>
+    <string name="lyrics_latin_off">No</string>
+    <string name="lyrics_latin_under">Bajo la línea</string>
+    <string name="lyrics_latin_instead">En su lugar</string>
+    <string name="settings_lyrics_latin_subtitle">Muestra en letras latinas las letras escritas en otros alfabetos, para cantarlas. Funciona sin internet.</string>
     <string name="lyrics_controls_show_translations">Mostrar traducciones</string>
     <string name="lyrics_custom_search_field_artist">Artista (opcional)</string>
     <string name="lyrics_custom_search_field_title">Título de la canción</string>
@@ -542,7 +546,7 @@
     <string name="settings_auto_translate_lyrics_title">Traducir letras automáticamente</string>
     <string name="settings_auto_translate_lyrics_subtitle">Traduce la letra de cada canción al mostrarse, sin pedirlo desde el menú</string>
     <string name="settings_car_lyrics_title">Letras en Android Auto</string>
-    <string name="settings_car_lyrics_subtitle">Muestra la línea que se canta, con su traducción o la línea siguiente, en lugar de la canción y el artista</string>
+    <string name="settings_car_lyrics_subtitle">Para los pasajeros. Muestra la línea que se canta, con su traducción o la línea siguiente, en lugar de la canción y el artista</string>
     <string name="settings_lyrics_translation_app_language">Idioma de la app</string>
     <string name="settings_lyrics_translation_app_language_detail">Idioma de la app (%1$s)</string>
     <string name="settings_lyrics_translation_filter">Buscar idiomas</string>
