@@ -46,6 +46,7 @@ On a computer? [**Melo Desktop**](https://github.com/aarush-io/melo-desktop) is 
 - [GH Trending Explorer](https://gh-trending.bintini.com/repo/aarush-io/melo)
 - [RepoRank](https://reporank.net/en/repo/aarush-io-melo.html)
 - [OSS Today Android listing](https://osstoday.dev/framework/android)
+- [PickOpenSource](https://pickopensource.com/project/melo)
 
 </details>
 
