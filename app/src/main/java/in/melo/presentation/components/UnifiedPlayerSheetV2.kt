@@ -183,7 +183,6 @@ fun UnifiedPlayerSheetV2(
     val fullPlayerLoadingTweaks = playerConfig.fullPlayerLoadingTweaks
     val tapBackgroundClosesPlayer = playerConfig.tapBackgroundClosesPlayer
     val useSmoothCorners = playerConfig.useSmoothCorners
-    val playerThemePreference = playerConfig.playerThemePreference
 
     val density = LocalDensity.current
     val window = `in`.melo.sharedui.adaptive.currentWindowLayout
@@ -488,7 +487,7 @@ fun UnifiedPlayerSheetV2(
     val sheetThemeState = rememberSheetThemeState(
         activePlayerSchemePair = activePlayerSchemePair,
         isDarkTheme = isDarkTheme,
-        playerThemePreference = playerThemePreference,
+        songColours = playerConfig.songColours,
         currentSong = currentSong,
         themedAlbumArtUri = themedAlbumArtUri,
         systemColorScheme = MaterialTheme.colorScheme
@@ -498,7 +497,9 @@ fun UnifiedPlayerSheetV2(
     val miniReadyAlpha = sheetThemeState.miniReadyAlpha
     val miniAppearScale = sheetThemeState.miniAppearScale
     val playerAreaBackground = sheetThemeState.playerAreaBackground
-    val miniCardColor = miniPlayerColor()
+    // Google's card is the player's own surface at both ends, with no line or shadow around it.
+    val googleCard = `in`.melo.ui.theme.isMaterialDesign()
+    val miniCardColor = if (googleCard) playerAreaBackground else miniPlayerColor()
     // The pages are recorded (Glass or Frost): the collapsed card is the same material as the
     // tab bar, and fills in with the player colour as it opens.
     val miniGlass = `in`.melo.ui.glass.LocalAppBackdrop.current != null
@@ -519,10 +520,10 @@ fun UnifiedPlayerSheetV2(
     // Neo-Brutalism: the yellow card carries an ink outline and a hard offset shadow instead.
     val brutalCard = `in`.melo.ui.theme.isBrutalDesign()
     val brutalCardShadow = `in`.melo.ui.theme.brutalInk()
-    val visualCardShadowElevation by remember(showQueueSheet, miniReadyAlpha, isDragging, brutalCard) {
+    val visualCardShadowElevation by remember(showQueueSheet, miniReadyAlpha, isDragging, brutalCard, googleCard) {
         derivedStateOf {
             if (
-                brutalCard ||
+                brutalCard || googleCard ||
                 showQueueSheet ||
                 isDragging ||
                 playerContentExpansionFraction.isRunning ||
@@ -670,7 +671,7 @@ fun UnifiedPlayerSheetV2(
                                 }
                                 if (miniGlass) drawOutline(outline, playerAreaBackground, alpha = open)
                                 else drawOutline(outline, androidx.compose.ui.graphics.lerp(miniCardColor, playerAreaBackground, open))
-                                if (open < 1f) drawOutline(
+                                if (open < 1f && !googleCard) drawOutline(
                                     outline,
                                     if (brutalCard) `in`.melo.ui.theme.BrutalPalette.Ink else miniCardHairline,
                                     alpha = 1f - open,

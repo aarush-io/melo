@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +56,25 @@ val SearchFieldHeight get() = when {
     else -> 40.dp
 }
 
+/** The search field at the head of a page: melo's own pill, or Google's search bar with [trailing] inside its end. */
+@Composable
+fun MeloSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    focusRequester: androidx.compose.ui.focus.FocusRequester = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() },
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleSearchField(
+        query, onQueryChange, placeholder, modifier, focusRequester, onSubmit, trailing,
+    ) else `in`.melo.sharedui.components.SearchField(
+        query = query, onQueryChange = onQueryChange, onSubmit = onSubmit, focusRequester = focusRequester,
+        placeholder = placeholder, modifier = modifier, shape = MeloLayout.PillShape, height = SearchFieldHeight, surface = searchFieldSurface(),
+    )
+}
+
 /**
  * What a page shows in place of its content when there is none to show: nothing found,
  * nothing saved yet, offline, a failed load. A quiet glyph, a short title, a line saying
@@ -69,6 +89,10 @@ fun MeloMessageState(
     action: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleStateView(icon ?: androidx.compose.material.icons.Icons.Rounded.Info, title, modifier, message, action, onAction = onAction ?: {})
+        return
+    }
     val colors = MaterialTheme.colorScheme
     // Neo-Brutalism: the glyph sits on a yellow sticker and the way out is an outlined yellow key.
     val brutal = `in`.melo.ui.theme.isBrutalDesign()

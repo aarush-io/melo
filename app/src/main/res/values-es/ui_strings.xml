@@ -351,6 +351,8 @@
     <string name="settings_preview_sample_artist">Melo</string>
     <string name="settings_preview_page_description">Una página de Biblioteca con estos ajustes</string>
     <string name="settings_preview_home_description">Inicio con estos ajustes de Speed Dial y de la barra de pestañas</string>
+    <string name="settings_player_cover_colours_title">Colores de la portada</string>
+    <string name="settings_player_cover_colours_subtitle">El reproductor y el minirreproductor toman los colores de la canción</string>
     <string name="settings_player_artwork_gradient_title">Degradado de portada del reproductor</string>
     <string name="settings_player_artwork_gradient_subtitle">Funde los colores de la portada detrás del reproductor</string>
     <string name="settings_player_backdrop_title">Fondo del reproductor</string>
@@ -616,6 +618,7 @@
     <string name="playback_skipped_unavailable">Se omitió «%1$s»: no está disponible en YouTube</string>
     <string name="onboarding_consent_crash_reports">Los informes de fallos se envían a Firebase Crashlytics para poder corregirlos. No contienen datos personales y puedes desactivarlos en Ajustes › Privacidad.</string>
     <string name="library_recently_added">Añadido recientemente</string>
+    <string name="library_suggested">Sugerencias</string>
     <string name="settings_theme_vibrant">Vibrante</string>
     <string name="settings_quick_theme_title">Tema rápido</string>
     <string name="settings_quick_theme_subtitle">Elige el tema, el estilo, los mosaicos, la barra de pestañas y el reproductor con un toque</string>

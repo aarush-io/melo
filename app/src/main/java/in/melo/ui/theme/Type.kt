@@ -39,11 +39,10 @@ val DotMatrixFamily = FontFamily(Font(
 ))
 
 /**
- * The app's sans: SF Pro in melo's design, the phone's own Material font (Roboto, or Google
- * Sans on phones that ship it) in the Material design, so text that names the family itself
- * still follows the theme.
+ * The app's sans: SF Pro in melo's design, Google Sans Flex in the Material design, so text
+ * that names the family itself still follows the theme.
  */
-val MeloSans: FontFamily get() = if (MeloDesign.material) FontFamily.Default else SfProDisplay
+val MeloSans: FontFamily get() = if (MeloDesign.material) GoogleFlex else SfProDisplay
 
 // Compatibility aliases keep existing screens on the same type system.
 val GoogleSansRounded: FontFamily get() = MeloSans
@@ -77,10 +76,10 @@ val Typography = sharedTypography(SfProDisplay)
 val BrutalTypography = brutalTypography(Typography)
 
 /**
- * Material 3's type scale, used in the Material design: the baseline scale from the Material
- * guidelines in the phone's own font.
+ * Material 3's type scale, used in the Material design: the baseline sizes in Google Sans
+ * Flex, its headings heavier and rounded (see [googleTypography]).
  */
-val MaterialTypography = androidx.compose.material3.Typography()
+val MaterialTypography = googleTypography()
 
 /**
  * Font sizes for text that sets its size apart from a [Typography] role, such as a style

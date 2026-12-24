@@ -22,6 +22,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -189,6 +191,19 @@ private fun BadgeLabel(
     modifier: Modifier = Modifier,
     pulsing: Boolean = false,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Google: a small solid chip that holds still.
+        val player = `in`.melo.presentation.components.LocalMaterialTheme.current
+        Row(
+            modifier.clip(RoundedCornerShape(50)).background(player.surface).padding(horizontal = 10.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(if (wave) MeloIcons.GraphicEq else MeloIcons.Headphones, null, Modifier.size(14.dp), tint = player.onSurface)
+            Text(text, style = MaterialTheme.typography.labelMedium, color = player.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
     val pulse = if (pulsing) {
         rememberInfiniteTransition(label = "upgradingPulse").animateFloat(
             initialValue = 1f,
@@ -321,7 +336,7 @@ internal fun AudioStatsCaption(
             Text(
                 text = format,
                 style = MaterialTheme.typography.labelSmall,
-                color = ink.copy(alpha = 0.45f),
+                color = if (`in`.melo.ui.theme.isMaterialDesign()) ink else ink.copy(alpha = 0.45f),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -33,7 +33,7 @@ import `in`.melo.presentation.components.MiniRowPadding
 internal val LocalMiniCoverStartPx = staticCompositionLocalOf<() -> Float> { { 0f } }
 
 /** The mini player's cover corner. */
-private val MiniCoverCorner = 8.dp
+private val MiniCoverCorner get() = if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.presentation.material.GoogleTokens.CoverCorner else 8.dp
 
 /**
  * The full player is faded out by the time the sheet is this open; the cover lands on the

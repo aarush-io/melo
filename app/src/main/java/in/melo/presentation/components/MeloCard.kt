@@ -32,7 +32,7 @@ fun MeloCard(
     if (`in`.melo.ui.theme.isMaterialDesign() && !LocalMeloGrouped.current) {
         // Material 3's filled card; a colour given by the caller still wins.
         val colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = if (color == MaterialTheme.colorScheme.surface) MaterialTheme.colorScheme.surfaceContainerHighest else color,
+            containerColor = if (color == MaterialTheme.colorScheme.surface) MaterialTheme.colorScheme.surfaceContainer else color,
         )
         val inner: @Composable () -> Unit = {
             androidx.compose.runtime.CompositionLocalProvider(LocalMeloGrouped provides false) { content() }

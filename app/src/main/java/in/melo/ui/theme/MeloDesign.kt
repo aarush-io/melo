@@ -40,8 +40,10 @@ import androidx.compose.ui.unit.dp
  *   slightly rounded rectangles, heavy type and controls that sink into their shadow when
  *   pressed (see [BrutalTokens]).
  *
- * Screens are never duplicated: the shared components, the motion tokens and the layout shapes
- * read the design and swap what they draw, so changing it at runtime changes the whole app.
+ * State and actions are never duplicated: a screen keeps one entry function whatever the design.
+ * The shared components, the motion tokens and the layout shapes read the design and swap what
+ * they draw, and a layout may have a Google version in `presentation/material`, so changing the
+ * design at runtime changes the whole app.
  */
 enum class MeloDesign(val key: String) {
     MELO("melo"),

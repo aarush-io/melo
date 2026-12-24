@@ -36,6 +36,10 @@ data class AppSettings(
     val detailPageTint: Boolean = true,
     /** The portrait player runs the cover to its edges, dissolving into the backdrop, instead of a square card. */
     val fullScreenCoverArt: Boolean = true,
+    /** The Google theme's player wears the cover's colours. Its own setting, so the other looks keep theirs. */
+    val materialPlayerSongColours: Boolean = true,
+    /** The Google theme's portrait player runs the cover to its edges instead of a rounded card. */
+    val materialPlayerFullCover: Boolean = false,
     /** The next cover dissolves in over the last when the track changes, instead of sliding in. */
     val albumCoverMix: Boolean = true,
     /** Album and playlist pages show the whole cover as a full-width square instead of a cropped banner. */
@@ -253,6 +257,7 @@ data class AppSettings(
         .put("playerArtworkGradient", playerArtworkGradient)
         .put("detailPageTint", detailPageTint)
         .put("fullScreenCoverArt", fullScreenCoverArt).put("albumCoverMix", albumCoverMix)
+        .put("materialPlayerSongColours", materialPlayerSongColours).put("materialPlayerFullCover", materialPlayerFullCover)
         .put("directSourceStream", directSourceStream).put("addonLengthToleranceSec", addonLengthToleranceSec)
         .put("losslessUpgrade", losslessUpgrade).put("jioSaavn", jioSaavn)
         .put("playerBackdropStyle", playerBackdropStyle).put("playerProgressStyle", playerProgressStyle)
@@ -377,6 +382,13 @@ data class AppSettings(
                 playerArtworkGradient = json.optBoolean("playerArtworkGradient", d.playerArtworkGradient),
                 detailPageTint = json.optBoolean("detailPageTint", d.detailPageTint),
                 fullScreenCoverArt = json.optBoolean("fullScreenCoverArt", d.fullScreenCoverArt),
+                // Never saved: on for anyone whose player takes the cover's colours now, either way.
+                materialPlayerSongColours = json.optBoolean(
+                    "materialPlayerSongColours",
+                    json.optBoolean("playerArtworkGradient", d.playerArtworkGradient) ||
+                        json.optString("playerTheme", d.playerTheme) == ThemePreference.ALBUM_ART,
+                ),
+                materialPlayerFullCover = json.optBoolean("materialPlayerFullCover", d.materialPlayerFullCover),
                 albumCoverMix = json.optBoolean("albumCoverMix", d.albumCoverMix),
                 directSourceStream = json.optBoolean("directSourceStream", d.directSourceStream),
                 addonLengthToleranceSec = json.optInt("addonLengthToleranceSec", d.addonLengthToleranceSec).coerceIn(1, 15),

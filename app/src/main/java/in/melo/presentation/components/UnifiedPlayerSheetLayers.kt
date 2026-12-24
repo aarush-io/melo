@@ -86,7 +86,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                 LocalMaterialTheme provides readyScheme
             ) {
                 // On Neo-Brutalism's yellow bar the progress line is the ink, the one colour that shows on it.
-                val progressColor = if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.ui.theme.BrutalPalette.Ink else progressTint(pageAccent())
+                val googleBar = `in`.melo.ui.theme.isMaterialDesign()
+                val progressColor = if (googleBar) readyScheme.primary else if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.ui.theme.BrutalPalette.Ink else progressTint(pageAccent())
                 val miniPlayerZIndex by remember {
                     derivedStateOf {
                         if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
@@ -128,6 +129,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                             durationMs = { infrequentPlayerState.totalDuration },
                             color = progressColor,
                             glow = false,
+                            flat = googleBar,
                         )
                 ) {
                     val isMiniPlayerVisible by remember {
@@ -154,11 +156,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
 
         if (shouldRenderFullPlayer) {
             val settings by playerViewModel.settings.collectAsStateWithLifecycle()
-            CompositionLocalProvider(
-                LocalMaterialTheme provides if (settings.playerArtworkGradient && !`in`.melo.ui.theme.isBrutalDesign()) DarkColorScheme else albumColorScheme,
-            `in`.melo.presentation.components.player.LocalPlayerArtAccent provides
-                (`in`.melo.presentation.components.player.rememberMeshPalette(currentSong?.albumArtUriString).accent ?: albumColorScheme.primary),
-            ) {
+            PlayerThemeProvider(`in`.melo.data.preferences.PlayerLook.of(settings), albumColorScheme, currentSong?.albumArtUriString) {
                 val fullPlayerScale by remember(bottomSheetOpenFraction) {
                     // Keep the depth effect, but avoid aggressive full-screen rescaling on every frame.
                     derivedStateOf { lerp(1f, 0.972f, bottomSheetOpenFraction) }
@@ -319,11 +317,7 @@ internal fun UnifiedPlayerPrewarmLayer(
         // subscription, keeping the queue out of the outer sheet's state.
         val currentPlaybackQueue by playerViewModel.queueFlow
             .collectAsStateWithLifecycle()
-        CompositionLocalProvider(
-            LocalMaterialTheme provides if (settings.playerArtworkGradient && !`in`.melo.ui.theme.isBrutalDesign()) DarkColorScheme else albumColorScheme,
-            `in`.melo.presentation.components.player.LocalPlayerArtAccent provides
-                (`in`.melo.presentation.components.player.rememberMeshPalette(currentSong?.albumArtUriString).accent ?: albumColorScheme.primary),
-        ) {
+        PlayerThemeProvider(`in`.melo.data.preferences.PlayerLook.of(settings), albumColorScheme, currentSong?.albumArtUriString) {
             Box(
                 modifier = Modifier
                     .height(containerHeight)
@@ -389,5 +383,24 @@ internal fun UnifiedPlayerPrewarmLayer(
                 )
             }
         }
+    }
+}
+
+/** The colours everything on the player reads. Google's whole player, its sheets included, wears them. */
+@Composable
+internal fun PlayerThemeProvider(
+    look: `in`.melo.data.preferences.PlayerLook,
+    albumColorScheme: ColorScheme,
+    artwork: String?,
+    content: @Composable () -> Unit,
+) {
+    val scheme = if (look.forcedDark) DarkColorScheme else albumColorScheme
+    CompositionLocalProvider(
+        LocalMaterialTheme provides scheme,
+        `in`.melo.presentation.components.player.LocalPlayerArtAccent provides
+            (`in`.melo.presentation.components.player.rememberMeshPalette(artwork).accent ?: albumColorScheme.primary),
+    ) {
+        if (`in`.melo.ui.theme.isMaterialDesign()) androidx.compose.material3.MaterialTheme(colorScheme = scheme, content = content)
+        else content()
     }
 }

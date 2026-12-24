@@ -79,12 +79,32 @@ internal fun CollectionDetailLayout(
     val isDarkTheme = LocalMeloDarkTheme.current
     val settings by ui.settings.collectAsStateWithLifecycle()
     val palette = rememberPagePalette(item.imageUrl.takeIf { settings.detailPageTint }, isDarkTheme)
-    val base = if (settings.detailPageTint) MaterialTheme.colorScheme.tintedBy(palette, `in`.melo.ui.theme.isBrutalDesign()) else MaterialTheme.colorScheme
+    val base = pageScheme(palette, settings.detailPageTint, isDarkTheme)
     ProvidePageChrome(palette, settings.detailPageTint)
     val window = `in`.melo.sharedui.adaptive.currentWindowLayout
     val density = LocalDensity.current
     val hasSong by ui.derivedHasSong.collectAsStateWithLifecycle()
     val fabBottomPadding by animateDpAsState(if (hasSong) MiniPlayerHeight + 16.dp else 16.dp, label = "detailBottom")
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        val album = item.toAlbum()
+        MaterialTheme(colorScheme = base) {
+            `in`.melo.presentation.material.GoogleDetailPage(
+                title = album.title,
+                listState = lazyListState,
+                onBack = { navController.popBackStack() },
+                bottomPadding = fabBottomPadding + 16.dp,
+                actions = { trailing() },
+                header = {
+                    `in`.melo.presentation.material.GoogleCoverHeader(
+                        item.imageUrl, album.title, album.artist,
+                        listOfNotNull(album.year.takeIf { it > 0 }?.toString(), formatSongCount(count)).joinToString(" · "),
+                    )
+                },
+                content = content,
+            )
+        }
+        return
+    }
     MaterialTheme(colorScheme = base) {
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val minTopBarHeight = 64.dp + statusBarHeight

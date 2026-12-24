@@ -131,35 +131,42 @@ fun AlbumDetailScreen(
         if (current.spotifyShareUrl() != null) add(ActionSpec(`in`.melo.data.preferences.DetailAction.SHARE, MeloIcons.Share,
             stringResource(R.string.share_item, current.title), { context.shareMusic(current) }))
     }
+    val google = `in`.melo.ui.theme.isMaterialDesign()
+    // Google keeps the star in the bar, beside the menu.
+    val star: (@Composable () -> Unit)? = if (spotifyAlbum) ({
+        GlassCircleButton(
+            icon = if (isSaved) MeloIcons.Star else MeloIcons.StarBorder,
+            contentDescription = stringResource(if (isSaved) R.string.saved_remove else R.string.saved_add),
+            onClick = { model.toggleFavorite(current) },
+            size = 50.dp,
+            iconSize = 24.dp,
+        )
+    }) else null
     CollectionDetailLayout(current, detail?.content?.total ?: songs.size, ui, navController, listState,
-        trailing = { DetailMoreMenu(`in`.melo.data.preferences.DetailPage.ALBUM, menuActions, ui) }) {
+        trailing = { if (google) star?.invoke(); DetailMoreMenu(`in`.melo.data.preferences.DetailPage.ALBUM, menuActions, ui) }) {
         item(key = "album_actions") {
           Column(Modifier.pageEntrance(0, entrance)) {
             // Play loads the tracks itself, so it waits only on an album that came back empty.
             DetailPlayRow(onPlay = { ui.playItem(current) }, onShuffle = { ui.shuffleItem(current) },
                 enabled = detail?.content == null || songs.isNotEmpty(),
-                trailing = if (spotifyAlbum) ({
-                    GlassCircleButton(
-                        icon = if (isSaved) MeloIcons.Star else MeloIcons.StarBorder,
-                        contentDescription = stringResource(if (isSaved) R.string.saved_remove else R.string.saved_add),
-                        onClick = { model.toggleFavorite(current) },
-                        size = 50.dp,
-                        iconSize = 24.dp,
-                    )
-                }) else null)
+                trailing = star.takeIf { !google })
             `in`.melo.presentation.components.CollectionDownloadProgress(ui, current)
           }
         }
-        if (detail?.error != null) item { Text(detail.error, color = MaterialTheme.colorScheme.error) }
+        if (google && detail?.error != null) item {
+            `in`.melo.presentation.material.GoogleStateView(MeloIcons.Album, detail.error, action = stringResource(R.string.melo_retry), isError = true) { model.loadDetail(item, refresh = true) }
+        }
+        if (!google && detail?.error != null) item { Text(detail.error, color = MaterialTheme.colorScheme.error) }
         if (songs.isEmpty() && detail?.loading != false) item {
-            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { MeloSpinner() }
+            if (google) `in`.melo.presentation.material.GoogleRowSkeleton(6)
+            else Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { MeloSpinner() }
         }
         itemsIndexed(songs, key = { index, song -> "album:$index:${song.id}" }) { index, song ->
             val isCurrent = stablePlayerState.currentSong?.id == song.id
-            EnhancedSongListItem(modifier = Modifier.pageEntrance(index + 1, entrance), song = song, isCurrentSong = isCurrent, trackNumber = index + 1,
+            `in`.melo.presentation.material.RowSlot(index, songs.size) { EnhancedSongListItem(modifier = Modifier.pageEntrance(index + 1, entrance), song = song, isCurrentSong = isCurrent, trackNumber = index + 1,
                 isPlaying = isCurrent && stablePlayerState.isPlaying, showAlbumArt = false,
                 onMoreOptionsClick = { selectedSong = it }, onLongPress = { selectedSong = song },
-                onClick = { ui.playSongs(songs, song, current.title) })
+                onClick = { ui.playSongs(songs, song, current.title) }) }
         }
     }
     SongOptionsHost(ui, navController, selectedSong, songs, current.title) { selectedSong = null }

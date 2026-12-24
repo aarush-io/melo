@@ -351,6 +351,8 @@
     <string name="settings_preview_sample_artist">Melo</string>
     <string name="settings_preview_page_description">Una pagina Libreria con queste impostazioni</string>
     <string name="settings_preview_home_description">La Home con queste impostazioni di Speed Dial e della barra delle schede</string>
+    <string name="settings_player_cover_colours_title">Colori dalla copertina</string>
+    <string name="settings_player_cover_colours_subtitle">Il player e il mini player prendono i colori del brano in riproduzione</string>
     <string name="settings_player_artwork_gradient_title">Sfumatura copertina del lettore</string>
     <string name="settings_player_artwork_gradient_subtitle">Fondi i colori della copertina dietro il lettore</string>
     <string name="settings_player_backdrop_title">Sfondo del lettore</string>
@@ -616,6 +618,7 @@
     <string name="playback_skipped_unavailable">«%1$s» saltato: non disponibile su YouTube</string>
     <string name="onboarding_consent_crash_reports">Le segnalazioni di arresti anomali vanno a Firebase Crashlytics per poterli correggere. Non contengono dati personali e puoi disattivarle in Impostazioni › Privacy.</string>
     <string name="library_recently_added">Aggiunti di recente</string>
+    <string name="library_suggested">Suggerimenti</string>
     <string name="settings_theme_vibrant">Vivace</string>
     <string name="settings_quick_theme_title">Tema rapido</string>
     <string name="settings_quick_theme_subtitle">Imposta tema, stile, riquadri, barra delle schede e lettore con un tocco</string>

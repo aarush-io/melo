@@ -588,14 +588,6 @@ private fun MaterialNavigationBar(
     modifier: Modifier,
 ) {
     val navigationEnabled = currentRoute != null
-    val haptics = LocalHapticFeedback.current
-    val latestRoute by androidx.compose.runtime.rememberUpdatedState(currentRoute)
-    // Holding Search opens it with the keyboard up, from any tab, as in melo's bar.
-    val holdSearch: () -> Unit = {
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        `in`.melo.presentation.screens.SearchFocus.request()
-        if (latestRoute != Screen.Search.route) navController.navigateToTopLevelSafely(Screen.Search.route)
-    }
     androidx.compose.material3.NavigationBar(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -610,30 +602,48 @@ private fun MaterialNavigationBar(
             NavigationBarItem(
                 selected = selected,
                 enabled = navigationEnabled,
-                onClick = {
-                    val route = item.screen.route
-                    when {
-                        route == Screen.Search.route ->
-                            if (selected) `in`.melo.presentation.screens.SearchFocus.request()
-                            else navController.navigateToTopLevelSafely(route)
-                        !selected -> {
-                            if (route == Screen.Home.route) `in`.melo.presentation.screens.HomeReselect.entered()
-                            navController.navigateToTopLevelSafely(route)
-                        }
-                        route == Screen.Home.route -> `in`.melo.presentation.screens.HomeReselect.request()
-                    }
-                },
+                onClick = { openMaterialTab(navController, item, selected) },
                 // The label names the tab; without one (the compact bar) the icon does.
                 icon = { Icon(painter = meloPainter(id = icon), contentDescription = if (compactMode) label else null) },
                 label = if (compactMode) null else ({ Text(label, maxLines = 1) }),
                 alwaysShowLabel = true,
-                modifier = when {
-                    item.screen == Screen.Library -> Modifier.tourAnchor(TourTarget.LIBRARY_TAB)
-                    item.screen == Screen.Search && navigationEnabled -> Modifier.onHold(holdSearch)
-                    else -> Modifier
-                },
+                modifier = Modifier.materialTabGestures(navController, item, currentRoute),
             )
         }
+    }
+}
+
+/** What a tap on a Material tab does, in the bar and in the rail. */
+internal fun openMaterialTab(navController: NavHostController, item: BottomNavItem, selected: Boolean) {
+    val route = item.screen.route
+    when {
+        route == Screen.Search.route ->
+            if (selected) `in`.melo.presentation.screens.SearchFocus.request()
+            else navController.navigateToTopLevelSafely(route)
+        !selected -> {
+            if (route == Screen.Home.route) `in`.melo.presentation.screens.HomeReselect.entered()
+            navController.navigateToTopLevelSafely(route)
+        }
+        route == Screen.Home.route -> `in`.melo.presentation.screens.HomeReselect.request()
+    }
+}
+
+/** The rest of a Material tab: holding Search opens it with the keyboard up, and the tour points at Library. */
+@Composable
+internal fun Modifier.materialTabGestures(navController: NavHostController, item: BottomNavItem, currentRoute: String?): Modifier {
+    val haptics = LocalHapticFeedback.current
+    val latestRoute by rememberUpdatedState(currentRoute)
+    val holdSearch: () -> Unit = remember(navController, haptics) {
+        {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            `in`.melo.presentation.screens.SearchFocus.request()
+            if (latestRoute != Screen.Search.route) navController.navigateToTopLevelSafely(Screen.Search.route)
+        }
+    }
+    return when {
+        item.screen == Screen.Library -> tourAnchor(TourTarget.LIBRARY_TAB)
+        item.screen == Screen.Search && currentRoute != null -> onHold(holdSearch)
+        else -> this
     }
 }
 

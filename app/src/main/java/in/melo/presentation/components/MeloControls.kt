@@ -183,13 +183,18 @@ fun MeloIconButton(
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         // Material: every round button on the page, in a header or over a cover, is the same
-        // neutral container (surfaceContainerHighest); a colour given makes it a filled one.
+        // neutral container (surfaceContainerHigh); a colour given makes it a filled one.
         val content: @Composable () -> Unit = {
             Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(MeloLayout.IconDefault))
         }
+        // In a page's own bar it is the bare glyph, as Material's top app bar has it.
+        if (containerColor == null && `in`.melo.presentation.material.LocalInGoogleBar.current) {
+            IconButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+            return
+        }
         androidx.compose.material3.FilledIconButton(onClick = onClick, modifier = modifier, enabled = enabled,
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+                containerColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = contentColor,
             ),
             content = content)

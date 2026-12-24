@@ -184,7 +184,8 @@ fun ReorderPresetsSheet(
                         MeloTopBar(
                             containerColor = sheetColor(),
                             title = {
-                                Text(
+                                if (`in`.melo.ui.theme.isMaterialDesign()) Text(stringResource(R.string.equalizer_manage_presets_title), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                else Text(
                                     text = stringResource(R.string.equalizer_manage_presets_title),
                                     fontFamily = GoogleSansRounded,
                                     style = MaterialTheme.typography.titleLarge.copy(

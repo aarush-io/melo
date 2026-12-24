@@ -269,6 +269,10 @@ internal class BulkAction(val label: String, val icon: ImageVector, val destruct
 /** The floating capsule of what can be done with the picked songs, above the mini player. */
 @Composable
 internal fun SelectionActionCapsule(visible: Boolean, enabled: Boolean, actions: List<BulkAction>, modifier: Modifier = Modifier) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleSelectionToolbar(visible, enabled, actions, modifier)
+        return
+    }
     AnimatedVisibility(
         visible = visible,
         enter = slideInVertically { it } + fadeIn(),

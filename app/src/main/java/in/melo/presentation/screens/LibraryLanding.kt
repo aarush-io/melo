@@ -98,7 +98,16 @@ internal fun LibraryLanding(
     onImport: () -> Unit,
     onOpen: (Music) -> Unit,
     onLongPress: (Music) -> Unit,
+    /** How much each section holds, which Google's tiles show. */
+    counts: Map<LibraryTabId, Int> = emptyMap(),
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleLibraryLanding(
+            tabs, LibraryTabId::menuIcon, counts, suggestions, recentlyPlayed, recentlyAdded,
+            PaddingValues(top = top + 8.dp, bottom = bottom), onOpenSection, onImport, onOpen, onLongPress,
+        )
+        return
+    }
     val rows = buildList {
         tabs.forEach { tab -> add(MenuRow(stringResource(tab.titleRes), tab.menuIcon()) { onOpenSection(tab) }) }
         // Pasting a YouTube, YouTube Music or Spotify link sits with the playlists it adds to.

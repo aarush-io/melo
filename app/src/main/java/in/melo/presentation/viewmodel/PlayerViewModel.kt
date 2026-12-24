@@ -207,7 +207,8 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         val fullPlayerLoadingTweaks: FullPlayerLoadingTweaks = FullPlayerLoadingTweaks(),
         val tapBackgroundClosesPlayer: Boolean = false,
         val useSmoothCorners: Boolean = true,
-        val playerThemePreference: String = ThemePreference.ALBUM_ART,
+        /** The player wears the cover's colours rather than the app's. */
+        val songColours: Boolean = true,
     )
     val settingsStore = SettingsStore.get(context)
     val settings: StateFlow<AppSettings> = settingsStore.settings
@@ -217,7 +218,7 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
             navBarStyle = s.navBarStyle,
             carouselStyle = s.carouselStyle,
             tapBackgroundClosesPlayer = s.tapBackgroundClosesPlayer,
-            playerThemePreference = s.playerTheme,
+            songColours = `in`.melo.data.preferences.PlayerLook.of(s).songColours,
         )
     }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, PlayerConfigSlice())
     val navBarCompactMode: StateFlow<Boolean> = settings.map { it.navBarCompact }.distinctUntilChanged()

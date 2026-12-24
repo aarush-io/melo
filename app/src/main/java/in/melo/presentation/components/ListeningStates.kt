@@ -27,6 +27,10 @@ fun ListeningStatusCard(title: String, message: String, action: String, onAction
 
 @Composable
 fun ListeningShelfPlaceholder(modifier: Modifier = Modifier, label: String? = null) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleShelfSkeleton(modifier)
+        return
+    }
     Column(modifier.padding(horizontal = MeloLayout.PageGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label ?: stringResource(R.string.melo_loading_library), style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -348,6 +348,10 @@ fun MeloTheme(
                         reducedMotion = reducedMotion,
                     )
                 },
+                // Google's placeholders are still, solid blocks.
+                `in`.melo.sharedui.components.LocalSkeletonTones provides if (material) {
+                    finalColorScheme.surfaceContainerHigh to finalColorScheme.surfaceContainerHigh
+                } else null,
                 content = content,
             )
         }

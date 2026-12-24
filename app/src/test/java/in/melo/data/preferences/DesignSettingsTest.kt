@@ -113,4 +113,21 @@ class DesignSettingsTest {
         val back = custom.copy(designSystem = AppSettings.DESIGN_BRUTAL).copy(designSystem = AppSettings.DESIGN_MELO)
         assertEquals(custom, back)
     }
+
+    @Test fun eachLookShowsItsOwnPlayerRows() {
+        val today = setOf(PlayerRow.PLAYER_THEME, PlayerRow.ALBUM_PALETTE, PlayerRow.ARTWORK_GRADIENT, PlayerRow.BACKDROP, PlayerRow.FULL_COVER)
+        assertEquals(today, DesignSettings.playerRows(under(QuickTheme.MELO)))
+        assertEquals(today, DesignSettings.playerRows(under(QuickTheme.APPLE)))
+        assertEquals(setOf(PlayerRow.FULL_COVER), DesignSettings.playerRows(under(QuickTheme.NEO_BRUTALISM)))
+        assertEquals(
+            setOf(PlayerRow.COVER_COLOURS, PlayerRow.ALBUM_PALETTE, PlayerRow.FULL_COVER),
+            DesignSettings.playerRows(under(QuickTheme.GOOGLE)),
+        )
+        // Outside Google, the rows about colour are exactly the ones the older rule shows.
+        for (theme in listOf(QuickTheme.MELO, QuickTheme.APPLE, QuickTheme.NEO_BRUTALISM)) {
+            val rows = DesignSettings.playerRows(under(theme))
+            assertEquals(theme.name, DesignSettings.showsPlayerColours(under(theme)), PlayerRow.PLAYER_THEME in rows)
+            assertFalse(theme.name, PlayerRow.COVER_COLOURS in rows)
+        }
+    }
 }

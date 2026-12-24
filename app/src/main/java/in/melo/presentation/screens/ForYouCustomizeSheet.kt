@@ -365,6 +365,10 @@ private fun ToggleButton(color: Color, label: String, plus: Boolean, onClick: ()
  */
 @Composable
 internal fun ForYouCustomizePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleCustomiseButton(stringResource(R.string.for_you_edit_button), stringResource(R.string.for_you_customize), onClick, modifier)
+        return
+    }
     val dent = rememberPressDent()
     val label = stringResource(R.string.for_you_edit_button)
     val description = stringResource(R.string.for_you_customize)

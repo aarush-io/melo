@@ -32,6 +32,21 @@ enum class DesignOnlySetting {
     DIAL_TILE_STYLE,
 }
 
+/** The rows of Settings, Player that a design may or may not offer. */
+enum class PlayerRow {
+    /** Album art or the app's theme. */
+    PLAYER_THEME,
+
+    /** Google's one switch for the same choice. */
+    COVER_COLOURS,
+    ALBUM_PALETTE,
+    ARTWORK_GRADIENT,
+
+    /** Blend or Mesh, once the artwork gradient is on. */
+    BACKDROP,
+    FULL_COVER,
+}
+
 object DesignSettings {
     private fun material(designSystem: String) = designSystem == AppSettings.DESIGN_MATERIAL
     private fun brutal(designSystem: String) = designSystem == AppSettings.DESIGN_BRUTAL
@@ -52,6 +67,16 @@ object DesignSettings {
      * bar, so it hides them (their saved values are kept, as for every hidden row).
      */
     fun showsPlayerColours(designSystem: String): Boolean = !brutal(designSystem)
+
+    /**
+     * The player's look rows shown under [designSystem]. Google's player is one solid page, so the
+     * gradient and its backdrop go, and a single switch says whether the cover colours it.
+     */
+    fun playerRows(designSystem: String): Set<PlayerRow> = when {
+        material(designSystem) -> setOf(PlayerRow.COVER_COLOURS, PlayerRow.ALBUM_PALETTE, PlayerRow.FULL_COVER)
+        brutal(designSystem) -> setOf(PlayerRow.FULL_COVER)
+        else -> setOf(PlayerRow.PLAYER_THEME, PlayerRow.ALBUM_PALETTE, PlayerRow.ARTWORK_GRADIENT, PlayerRow.BACKDROP, PlayerRow.FULL_COVER)
+    }
 
     /**
      * The progress bar styles offered: Glow is Melo's own, so Material keeps Wavy and Flat.

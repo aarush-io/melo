@@ -41,6 +41,10 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
@@ -217,6 +221,11 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
         if (sharedSheetState == `in`.melo.presentation.viewmodel.PlayerSheetState.EXPANDED) playerViewModel.collapsePlayerSheet()
         playerViewModel.playerContentExpansionFraction.snapTo(0f)
     }
+    // Google puts its tabs in a rail where the window is wide, or short; a sign-in page has the window to itself.
+    val rail = materialDesign && currentRoute != Screen.GoogleSignIn.route && currentRoute != Screen.DiscordLogin.route &&
+        `in`.melo.presentation.material.googleNavigation(window.width, isLandscape, sidePane) == `in`.melo.presentation.material.GoogleNavigation.RAIL
+    val railWidth = if (!rail) 0.dp else `in`.melo.presentation.material.GoogleRailWidth +
+        WindowInsets.safeDrawing.asPaddingValues().calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current)
     val navBarCompactSetting by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val navBarCompactMode = navBarCompactSetting || isLandscape
     val floatingNavBarCornerRadius = FloatingNavBarCornerRadius
@@ -292,9 +301,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             }
         }
     }
-    val miniPlayerMarginAt: (Float) -> androidx.compose.ui.unit.Dp = remember(systemNavBarInset, visibleNavBarOccupiedHeight, navBarCompactMode) {
+    val miniPlayerMarginAt: (Float) -> androidx.compose.ui.unit.Dp = remember(systemNavBarInset, visibleNavBarOccupiedHeight, navBarCompactMode, rail) {
         { fold ->
-            val open = if (visibleNavBarOccupiedHeight > systemNavBarInset) visibleNavBarOccupiedHeight else systemNavBarInset
+            val open = if (!rail && visibleNavBarOccupiedHeight > systemNavBarInset) visibleNavBarOccupiedHeight else systemNavBarInset
             // Folded, the mini player sits on the bar's centre line.
             val docked = systemNavBarInset + resolveNavBarContentHeight(navBarCompactMode) / 2 -
                 MiniPlayerHeight / 2 - MiniPlayerBottomSpacer
@@ -416,7 +425,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             .then(if (recordBackdrop) Modifier.layerBackdrop(screenBackdrop) else Modifier),
         snackbarHost = { SnackbarHost(snackbar) { MeloSnackbar(it) } },
         bottomBar = {
-            if (shouldRenderNavigationBar) {
+            if (shouldRenderNavigationBar && !rail) {
                 val currentSongId by remember {
                     playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged()
                 }.collectAsStateWithLifecycle(initialValue = null)
@@ -543,7 +552,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             val dockedBarFootprint = if (isLandscape) splitNavBarWidth(commonNavItems.size) + FoldedTabGap else FoldedTabFootprint
             val foldStartPx = with(density) { (barEdgeInset + dockedBarFootprint).toPx() }
             val foldEndPx = with(density) { barEdgeInset.toPx() }
-            val foldExtraStartPx: () -> Float = remember(foldStartPx) { { foldStartPx * navFoldState.value } }
+            // The mini player starts after the rail.
+            val railPx = with(density) { railWidth.toPx() }
+            val foldExtraStartPx: () -> Float = remember(foldStartPx, railPx) { { foldStartPx * navFoldState.value + railPx } }
             val foldExtraEndPx: () -> Float = remember(foldEndPx) { { foldEndPx * navFoldState.value } }
             val foldExtraYPx: () -> Float = remember(miniPlayerMarginAt, navFoldTarget, density) {
                 { with(density) { (miniPlayerMarginAt(navFoldTarget) - miniPlayerMarginAt(navFoldState.value)).toPx() } }
@@ -576,12 +587,27 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 CompositionLocalProvider(
                     `in`.melo.ui.glass.LocalAppBackdrop provides null,
                 ) {
-                    AppNavigation(
-                        model = model,
+                    if (rail) `in`.melo.presentation.material.GoogleNavRail(
                         navController = navController,
-                        paddingValues = innerPadding,
-                        onSearchBarActiveChange = { isSearchBarActive = it },
+                        navItems = commonNavItems,
+                        currentRoute = currentRoute,
+                        compact = navBarCompactSetting,
+                        width = railWidth,
                     )
+                    // The pages beside the rail lay out for the lane they have.
+                    Box(
+                        Modifier.fillMaxSize().padding(start = railWidth)
+                            .then(if (rail) Modifier.consumeWindowInsets(PaddingValues(start = railWidth)) else Modifier),
+                    ) {
+                        `in`.melo.sharedui.adaptive.ProvidePaneLayout {
+                            AppNavigation(
+                                model = model,
+                                navController = navController,
+                                paddingValues = innerPadding,
+                                onSearchBarActiveChange = { isSearchBarActive = it },
+                            )
+                        }
+                    }
                 }
             }
             val isExpandedOrExpanding by remember {
@@ -615,7 +641,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 hideMiniPlayer = false,
                 containerHeight = containerHeight,
                 navController = navController,
-                isNavBarHidden = isNavBarEffectivelyHidden,
+                isNavBarHidden = isNavBarEffectivelyHidden || rail,
                 collapsedExtraStartPx = foldExtraStartPx,
                 collapsedExtraEndPx = foldExtraEndPx,
                 collapsedExtraYPx = foldExtraYPx,
@@ -634,7 +660,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerBottomSpacer)
-                    .padding(horizontal = horizontalPadding)
+                    .padding(start = horizontalPadding + railWidth, end = horizontalPadding)
             ) {
                 DismissUndoBar(
                     modifier = Modifier.fillMaxWidth().height(MiniPlayerHeight).padding(horizontal = MeloLayout.Space4),

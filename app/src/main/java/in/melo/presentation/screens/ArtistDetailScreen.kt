@@ -173,7 +173,8 @@ fun ArtistDetailScreen(
     val isDarkTheme = LocalMeloDarkTheme.current
     val pageSettings by ui.settings.collectAsStateWithLifecycle()
     val pagePalette = rememberPagePalette(current.imageUrl?.takeIf { pageSettings.detailPageTint && it.isNotBlank() }, isDarkTheme)
-    val baseColorScheme = if (pageSettings.detailPageTint) MaterialTheme.colorScheme.tintedBy(pagePalette, `in`.melo.ui.theme.isBrutalDesign()) else MaterialTheme.colorScheme
+    val google = `in`.melo.ui.theme.isMaterialDesign()
+    val baseColorScheme = pageScheme(pagePalette, pageSettings.detailPageTint, isDarkTheme)
     ProvidePageChrome(pagePalette, pageSettings.detailPageTint)
     LaunchedEffect(Unit) {
         ui.collapsePlayerSheet()
@@ -252,49 +253,67 @@ fun ArtistDetailScreen(
             }
             val listBackdrop = rememberPageBackdrop(blurAllowed = !pageSettings.disableBlur)
             val entrance = rememberEntranceRun(lazyListState)
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .then(if (listBackdrop != null) Modifier.layerBackdrop(listBackdrop) else Modifier),
-            ) {
-            ArtistArtLayer(
-                url = artist.effectiveImageUrl,
-                artHeight = artHeight,
-                requestSize = headerImageRequestSize,
-                scrolled = { scrolledPx },
-                stop = stopPx,
-                wash = MaterialTheme.colorScheme.background,
-                soften = !pageSettings.disableBlur && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S,
-            )
-            LazyColumn(
-                state = lazyListState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = 0.dp,
-                    // Rows carry their own 16dp inset so artwork lines up with the title.
-                    start = 0.dp,
-                    end = 0.dp,
-                    bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp
-                ),
-            ) {
-                item(key = "artist_header") {
-                    Box(Modifier.fillMaxWidth().height(artHeight), contentAlignment = Alignment.BottomCenter) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = artist.name,
-                                style = MaterialTheme.typography.displayLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+            val menu: @Composable () -> Unit = {
+                val context = LocalContext.current
+                val pinned = pins.any { it.id == current.id }
+                val spotify = current.source == `in`.melo.data.MusicSource.Spotify
+                Box {
+                    GlassCircleButton(
+                        icon = MeloIcons.MoreVert,
+                        contentDescription = stringResource(R.string.player_cd_more_options),
+                        onClick = { menuOpen = true },
+                    )
+                    // The design's own menu: an iOS-style panel under Melo and Apple, Material's under Google.
+                    `in`.melo.presentation.components.MeloMenu(expanded = menuOpen, onDismiss = { menuOpen = false }) {
+                        ArtistMenuItem(
+                            if (pinned) MeloIcons.PushPinFill else MeloIcons.PushPin,
+                            stringResource(if (pinned) R.string.pin_remove else R.string.pin_add_home),
+                        ) { menuOpen = false; ui.togglePin(current) }
+                        val download = downloadAction(ui, current)
+                        ArtistMenuItem(download.icon, download.label) { menuOpen = false; download.onClick() }
+                        if (spotify) ArtistMenuItem(MeloIcons.Radio, stringResource(R.string.radio_related)) {
+                            menuOpen = false
+                            ui.startRadio(current) { navController.openMusic(ui, it) }
                         }
+                        if (spotify || current.id.startsWith(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)) {
+                            val isSaved = current.id in saved
+                            ArtistMenuItem(
+                                if (isSaved) MeloIcons.Favorite else MeloIcons.FavoriteBorder,
+                                stringResource(if (isSaved) R.string.saved_remove else R.string.saved_add),
+                            ) { menuOpen = false; model.toggleFavorite(current) }
+                        }
+                        if (current.spotifyShareUrl() != null) ArtistMenuItem(
+                            MeloIcons.Share, stringResource(R.string.share_item, current.title),
+                        ) { menuOpen = false; context.shareMusic(current) }
                     }
                 }
+            }
+            val star: (@Composable () -> Unit)? = if (current.source == `in`.melo.data.MusicSource.Spotify || current.id.startsWith(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)) ({
+                val starred = current.id in saved
+                GlassCircleButton(
+                    icon = if (starred) MeloIcons.Star else MeloIcons.StarBorder,
+                    contentDescription = stringResource(if (starred) R.string.saved_remove else R.string.saved_add),
+                    onClick = { model.toggleFavorite(current) },
+                    size = 50.dp,
+                    iconSize = 24.dp,
+                )
+            }) else null
+            val listeners: @Composable () -> Unit = {
+                val (subscriberStat, listenerStat) = rememberArtistStats(
+                    current = current,
+                    profile = profile,
+                    pageLoading = detail?.loading != false,
+                    shortCount = { short.format(it) },
+                    listenerCount = numbers,
+                )
+                ArtistStatBadges(
+                    subscribers = subscriberStat,
+                    listeners = listenerStat,
+                    rank = profile?.worldRank,
+                    modifier = Modifier.pageEntrance(1, entrance),
+                )
+            }
+            val content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
                 item(key = "artist_actions") {
                   Column(Modifier.pageEntrance(0, entrance)) {
                     DetailPlayRow(
@@ -305,34 +324,11 @@ fun ArtistDetailScreen(
                         onShuffle = { ui.playSongsShuffled(songs, artist.name) },
                         enabled = songs.isNotEmpty(),
                         search = if (songs.size > 1) PlayRowSearch(query) { query = it } else null,
-                        trailing = if (current.source == `in`.melo.data.MusicSource.Spotify || current.id.startsWith(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)) ({
-                            val starred = current.id in saved
-                            GlassCircleButton(
-                                icon = if (starred) MeloIcons.Star else MeloIcons.StarBorder,
-                                contentDescription = stringResource(if (starred) R.string.saved_remove else R.string.saved_add),
-                                onClick = { model.toggleFavorite(current) },
-                                size = 50.dp,
-                                iconSize = 24.dp,
-                            )
-                        }) else null,
+                        trailing = star.takeIf { !google },
                     )
                   }
                 }
-                item(key = "artist_listeners") {
-                    val (subscriberStat, listenerStat) = rememberArtistStats(
-                        current = current,
-                        profile = profile,
-                        pageLoading = detail?.loading != false,
-                        shortCount = { short.format(it) },
-                        listenerCount = numbers,
-                    )
-                    ArtistStatBadges(
-                        subscribers = subscriberStat,
-                        listeners = listenerStat,
-                        rank = profile?.worldRank,
-                        modifier = Modifier.pageEntrance(1, entrance),
-                    )
-                }
+                if (!google) item(key = "artist_listeners") { listeners() }
                 if (newest != null) item(key = "artist_newest") {
                     RecentReleaseCard(
                         album = newest.first,
@@ -342,13 +338,15 @@ fun ArtistDetailScreen(
                 }
                 if (songs.isNotEmpty()) item(key = "artist_popular_header") { ArtistSectionTitle(stringResource(R.string.artist_popular)) }
                 if (songs.isEmpty() && detail?.loading != false) item(key = "artist_loading") {
-                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    if (google) `in`.melo.presentation.material.GoogleRowSkeleton(4)
+                    else Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         MeloSpinner()
                     }
                 }
                 detail?.error?.let { message ->
                     if (detail.content == null) item(key = "artist_error") {
-                        Text(message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
+                        if (google) `in`.melo.presentation.material.GoogleStateView(MeloIcons.Person, message, action = stringResource(R.string.melo_retry), isError = true) { model.loadDetail(item, refresh = true) }
+                        else Text(message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
                     }
                 }
                 if (songs.isNotEmpty()) item(key = "artist_top_songs") {
@@ -441,6 +439,64 @@ fun ArtistDetailScreen(
                     ArtistAbout(biography, profile?.monthlyListeners?.let(numbers), profile?.worldRank, profile?.headerImageUrl)
                 }
             }
+            if (google) `in`.melo.presentation.material.GoogleDetailPage(
+                title = artist.name,
+                listState = lazyListState,
+                onBack = { navController.popBackStack() },
+                bottomPadding = MiniPlayerHeight + 16.dp,
+                photo = true,
+                photoLuminance = pagePalette.topLuminance,
+                actions = { star?.invoke(); menu() },
+                header = {
+                    `in`.melo.presentation.material.GooglePhotoHeader(artist.effectiveImageUrl?.takeIf(String::isNotBlank), artist.name, artHeight, listeners)
+                },
+                content = content,
+            ) else {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (listBackdrop != null) Modifier.layerBackdrop(listBackdrop) else Modifier),
+            ) {
+            ArtistArtLayer(
+                url = artist.effectiveImageUrl,
+                artHeight = artHeight,
+                requestSize = headerImageRequestSize,
+                scrolled = { scrolledPx },
+                stop = stopPx,
+                wash = MaterialTheme.colorScheme.background,
+                soften = !pageSettings.disableBlur && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S,
+            )
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = 0.dp,
+                    // Rows carry their own 16dp inset so artwork lines up with the title.
+                    start = 0.dp,
+                    end = 0.dp,
+                    bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp
+                ),
+            ) {
+                item(key = "artist_header") {
+                    Box(Modifier.fillMaxWidth().height(artHeight), contentAlignment = Alignment.BottomCenter) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = artist.name,
+                                style = MaterialTheme.typography.displayLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                content()
+            }
             }
             CustomCollapsingTopBar(
                 title = artist.name,
@@ -449,42 +505,9 @@ fun ArtistDetailScreen(
                 artTopLuminance = pagePalette.topLuminance,
                 listBackdrop = listBackdrop,
                 onBackPressed = { navController.popBackStack() },
-                trailing = {
-                    val context = LocalContext.current
-                    val pinned = pins.any { it.id == current.id }
-                    val spotify = current.source == `in`.melo.data.MusicSource.Spotify
-                    Box {
-                        GlassCircleButton(
-                            icon = MeloIcons.MoreVert,
-                            contentDescription = stringResource(R.string.player_cd_more_options),
-                            onClick = { menuOpen = true },
-                        )
-                        // The design's own menu: an iOS-style panel under Melo and Apple, Material's under Google.
-                        `in`.melo.presentation.components.MeloMenu(expanded = menuOpen, onDismiss = { menuOpen = false }) {
-                            ArtistMenuItem(
-                                if (pinned) MeloIcons.PushPinFill else MeloIcons.PushPin,
-                                stringResource(if (pinned) R.string.pin_remove else R.string.pin_add_home),
-                            ) { menuOpen = false; ui.togglePin(current) }
-                            val download = downloadAction(ui, current)
-                            ArtistMenuItem(download.icon, download.label) { menuOpen = false; download.onClick() }
-                            if (spotify) ArtistMenuItem(MeloIcons.Radio, stringResource(R.string.radio_related)) {
-                                menuOpen = false
-                                ui.startRadio(current) { navController.openMusic(ui, it) }
-                            }
-                            if (spotify || current.id.startsWith(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)) {
-                                val isSaved = current.id in saved
-                                ArtistMenuItem(
-                                    if (isSaved) MeloIcons.Favorite else MeloIcons.FavoriteBorder,
-                                    stringResource(if (isSaved) R.string.saved_remove else R.string.saved_add),
-                                ) { menuOpen = false; model.toggleFavorite(current) }
-                            }
-                            if (current.spotifyShareUrl() != null) ArtistMenuItem(
-                                MeloIcons.Share, stringResource(R.string.share_item, current.title),
-                            ) { menuOpen = false; context.shareMusic(current) }
-                        }
-                    }
-                },
+                trailing = menu,
             )
+            }
         }
     }
     }
@@ -510,7 +533,8 @@ private fun ArtistAbout(biography: String?, listeners: String?, rank: Int?, imag
     var clipped by remember(biography) { mutableStateOf(false) }
     val gutter = MeloLayout.PageGutter
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text(
+        if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleSectionHeader(stringResource(R.string.artist_about))
+        else Text(
             stringResource(R.string.artist_about),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(start = gutter, end = gutter, top = 2.dp, bottom = 6.dp),
@@ -555,6 +579,15 @@ private fun ArtistAlbumSectionSongItem(
     onMoreOptionsClick: () -> Unit,
     supportingText: String? = null,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.RowSlot(songIndex, songCount, modifier, gutter = 0.dp) {
+            EnhancedSongListItem(
+                song = song, isCurrentSong = isCurrentSong, isPlaying = isPlaying, supportingText = supportingText,
+                onMoreOptionsClick = { onMoreOptionsClick() }, onClick = onSongClick,
+            )
+        }
+        return
+    }
     val isLastSong = songIndex == songCount - 1
 
     val songItemShape = when {
@@ -982,7 +1015,7 @@ private fun ArtistStatBadges(
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, if (`in`.melo.ui.theme.isMaterialDesign()) Alignment.Start else Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         StatBadge(subscribers, R.string.artist_subscribers, MeloIcons.Person)
@@ -1003,6 +1036,7 @@ private fun StatBadge(stat: ArtistStat, @androidx.annotation.StringRes words: In
     val failed = stat.state == StatState.FAILED
     Row(
         Modifier
+            .then(if (failed && `in`.melo.ui.theme.isMaterialDesign()) Modifier.minimumInteractiveComponentSize() else Modifier)
             .meloTagSurface(CircleShape)
             .then(if (failed) Modifier.clickable(onClick = stat.retry) else Modifier)
             .animateContentSize()

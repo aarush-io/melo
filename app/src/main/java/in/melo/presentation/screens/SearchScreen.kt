@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,12 +92,17 @@ import `in`.melo.presentation.components.MusicOptionsHost
 import `in`.melo.presentation.components.SongOptionsHost
 import `in`.melo.presentation.components.resolveMainScreenBottomGradientHeight
 import `in`.melo.presentation.components.subcomps.EnhancedSongListItem
+import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.navigation.openMusic
+import `in`.melo.presentation.navigation.navigateToTopLevelSafely
 import kotlinx.coroutines.flow.distinctUntilChanged
 import `in`.melo.presentation.components.MeloSpinner
 
 /** How many of each kind the All tab shows; its section title opens the tab with the rest. */
 private const val ALL_SECTION_SIZE = 5
+
+/** Moods and genres shown under Google's recent searches; the rest are on Explore. */
+private const val BROWSE_TILES = 12
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -107,6 +113,7 @@ fun SearchScreen(
     onSearchBarActiveChange: (Boolean) -> Unit,
 ) {
     val ui = model.ui
+    val google = `in`.melo.ui.theme.isMaterialDesign()
     val discovery by model.discovery.collectAsStateWithLifecycle()
     val history by ui.searchHistory.collectAsStateWithLifecycle()
     val visibleHistory = remember(history) { history.filterNot { it.isPodcastSearchContainer() } }
@@ -195,36 +202,19 @@ fun SearchScreen(
 
     Box(Modifier.fillMaxSize().background(`in`.melo.presentation.components.pageBackground())) {
         Column(Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, top = statusBarTopInset + 12.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                `in`.melo.sharedui.components.SearchField(
-                    query = searchQuery,
-                    onQueryChange = {
-                        searchQuery = it
-                        model.search(it)
-                    },
-                    onSubmit = {
-                        model.search(searchQuery, false)
-                        keyboard?.hide()
-                    },
-                    placeholder = stringResource(R.string.search_placeholder),
-                    focusRequester = searchFocus,
-                    modifier = Modifier.weight(1f),
-                    shape = MeloLayout.PillShape,
-                    height = `in`.melo.presentation.components.SearchFieldHeight,
-                    surface = `in`.melo.presentation.components.searchFieldSurface(),
-                )
-                `in`.melo.presentation.components.MeloTonalIconButton(
-                    onClick = {
-                        keyboard?.hide()
-                        model.setSearchSource(nextSource)
-                    }
-                ) {
+            val typed: (String) -> Unit = {
+                searchQuery = it
+                model.search(it)
+            }
+            val submit: () -> Unit = {
+                model.search(searchQuery, false)
+                keyboard?.hide()
+            }
+            val switchSource: () -> Unit = {
+                keyboard?.hide()
+                model.setSearchSource(nextSource)
+            }
+            val sourceLogo: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { logoSize ->
                     AnimatedContent(
                         targetState = discovery.activeSource,
                         transitionSpec = {
@@ -239,15 +229,67 @@ fun SearchScreen(
                             painter = meloPainter(source.iconRes()),
                             contentDescription = stringResource(R.string.search_source_picker_cd, activeSourceLabel),
                             tint = source.tint(),
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(logoSize),
                         )
                     }
+            }
+            if (google) `in`.melo.presentation.material.GoogleSearchField(
+                query = searchQuery,
+                onQueryChange = typed,
+                placeholder = stringResource(R.string.search_placeholder),
+                modifier = Modifier.padding(start = 16.dp, top = statusBarTopInset + 8.dp, end = 16.dp),
+                focusRequester = searchFocus,
+                onSubmit = submit,
+            ) {
+                // The source the search goes to: a tap moves on to the next.
+                `in`.melo.presentation.material.GoogleIconButton(
+                    switchSource,
+                    colors = `in`.melo.presentation.material.googlePageControls().copy(container = colorScheme.secondaryContainer, content = colorScheme.onSecondaryContainer),
+                ) { sourceLogo(20.dp) }
+            } else Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = statusBarTopInset + 12.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                `in`.melo.sharedui.components.SearchField(
+                    query = searchQuery,
+                    onQueryChange = typed,
+                    onSubmit = submit,
+                    placeholder = stringResource(R.string.search_placeholder),
+                    focusRequester = searchFocus,
+                    modifier = Modifier.weight(1f),
+                    shape = MeloLayout.PillShape,
+                    height = `in`.melo.presentation.components.SearchFieldHeight,
+                    surface = `in`.melo.presentation.components.searchFieldSurface(),
+                )
+                `in`.melo.presentation.components.MeloTonalIconButton(
+                    onClick = switchSource
+                ) {
+                    sourceLogo(28.dp)
                 }
             }
 
-            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            Column(Modifier.fillMaxSize().padding(horizontal = if (google) 0.dp else 16.dp)) {
                 if (searchQuery.isBlank()) {
-                    if (visibleHistory.isNotEmpty()) {
+                    if (google) {
+                        val explore by model.youTubeExplore.collectAsStateWithLifecycle()
+                        LaunchedEffect(model) { model.refreshYouTubeExplore() }
+                        val openExplore = { navController.navigateToTopLevelSafely(`in`.melo.presentation.navigation.Screen.Explore.route) }
+                        `in`.melo.presentation.material.GoogleSearchIdle(
+                            history = visibleHistory,
+                            browse = remember(explore.sections) {
+                                explore.sections.flatMap { it.categories }.distinctBy { it.key }.take(BROWSE_TILES)
+                            },
+                            onOpen = playFromHistory,
+                            onDelete = ui::forgetSearch,
+                            onClearAll = ui::clearSearchHistory,
+                            onBrowse = { category -> model.selectYouTubeExploreCategory(category); openExplore() },
+                            onBrowseAll = { openExplore() },
+                            bottomPadding = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp,
+                        )
+                    } else if (visibleHistory.isNotEmpty()) {
                         SearchResultHistoryList(
                             items = visibleHistory,
                             onOpen = playFromHistory,
@@ -259,7 +301,7 @@ fun SearchScreen(
                 } else {
                     // All is the default; this optional row offers quick source switching.
                     if (showSources) androidx.compose.foundation.layout.BoxWithConstraints(
-                        Modifier.fillMaxWidth().padding(top = 8.dp, start = 8.dp, end = 8.dp)
+                        Modifier.fillMaxWidth().padding(top = 8.dp, start = if (google) 16.dp else 8.dp, end = if (google) 16.dp else 8.dp)
                     ) {
                         val fits = maxWidth >= SOURCE_SEGMENT_MIN_WIDTH * searchSources.size
                         // Too narrow for every source at a readable width: the selector keeps that
@@ -277,7 +319,13 @@ fun SearchScreen(
                             )
                         }
                     }
-                    FlowRow(
+                    if (google) androidx.compose.foundation.lazy.LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        items(filters) { type -> SearchFilterChip(type, filter, model::setSearchFilter) }
+                    } else FlowRow(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -288,6 +336,11 @@ fun SearchScreen(
                     }
                     Box(Modifier.fillMaxSize()) {
                         when {
+                            discovery.error != null && results.isEmpty() && google -> `in`.melo.presentation.material.GoogleStateView(
+                                MeloIcons.Search, stringResource(R.string.search_nothing_found), Modifier.padding(top = 48.dp),
+                                message = discovery.error, action = stringResource(R.string.melo_retry), isError = true,
+                                onAction = { model.search(searchQuery, false) },
+                            )
                             discovery.error != null && results.isEmpty() -> Text(
                                 discovery.error.orEmpty(),
                                 Modifier.padding(24.dp),
@@ -304,7 +357,7 @@ fun SearchScreen(
                                     top = 8.dp,
                                     bottom = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp
                                 ),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(if (google) 0.dp else 8.dp),
                             ) {
                                 // No keys: results of a search arrive from several sources and re-rank, and a list that is
                                 // at the top must stay there when they do, not follow the row it was showing.
@@ -376,10 +429,14 @@ fun SearchScreen(
                                                 onOpen = { model.setSearchFilter(type) },
                                             )
                                         }
-                                        items(rows, contentType = { it.kind }) { row(it) }
+                                        itemsIndexed(rows, contentType = { _, item -> item.kind }) { at, item ->
+                                            `in`.melo.presentation.material.RowSlot(at, rows.size) { row(item) }
+                                        }
                                     }
                                 } else {
-                                    items(results, contentType = { it.kind }) { row(it) }
+                                    itemsIndexed(results, contentType = { _, item -> item.kind }) { at, item ->
+                                        `in`.melo.presentation.material.RowSlot(at, results.size) { row(item) }
+                                    }
                                 }
                             }
                         }
@@ -387,7 +444,7 @@ fun SearchScreen(
                 }
             }
         }
-        if (!`in`.melo.ui.glass.pagesUnderGlass()) Box(
+        if (!google && !`in`.melo.ui.glass.pagesUnderGlass()) Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)

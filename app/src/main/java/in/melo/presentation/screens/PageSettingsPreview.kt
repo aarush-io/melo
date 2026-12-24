@@ -188,9 +188,9 @@ private fun PreviewPage(
                     Modifier.fillMaxWidth().padding(horizontal = MeloLayout.Space3, vertical = MeloLayout.Space1),
                     verticalArrangement = Arrangement.spacedBy(listSpacing()),
                 ) {
-                    songs.forEach { song ->
+                    songs.forEachIndexed { index, song ->
                         val current = loaded?.id == song.id
-                        EnhancedSongListItem(
+                        `in`.melo.presentation.material.RowSlot(index, songs.size, gutter = 4.dp) { EnhancedSongListItem(
                             song = song,
                             isPlaying = current && isPlaying,
                             isCurrentSong = current,
@@ -198,7 +198,7 @@ private fun PreviewPage(
                             swipeEnabled = false,
                             onMoreOptionsClick = {},
                             onClick = {},
-                        )
+                        ) }
                     }
                 }
             }
@@ -254,7 +254,7 @@ private fun PreviewMiniPlayer(model: MeloModel, settings: AppSettings, song: Son
     val theme = rememberSheetThemeState(
         activePlayerSchemePair = schemePair,
         isDarkTheme = LocalMeloDarkTheme.current,
-        playerThemePreference = settings.playerTheme,
+        songColours = `in`.melo.data.preferences.PlayerLook.of(settings).songColours,
         currentSong = song,
         themedAlbumArtUri = art.takeIf { schemePair != null },
         systemColorScheme = MaterialTheme.colorScheme,
@@ -265,10 +265,10 @@ private fun PreviewMiniPlayer(model: MeloModel, settings: AppSettings, song: Son
     val brutal = isBrutalDesign()
     val style = if (material) NavBarStyle.FULL_WIDTH else settings.navBarStyle
     val inset = navigationInset()
-    val side = if (style == NavBarStyle.FULL_WIDTH) 20.dp else floatingBarSidePadding(inset)
+    val side = if (material) 8.dp else if (style == NavBarStyle.FULL_WIDTH) 20.dp else floatingBarSidePadding(inset)
     val bottom = resolveNavBarContentHeight(settings.navBarCompact) + inset + MiniPlayerBottomSpacer
     val shape = remember(brutal) { DynamicSmoothCornerShape(!brutal, MiniPlayerCorner, MiniPlayerCorner) }
-    val cardColor = miniPlayerColor()
+    val cardColor = if (material) scheme.primaryContainer else miniPlayerColor()
     val glass = LocalAppBackdrop.current != null
     val hairline = if (brutal) BrutalPalette.Ink
         else if (glass) surfaceEdgeColor(cardColor.luminance() < 0.5f) else MaterialTheme.colorScheme.outlineVariant
@@ -276,13 +276,13 @@ private fun PreviewMiniPlayer(model: MeloModel, settings: AppSettings, song: Son
     val position: () -> Long = if (real) ({ ui.currentPlaybackPosition.value }) else ({ SAMPLE_POSITION_MS })
     val duration: () -> Long = if (real) ({ stable.totalDuration.takeIf { it > 0 } ?: song.duration }) else ({ song.duration })
     CompositionLocalProvider(LocalMaterialTheme provides scheme) {
-        val progressColor = if (brutal) BrutalPalette.Ink else progressTint(pageAccent())
+        val progressColor = if (material) scheme.primary else if (brutal) BrutalPalette.Ink else progressTint(pageAccent())
         Box(
             modifier
                 .padding(start = side, end = side, bottom = bottom)
                 .fillMaxWidth()
                 .height(MiniPlayerHeight)
-                .shadow(if (brutal) 0.dp else 3.dp, shape, clip = false)
+                .shadow(if (brutal || material) 0.dp else 3.dp, shape, clip = false)
                 .then(if (glass) Modifier.meloGlass(shape) else Modifier)
                 .drawBehind {
                     val outline = shape.createOutline(size, layoutDirection, this)
@@ -291,14 +291,14 @@ private fun PreviewMiniPlayer(model: MeloModel, settings: AppSettings, song: Son
                         translate(offset, offset) { drawOutline(outline, brutalShadow) }
                     }
                     if (!glass) drawOutline(outline, cardColor)
-                    drawOutline(
+                    if (!material) drawOutline(
                         outline,
                         hairline,
                         style = Stroke(if (brutal) BrutalTokens.Border.toPx() else MeloLayout.Hairline.toPx()),
                     )
                 }
                 .clip(shape)
-                .miniPlayerProgress(positionMs = position, durationMs = duration, color = progressColor, glow = false),
+                .miniPlayerProgress(positionMs = position, durationMs = duration, color = progressColor, glow = false, flat = material),
         ) {
             `in`.melo.sharedui.theme.PageChromeTheme {
                 MiniPlayerContentInternal(

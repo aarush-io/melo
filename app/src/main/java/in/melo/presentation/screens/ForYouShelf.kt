@@ -189,6 +189,10 @@ private fun ForYouPlaylistCard(
     onClick: () -> Unit,
     onLongPress: (() -> Unit)?,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GooglePickCard(artworkUrls.firstOrNull() ?: item.imageUrl, eyebrow, title, subtitle, `in`.melo.presentation.material.GoogleTone.PRIMARY, onClick, modifier, onLongPress)
+        return
+    }
     val foreground = artworkForeground()
     val interactions = remember { MutableInteractionSource() }
     Box(
@@ -262,6 +266,10 @@ private fun ForYouRadioCard(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GooglePickCard(artworkUrls.firstOrNull() ?: seed.imageUrl, eyebrow, title, subtitle, `in`.melo.presentation.material.GoogleTone.SECONDARY, onClick, modifier)
+        return
+    }
     val foreground = artworkForeground()
     val interactions = remember { MutableInteractionSource() }
     val gradients = LocalHomeGradients.current
@@ -298,6 +306,10 @@ private fun ForYouRadioCard(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ForYouMoodCard(mood: HomeMood, modifier: Modifier, onClick: () -> Unit) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GooglePickCard(null, stringResource(R.string.home_mood_for_you_tag), stringResource(moodLabel(mood)), "", `in`.melo.presentation.material.GoogleTone.TERTIARY, onClick, modifier)
+        return
+    }
     val foreground = artworkForeground()
     val interactions = remember { MutableInteractionSource() }
     Box(
@@ -327,7 +339,8 @@ private fun FindYourMood(moods: List<HomeMood>, onMoodClick: (HomeMood) -> Unit,
         ) {
             TextButton(onClick = onShowAllMoods) { Text(stringResource(R.string.home_show_all_moods)) }
         }
-        LazyRow(
+        if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleColourTiles(moods, { stringResource(moodLabel(it)) }, onMoodClick)
+        else LazyRow(
             contentPadding = PaddingValues(horizontal = MeloLayout.PageGutter),
             horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
         ) {

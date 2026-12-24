@@ -107,6 +107,10 @@ fun MeloSectionHeader(
     contentPadding: PaddingValues = PaddingValues(horizontal = MeloLayout.PageGutter),
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleSectionHeader(title, modifier, onOpen, subtitle, contentPadding, trailing)
+        return
+    }
     val tappable = if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = title, onClick = onOpen) else Modifier
     Row(
         modifier = modifier

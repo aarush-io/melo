@@ -349,6 +349,8 @@
     <string name="settings_preview_sample_artist">Melo</string>
     <string name="settings_preview_page_description">Eine Bibliotheksseite mit diesen Einstellungen</string>
     <string name="settings_preview_home_description">Die Startseite mit diesen Speed-Dial- und Tableisten-Einstellungen</string>
+    <string name="settings_player_cover_colours_title">Farben vom Cover</string>
+    <string name="settings_player_cover_colours_subtitle">Player und Mini-Player übernehmen die Farben des laufenden Songs</string>
     <string name="settings_player_artwork_gradient_title">Cover-Farbverlauf im Player</string>
     <string name="settings_player_artwork_gradient_subtitle">Mischt die Farben des Covers hinter dem Player</string>
     <string name="settings_player_backdrop_title">Player-Hintergrund</string>
@@ -614,6 +616,7 @@
     <string name="playback_skipped_unavailable">„%1$s“ übersprungen: auf YouTube nicht verfügbar</string>
     <string name="onboarding_consent_crash_reports">Absturzberichte gehen an Firebase Crashlytics, damit Abstürze behoben werden. Sie enthalten keine persönlichen Daten, und du kannst sie unter Einstellungen › Datenschutz ausschalten.</string>
     <string name="library_recently_added">Zuletzt hinzugefügt</string>
+    <string name="library_suggested">Vorschläge</string>
     <string name="settings_theme_vibrant">Lebendig</string>
     <string name="settings_quick_theme_title">Schnelldesign</string>
     <string name="settings_quick_theme_subtitle">Design, Stil, Kacheln, Tableiste und Player mit einem Tippen festlegen</string>

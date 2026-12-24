@@ -351,6 +351,8 @@
     <string name="settings_preview_sample_artist">Melo</string>
     <string name="settings_preview_page_description">A Library page with these settings</string>
     <string name="settings_preview_home_description">Home with these Speed Dial and tab bar settings</string>
+    <string name="settings_player_cover_colours_title">Colors from the cover</string>
+    <string name="settings_player_cover_colours_subtitle">The player and mini player take the playing song’s colors</string>
     <string name="settings_player_artwork_gradient_title">Player artwork gradient</string>
     <string name="settings_player_artwork_gradient_subtitle">Blend the cover’s colors behind the player</string>
     <string name="settings_player_backdrop_title">Player background</string>
@@ -616,6 +618,7 @@
     <string name="playback_skipped_unavailable">Skipped “%1$s”: not available on YouTube</string>
     <string name="onboarding_consent_crash_reports">Crash reports go to Firebase Crashlytics so crashes get fixed. They hold no personal details, and you can turn them off in Settings › Privacy.</string>
     <string name="library_recently_added">Recently added</string>
+    <string name="library_suggested">Suggested</string>
     <string name="settings_theme_vibrant">Vibrant</string>
     <string name="settings_quick_theme_title">Quick theme</string>
     <string name="settings_quick_theme_subtitle">Set the theme, style, tiles, tab bar and player look in one tap</string>

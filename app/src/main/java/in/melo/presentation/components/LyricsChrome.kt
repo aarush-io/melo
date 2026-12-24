@@ -82,7 +82,7 @@ import `in`.melo.ui.theme.MeloTextSize
 // either the artwork backdrop or the sheet's own colour.
 
 private val HeaderArtSize = 54.dp
-private val HeaderArtShape = RoundedCornerShape(LyricsHeaderArtCorner)
+private val HeaderArtShape get() = RoundedCornerShape(LyricsHeaderArtCorner)
 private val ChromeButtonSize = 40.dp
 
 /**
@@ -154,7 +154,7 @@ internal fun LyricsHeader(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = shown.displayArtist,
-                            color = ink.copy(alpha = 0.62f),
+                            color = if (`in`.melo.ui.theme.isMaterialDesign()) ink else ink.copy(alpha = 0.62f),
                             fontSize = MeloTextSize.Emphasis,
                             lineHeight = 19.sp,
                             maxLines = 1,
@@ -207,6 +207,15 @@ internal fun LyricsGlassButton(
     size: Dp = ChromeButtonSize,
     extraScale: () -> Float = { 1f },
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleIconButton(
+            onClick = onClick,
+            modifier = modifier.graphicsLayer { scaleX = extraScale(); scaleY = extraScale() },
+            colors = `in`.melo.presentation.material.googlePlayerControls(),
+            size = size,
+        ) { Icon(icon, contentDescription, Modifier.size(`in`.melo.presentation.material.GoogleTokens.IconSmall)) }
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
@@ -285,8 +294,30 @@ internal fun LyricsScrubber(
     val shownState = rememberUpdatedState(shown)
     val shownMs = (shown * totalDuration.coerceAtLeast(0L)).roundToLong()
 
+    val google = `in`.melo.ui.theme.isMaterialDesign()
+    val timeInk = if (google) ink else ink.copy(alpha = 0.55f)
     Column(modifier = modifier.fillMaxWidth()) {
-        MeloScrubber(
+        if (google) `in`.melo.presentation.components.player.EfficientSlider(
+            valueState = shownState,
+            onValueChange = { fraction ->
+                dragFraction = fraction
+                onSeekPreviewChange((fraction * totalDuration).roundToLong())
+            },
+            onValueCommit = { fraction ->
+                dragFraction = null
+                heldFraction = fraction
+                onSeekPreviewChange(null)
+                onSeekTo((fraction * totalDuration).roundToLong())
+            },
+            thumbColor = MaterialTheme.colorScheme.primary,
+            activeTrackColor = MaterialTheme.colorScheme.primary,
+            inactiveTrackColor = ink.copy(alpha = `in`.melo.presentation.material.GoogleTokens.UnplayedAlpha),
+            interactionSource = remember { MutableInteractionSource() },
+            isPlaying = isPlaying,
+            isVisible = true,
+            trackEdgePadding = 0.dp,
+            style = style,
+        ) else MeloScrubber(
             value = { shownState.value },
             onValueChange = { fraction ->
                 val f = fraction.coerceIn(0f, 1f)
@@ -327,12 +358,12 @@ internal fun LyricsScrubber(
             Text(
                 text = formatDuration(shownMs),
                 style = timeStyle,
-                color = ink.copy(alpha = 0.55f),
+                color = timeInk,
             )
             Text(
                 text = "-" + formatDuration((totalDuration - shownMs).coerceAtLeast(0L)),
                 style = timeStyle,
-                color = ink.copy(alpha = 0.55f),
+                color = timeInk,
             )
         }
     }
@@ -350,6 +381,19 @@ internal fun LyricsTransport(
     modifier: Modifier = Modifier,
 ) {
     val rhythm = `in`.melo.presentation.utils.rememberHaptics()
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            `in`.melo.presentation.material.GoogleTransport(
+                showPause = showPause,
+                buffering = isBuffering,
+                onPrevious = { rhythm.play(`in`.melo.presentation.utils.Haptic.SkipPrevious); onPrevious() },
+                onPlayPause = { rhythm.play(if (showPause) `in`.melo.presentation.utils.Haptic.Pause else `in`.melo.presentation.utils.Haptic.Resume); onPlayPause() },
+                onNext = { rhythm.play(`in`.melo.presentation.utils.Haptic.SkipNext); onNext() },
+                height = 64.dp,
+            )
+        }
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),

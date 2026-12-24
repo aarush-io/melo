@@ -351,6 +351,8 @@
     <string name="settings_preview_sample_artist">Melo</string>
     <string name="settings_preview_page_description">Une page Bibliothèque avec ces réglages</string>
     <string name="settings_preview_home_description">L\'accueil avec ces réglages de Speed Dial et de barre d\'onglets</string>
+    <string name="settings_player_cover_colours_title">Couleurs de la pochette</string>
+    <string name="settings_player_cover_colours_subtitle">Le lecteur et le mini-lecteur prennent les couleurs du titre en cours</string>
     <string name="settings_player_artwork_gradient_title">Dégradé de la pochette</string>
     <string name="settings_player_artwork_gradient_subtitle">Diffuser les couleurs de la pochette derrière le lecteur</string>
     <string name="settings_player_backdrop_title">Arrière-plan du lecteur</string>
@@ -616,6 +618,7 @@
     <string name="playback_skipped_unavailable">« %1$s » ignoré : non disponible sur YouTube</string>
     <string name="onboarding_consent_crash_reports">Les rapports de plantage partent vers Firebase Crashlytics pour que les plantages soient corrigés. Ils ne contiennent aucune donnée personnelle, et vous pouvez les désactiver dans Réglages › Confidentialité.</string>
     <string name="library_recently_added">Ajoutés récemment</string>
+    <string name="library_suggested">Suggestions</string>
     <string name="settings_theme_vibrant">Vibrant</string>
     <string name="settings_quick_theme_title">Thème rapide</string>
     <string name="settings_quick_theme_subtitle">Réglez le thème, le style, les tuiles, la barre d’onglets et le lecteur en un geste</string>

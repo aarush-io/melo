@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.barInset
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -114,13 +115,13 @@ internal fun DownloadedSongsScreen(model: MeloModel, navController: NavHostContr
     `in`.melo.presentation.components.MeloPageScaffold(
         topBar = {
             MeloTopBar(
-                title = { Text(title, fontFamily = GoogleSansRounded, modifier = Modifier.padding(start = 8.dp)) },
+                title = { `in`.melo.presentation.components.MeloBarTitle(title) },
                 navigationIcon = {
                     MeloIconButton(
                         icon = MeloIcons.ArrowBack,
                         contentDescription = stringResource(R.string.common_back),
                         onClick = { navController.popBackStack() },
-                        modifier = Modifier.padding(start = MeloLayout.Space2),
+                        modifier = Modifier.barInset(start = MeloLayout.Space2),
                     )
                 },
                 actions = {
@@ -156,16 +157,16 @@ internal fun DownloadedSongsScreen(model: MeloModel, navController: NavHostContr
                 ),
                 verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
             ) {
-                items(sorted, key = { it.song.id }) { row ->
+                itemsIndexed(sorted, key = { _, row -> row.song.id }) { index, row ->
                     val current = stable.currentSong?.id == row.song.id
-                    EnhancedSongListItem(
+                    `in`.melo.presentation.material.RowSlot(index, sorted.size, gutter = 0.dp) { EnhancedSongListItem(
                         song = row.song,
                         isPlaying = current && stable.isPlaying,
                         isCurrentSong = current,
                         supportingText = listOf(row.detail, row.song.displayArtist).filter(String::isNotEmpty).joinToString(" · "),
                         onMoreOptionsClick = { selected = it },
                         onClick = { ui.playSongs(songs, row.song, title) },
-                    )
+                    ) }
                 }
             }
         }

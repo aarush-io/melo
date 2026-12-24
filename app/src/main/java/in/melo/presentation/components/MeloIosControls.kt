@@ -292,6 +292,18 @@ fun MeloTextField(
     interactionSource: MutableInteractionSource? = null,
     shape: Shape = FieldShape,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign() && (shape == CircleShape || shape == MeloLayout.PillShape)) {
+        // A round field is a search: Material's filled search pill, the label standing in as its hint.
+        androidx.compose.material3.TextField(
+            value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
+            readOnly = readOnly, textStyle = textStyle, placeholder = placeholder ?: label,
+            leadingIcon = leadingIcon, trailingIcon = trailingIcon, supportingText = supportingText,
+            isError = isError, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+            interactionSource = interactionSource, shape = CircleShape, colors = googleSearchColors(),
+        )
+        return
+    }
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         // Material 3's outlined text field, its label floating into the outline.
         androidx.compose.material3.OutlinedTextField(
@@ -331,6 +343,14 @@ fun MeloTextField(
     }
 }
 
+@Composable
+private fun googleSearchColors() = androidx.compose.material3.TextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
+)
+
 /** [MeloTextField] for a [TextFieldValue], when the caller moves the selection itself. */
 @Composable
 fun MeloTextField(
@@ -355,6 +375,18 @@ fun MeloTextField(
     interactionSource: MutableInteractionSource? = null,
     shape: Shape = FieldShape,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign() && (shape == CircleShape || shape == MeloLayout.PillShape)) {
+        // A round field is a search: Material's filled search pill, the label standing in as its hint.
+        androidx.compose.material3.TextField(
+            value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
+            readOnly = readOnly, textStyle = textStyle, placeholder = placeholder ?: label,
+            leadingIcon = leadingIcon, trailingIcon = trailingIcon, supportingText = supportingText,
+            isError = isError, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
+            interactionSource = interactionSource, shape = CircleShape, colors = googleSearchColors(),
+        )
+        return
+    }
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         // Material 3's outlined text field, its label floating into the outline.
         androidx.compose.material3.OutlinedTextField(
@@ -911,14 +943,13 @@ fun MeloTopBar(
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     containerColor: Color = Color.Transparent,
+    /** Under Google, whether the title starts large and folds into the bar as the page scrolls. */
+    large: Boolean = true,
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
-        // Material 3's small top app bar: title at the start, the back arrow before it.
-        androidx.compose.material3.TopAppBar(
-            title = title, modifier = modifier, navigationIcon = navigationIcon, actions = actions,
-            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                containerColor = if (containerColor == Color.Transparent) MaterialTheme.colorScheme.surface else containerColor,
-            ),
+        `in`.melo.presentation.material.GooglePageBar(
+            title, modifier, navigationIcon, actions,
+            containerColor = if (containerColor == Color.Transparent) Color.Unspecified else containerColor, large = large,
         )
         return
     }
@@ -946,6 +977,26 @@ fun MeloTopBar(
         }
     }
 }
+
+/**
+ * A page's name in [MeloTopBar], [start] in from the bar's own title place. Google's bar sets
+ * the size and the place itself, as they change while the title folds.
+ */
+@Composable
+fun MeloBarTitle(
+    text: String,
+    start: Dp = MeloLayout.Space2,
+    style: TextStyle = androidx.compose.material3.LocalTextStyle.current,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = `in`.melo.ui.theme.GoogleSansRounded,
+) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    else Text(text, Modifier.padding(start = start), fontFamily = fontFamily, style = style)
+}
+
+/** Room beside a top bar's button. Google's bar places its buttons on the page's edge itself. */
+@Composable
+fun Modifier.barInset(start: Dp = 0.dp, end: Dp = 0.dp): Modifier =
+    if (`in`.melo.ui.theme.isMaterialDesign()) this else padding(start = start, end = end)
 
 /** [MeloTopBar] with a text title and, when [onBack] is set, the glass back button. */
 @Composable

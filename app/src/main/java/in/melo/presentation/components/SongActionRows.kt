@@ -75,6 +75,11 @@ internal fun ActionRow(
         MenuRow(icon, label, value, tint, alpha, enabled, onClick)
         return
     }
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        val tone = if (tint != null) `in`.melo.presentation.material.GoogleTone.PRIMARY else `in`.melo.presentation.material.GoogleTone.NEUTRAL
+        `in`.melo.presentation.material.GoogleActionRow(icon, label, value, tone, enabled, onClick)
+        return
+    }
     val foreground = MaterialTheme.colorScheme.onSurface
     Row(
         modifier = Modifier
@@ -170,9 +175,20 @@ internal fun RowScope.MenuQuickTile(icon: ImageVector, label: String, tint: Colo
     }
 }
 
+/** A run of rows between two breaks. Google draws it as one segmented group on a sheet. */
+@Composable
+internal fun ActionGroup(content: @Composable () -> Unit) {
+    if (`in`.melo.ui.theme.isMaterialDesign() && !LocalMenuRows.current) `in`.melo.presentation.material.GoogleRowCluster(content = content)
+    else content()
+}
+
 /** The break between groups of rows. */
 @Composable
 internal fun ActionGroupSeparator() {
+    if (`in`.melo.ui.theme.isMaterialDesign() && !LocalMenuRows.current) {
+        Spacer(Modifier.height(12.dp))
+        return
+    }
     if (LocalMenuRows.current) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(17.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(meloMenuColors().separator))

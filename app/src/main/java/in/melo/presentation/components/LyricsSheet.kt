@@ -1042,7 +1042,7 @@ fun LyricsSheet(
                         ink = contentColor,
                         dark = chromeDark,
                         onClick = onBackClick,
-                        size = 44.dp,
+                        size = if (`in`.melo.ui.theme.isMaterialDesign()) 48.dp else 44.dp,
                         extraScale = { lerp(1f, 0.7f, backProgressProvider.value) },
                     )
                     val currentMode = showSyncedLyrics
@@ -1057,18 +1057,27 @@ fun LyricsSheet(
                                 colorScheme
                             },
                         ) {
-                            `in`.melo.ui.glass.MeloSegmentedControl(
-                                options = listOf(
-                                    stringResource(R.string.lyrics_mode_synced),
-                                    stringResource(R.string.lyrics_mode_static),
-                                ),
+                            val modes = listOf(
+                                stringResource(R.string.lyrics_mode_synced),
+                                stringResource(R.string.lyrics_mode_static),
+                            )
+                            val choose: (Int) -> Unit = { index ->
+                                resetImmersiveTimer()
+                                val synced = index == 0
+                                showSyncedLyrics = synced
+                                onLyricsModeChanged(synced)
+                            }
+                            if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleToggleGroup(
+                                options = modes,
                                 selectedIndex = if (currentMode) 0 else 1,
-                                onSelect = { index ->
-                                    resetImmersiveTimer()
-                                    val synced = index == 0
-                                    showSyncedLyrics = synced
-                                    onLyricsModeChanged(synced)
-                                },
+                                onSelect = choose,
+                                colors = `in`.melo.presentation.material.googlePlayerControls(),
+                                optionEnabled = { index -> index != 0 || hasSyncedLyrics },
+                                modifier = Modifier.weight(1f),
+                            ) else `in`.melo.ui.glass.MeloSegmentedControl(
+                                options = modes,
+                                selectedIndex = if (currentMode) 0 else 1,
+                                onSelect = choose,
                                 optionEnabled = { index -> index != 0 || hasSyncedLyrics },
                                 modifier = Modifier.weight(1f),
                             )

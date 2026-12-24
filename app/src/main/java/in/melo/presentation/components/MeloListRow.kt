@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,6 +79,16 @@ fun MeloListRow(
     onLongClick: (() -> Unit)? = null,
     onSelectionToggle: () -> Unit = {},
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        val open = if (isSelectionMode) onSelectionToggle else onClick
+        `in`.melo.presentation.material.GoogleArtworkRow(
+            title, subtitle, imageModel, open, modifier, onLongClick, round = artist,
+            selected = isSelectionMode && isSelected, selectionIndex = selectionIndex,
+        ) {
+            `in`.melo.presentation.material.GoogleIconButton(onPlayClick) { Icon(MeloIcons.PlayArrow, playContentDescription) }
+        }
+        return
+    }
     val reducedMotion = LocalReducedMotion.current
     val selectionScale by animateFloatAsState(
         targetValue = if (!reducedMotion && isSelected) 0.98f else 1f,

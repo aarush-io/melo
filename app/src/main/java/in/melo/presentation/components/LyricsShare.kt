@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -299,6 +300,16 @@ internal fun ShareButton(
 ) {
     if (`in`.melo.ui.theme.isBrutalDesign()) {
         BrutalShareButton(label, icon, accent, enabled, modifier, onClick)
+        return
+    }
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (accent) androidx.compose.material3.Button(onClick, modifier.heightIn(min = 48.dp), enabled, content = content)
+        else androidx.compose.material3.FilledTonalButton(onClick, modifier.heightIn(min = 48.dp), enabled, content = content)
         return
     }
     val background = if (accent) Color.White.copy(alpha = if (enabled) 1f else 0.3f)

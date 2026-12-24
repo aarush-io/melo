@@ -64,19 +64,25 @@ internal fun QueueAutoplaySection(
     val styles = offer?.takeIf { it.songId == seedVideoId }?.styles.orEmpty()
     val showChips = enabled && styles.size > 1
     val reduced = `in`.melo.presentation.utils.LocalReducedMotion.current
+    val google = `in`.melo.ui.theme.isMaterialDesign()
+    Column(modifier.fillMaxWidth()) {
+    // Google names the group whether or not it has styles to choose from.
+    if (google) `in`.melo.presentation.material.GoogleGroupLabel(
+        stringResource(R.string.queue_autoplay_title), Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
+    )
     AnimatedContent(
         targetState = showChips,
         transitionSpec = {
             if (reduced) EnterTransition.None togetherWith ExitTransition.None
             else fadeIn(tween(220)) togetherWith fadeOut(tween(220))
         },
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         label = "queueAutoplayHeading",
     ) { chips ->
         if (chips) {
             val shown = AutoplayStyles.shownId(styles).takeIf { chosen != null } ?: styles.firstOrNull { it.isDefault }?.id
             LazyRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = if (google) 0.dp else 16.dp, bottom = 8.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -87,6 +93,13 @@ internal fun QueueAutoplaySection(
                     MeloChip(label = style.label, selected = selected, onClick = { onStyle(style.id) })
                 }
             }
+        } else if (google) {
+            Text(
+                stringResource(R.string.queue_autoplay_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+            )
         } else {
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 14.dp),
@@ -104,5 +117,6 @@ internal fun QueueAutoplaySection(
                 }
             }
         }
+    }
     }
 }

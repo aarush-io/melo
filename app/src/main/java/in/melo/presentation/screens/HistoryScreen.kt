@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.barInset
 import `in`.melo.presentation.components.MeloTopBar
 import `in`.melo.presentation.navigation.navigateSafely
 import `in`.melo.presentation.components.MeloPullToRefreshBox
@@ -90,6 +91,15 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
     val dayFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
     val timeFormat = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
     fun dayOf(entry: HistoryEntry) = Instant.ofEpochMilli(entry.playedAt).atZone(zone).toLocalDate()
+    /** Where each play falls in its day, and how many that day had: the day is one group of rows under Google. */
+    val days = remember(list, zone) {
+        val byDay = list.map(::dayOf)
+        val places = IntArray(list.size)
+        byDay.forEachIndexed { i, day -> places[i] = if (i > 0 && byDay[i - 1] == day) places[i - 1] + 1 else 0 }
+        val sizes = IntArray(list.size)
+        for (i in list.indices.reversed()) sizes[i] = if (i < list.lastIndex && byDay[i + 1] == byDay[i]) sizes[i + 1] else places[i] + 1
+        places.zip(sizes)
+    }
     fun dayLabel(day: LocalDate) = when (day) {
         LocalDate.now(zone) -> today
         LocalDate.now(zone).minusDays(1) -> yesterday
@@ -99,13 +109,13 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
     `in`.melo.presentation.components.MeloPageScaffold(
         topBar = {
             MeloTopBar(
-                title = { Text(title, fontFamily = GoogleSansRounded, modifier = Modifier.padding(start = 8.dp)) },
+                title = { `in`.melo.presentation.components.MeloBarTitle(title) },
                 navigationIcon = {
                     `in`.melo.presentation.components.MeloIconButton(
                         icon = MeloIcons.ArrowBack,
                         contentDescription = stringResource(R.string.common_back),
                         onClick = { navController.popBackStack() },
-                        modifier = Modifier.padding(start = MeloLayout.Space2),
+                        modifier = Modifier.barInset(start = MeloLayout.Space2),
                     )
                 },
                 actions = {
@@ -115,7 +125,7 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
                     )
                     if (local.isNotEmpty()) `in`.melo.presentation.components.MeloIconButton(
                         MeloIcons.DeleteSweep, stringResource(R.string.history_clear), onClick = { clearing = true },
-                        modifier = Modifier.padding(end = 8.dp),
+                        modifier = if (`in`.melo.ui.theme.isMaterialDesign()) Modifier else Modifier.padding(end = 8.dp),
                     )
                 },
             )
@@ -123,7 +133,11 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
     ) { inner ->
         MeloPullToRefreshBox(isRefreshing = refreshing, onRefresh = { revision++ }, modifier = Modifier.fillMaxSize(), indicatorTop = inner.calculateTopPadding()) {
             when {
+                entries == null && `in`.melo.ui.theme.isMaterialDesign() -> `in`.melo.presentation.material.GoogleRowSkeleton(8, Modifier.padding(inner))
                 entries == null -> Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.Center) { MeloSpinner() }
+                list.isEmpty() && `in`.melo.ui.theme.isMaterialDesign() -> LazyColumn(Modifier.fillMaxSize(), contentPadding = inner) {
+                    item { `in`.melo.presentation.material.GoogleStateView(MeloIcons.History, stringResource(R.string.history_empty), Modifier.padding(top = 48.dp)) }
+                }
                 list.isEmpty() -> Box(Modifier.fillMaxSize().padding(inner).padding(32.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -140,7 +154,22 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
                         )
                         val song = songs[index]
                         val current = stable.currentSong?.id == song.id
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Google lists each day as its own group, with the time in the row's second line.
+                        if (`in`.melo.ui.theme.isMaterialDesign()) {
+                            val (place, size) = days[index]
+                            `in`.melo.presentation.material.RowSlot(place, size, gutter = 4.dp) {
+                                EnhancedSongListItem(
+                                    song = song,
+                                    isPlaying = current && stable.isPlaying,
+                                    isCurrentSong = current,
+                                    showSourceBadge = true,
+                                    supportingText = Instant.ofEpochMilli(entry.playedAt).atZone(zone).format(timeFormat) + " · " + song.displayArtist,
+                                    onMoreOptionsClick = { selected = it },
+                                    onLongPress = { selected = song },
+                                    onClick = { ui.playSongs(songs, song, title) },
+                                )
+                            }
+                        } else Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 Instant.ofEpochMilli(entry.playedAt).atZone(zone).format(timeFormat),
                                 style = MaterialTheme.typography.labelMedium,

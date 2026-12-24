@@ -133,6 +133,14 @@ private fun LibraryArtworkRow(
     badge: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleArtworkRow(
+            title = title, subtitle = `in`.melo.utils.localizeTrackCount(subtitle), image = image, round = shape == CircleShape,
+            onClick = onClick, onLongClick = onLongPress, loading = loading, selected = selected,
+            selectionIndex = selectionIndex, badge = badge, trailing = trailing,
+        )
+        return
+    }
     val compact = LocalCompactLists.current
     val artSize = if (compact) 40.dp else 56.dp
     Row(

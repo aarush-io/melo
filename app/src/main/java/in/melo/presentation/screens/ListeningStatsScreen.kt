@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.barInset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -143,13 +144,13 @@ internal fun ListeningStatsScreen(model: `in`.melo.MeloModel, navController: Nav
     MeloPageScaffold(
         topBar = {
             MeloTopBar(
-                title = { Text(stringResource(R.string.stats_title), fontFamily = GoogleSansRounded, modifier = Modifier.padding(start = MeloLayout.Space2)) },
+                title = { `in`.melo.presentation.components.MeloBarTitle(stringResource(R.string.stats_title)) },
                 navigationIcon = {
                     MeloIconButton(
                         icon = MeloIcons.ArrowBack,
                         contentDescription = stringResource(R.string.common_back),
                         onClick = { navController.popBackStack() },
-                        modifier = Modifier.padding(start = MeloLayout.Space2),
+                        modifier = Modifier.barInset(start = MeloLayout.Space2),
                     )
                 },
             )

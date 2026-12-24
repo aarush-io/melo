@@ -87,8 +87,9 @@ internal fun FullPlayerProgressSection(
     loadingTweaks: FullPlayerLoadingTweaks,
     onAudioMetaClick: (() -> Unit)? = null,
 ) {
+    val google = `in`.melo.ui.theme.isMaterialDesign()
     // The cover is only read for the bar's colours when a style uses them.
-    val accents = if (progressStyle == AppSettings.PROGRESS_PLAIN) null
+    val accents = if (progressStyle == AppSettings.PROGRESS_PLAIN || google) null
         else rememberProgressAccents(song.albumArtUriString)
     PlayerProgressBarSection(
         songId = song.id,
@@ -103,8 +104,8 @@ internal fun FullPlayerProgressSection(
         isPlayingProvider = isPlayingProvider,
         currentSheetState = currentSheetState,
         // The bar wears the player's ink, at the weights the times and controls around it use.
-        activeTrackColor = progressActiveColor.copy(alpha = 0.92f),
-        inactiveTrackColor = playerOnBaseColor.copy(alpha = 0.26f),
+        activeTrackColor = if (google) progressActiveColor else progressActiveColor.copy(alpha = 0.92f),
+        inactiveTrackColor = playerOnBaseColor.copy(alpha = if (google) `in`.melo.presentation.material.GoogleTokens.UnplayedAlpha else 0.26f),
         thumbColor = progressActiveColor,
         timeTextColor = playerOnBaseColor,
         allowRealtimeUpdates = allowRealtimeUpdates,

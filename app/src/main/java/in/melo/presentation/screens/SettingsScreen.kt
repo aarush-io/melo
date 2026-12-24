@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.barInset
 import `in`.melo.sharedui.adaptive.readableWidth
 import `in`.melo.presentation.components.MeloTopBar
 import `in`.melo.ui.glass.MeloSwitch
@@ -100,6 +101,7 @@ import `in`.melo.data.preferences.AlbumArtPaletteStyle
 import `in`.melo.data.preferences.AppSettings
 import `in`.melo.data.preferences.DesignOnlySetting
 import `in`.melo.data.preferences.DesignSettings
+import `in`.melo.data.preferences.PlayerRow
 import `in`.melo.data.preferences.lyricsProviderList
 import `in`.melo.data.preferences.withLyricsProvider
 import `in`.melo.data.preferences.navBarTabs
@@ -147,13 +149,13 @@ internal fun SettingsScaffold(
         barScrollsAway = pinned == null,
         topBar = {
             MeloTopBar(
-                title = { Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp)) },
+                title = { `in`.melo.presentation.components.MeloBarTitle(title, start = 4.dp, style = MaterialTheme.typography.headlineSmall, fontFamily = null) },
                 navigationIcon = {
                     MeloIconButton(
                         icon = MeloIcons.ArrowBack,
                         contentDescription = stringResource(R.string.common_back),
                         onClick = { navController.popBackStack() },
-                        modifier = Modifier.padding(start = MeloLayout.Space2),
+                        modifier = Modifier.barInset(start = MeloLayout.Space2),
                     )
                 },
             )
@@ -267,15 +269,12 @@ fun SettingsScreen(model: MeloModel, navController: NavHostController) {
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     SettingsScaffold(stringResource(R.string.common_settings), navController) {
-        `in`.melo.sharedui.components.SearchField(
+        `in`.melo.presentation.components.MeloSearchField(
             query = query,
             onQueryChange = { query = it },
             onSubmit = { focus.clearFocus() },
             placeholder = stringResource(R.string.settings_search_hint),
             modifier = Modifier.fillMaxWidth(),
-            shape = `in`.melo.ui.theme.MeloLayout.PillShape,
-            height = `in`.melo.presentation.components.SearchFieldHeight,
-            surface = `in`.melo.presentation.components.searchFieldSurface(),
         )
         if (query.isBlank()) SettingsOverview(model, navController)
         else SettingsSearchResults(model, navController, query)
@@ -308,14 +307,14 @@ private fun SettingsOverview(model: MeloModel, navController: NavHostController)
     }
     OfflineModeGroup(model)
     StreamingQualitySection(model)
-    SettingsSection(title = stringResource(R.string.settings_group_listening)) {
+    SettingsSection(title = stringResource(R.string.settings_group_listening), tone = `in`.melo.presentation.material.GoogleTone.PRIMARY) {
         CategoryRow(stringResource(R.string.settings_category_playback_title), stringResource(R.string.settings_category_playback_subtitle), MeloIcons.MusicNote) { open("playback") }
         CategoryRow(stringResource(R.string.settings_section_player), stringResource(R.string.settings_category_player_subtitle), MeloIcons.PlayCircle) { open("player") }
         CategoryRow(stringResource(R.string.settings_section_downloads), stringResource(R.string.settings_category_downloads_subtitle), MeloIcons.Download) { open("downloads") }
         CategoryRow(stringResource(R.string.settings_library_title), stringResource(R.string.settings_library_subtitle), MeloIcons.LibraryMusic) { open("library") }
         CategoryRow(stringResource(R.string.settings_car_title), stringResource(R.string.settings_car_subtitle), MeloIcons.Car) { open("car") }
     }
-    SettingsSection(title = stringResource(R.string.settings_group_look)) {
+    SettingsSection(title = stringResource(R.string.settings_group_look), tone = `in`.melo.presentation.material.GoogleTone.TERTIARY) {
         CategoryRow(stringResource(R.string.settings_category_appearance_title), stringResource(R.string.settings_category_appearance_subtitle), MeloIcons.Palette) { open("appearance") }
         CategoryRow(stringResource(R.string.settings_category_layout_title), stringResource(R.string.settings_category_layout_subtitle), MeloIcons.Columns) { open("layout") }
     }
@@ -825,8 +824,8 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
         },
     ) {
         SettingsSection(title = stringResource(R.string.settings_now_playing_section)) {
-            val playerColours = DesignSettings.showsPlayerColours(s.designSystem)
-            if (playerColours) ThemeSelectorItem(
+            val rows = DesignSettings.playerRows(s.designSystem)
+            if (PlayerRow.PLAYER_THEME in rows) ThemeSelectorItem(
                 label = stringResource(R.string.settings_player_theme_title),
                 description = stringResource(R.string.settings_player_theme_subtitle),
                 options = mapOf(
@@ -837,7 +836,14 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
                 onSelectionChanged = { key -> update { it.copy(playerTheme = key) } },
                 leadingIcon = { Icon(MeloIcons.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
             )
-            if (playerColours) ThemeSelectorItem(
+            if (PlayerRow.COVER_COLOURS in rows) SwitchSettingItem(
+                stringResource(R.string.settings_player_cover_colours_title),
+                stringResource(R.string.settings_player_cover_colours_subtitle),
+                s.materialPlayerSongColours,
+                { value -> update { it.copy(materialPlayerSongColours = value) } },
+                leadingIcon = { Icon(MeloIcons.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
+            )
+            if (PlayerRow.ALBUM_PALETTE in rows && (PlayerRow.COVER_COLOURS !in rows || s.materialPlayerSongColours)) ThemeSelectorItem(
                 label = stringResource(R.string.settings_album_art_palette_title),
                 description = stringResource(R.string.settings_album_art_palette_subtitle),
                 options = AlbumArtPaletteStyle.entries.associate { it.storageKey to it.label },
@@ -845,7 +851,7 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
                 onSelectionChanged = { key -> update { it.copy(palette = key) } },
                 leadingIcon = { Icon(MeloIcons.Artwork, null, tint = MaterialTheme.colorScheme.secondary) },
             )
-            if (playerColours) SwitchSettingItem(
+            if (PlayerRow.ARTWORK_GRADIENT in rows) SwitchSettingItem(
                 stringResource(R.string.settings_player_artwork_gradient_title),
                 stringResource(R.string.settings_player_artwork_gradient_subtitle),
                 s.playerArtworkGradient,
@@ -855,8 +861,13 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
             SwitchSettingItem(
                 stringResource(R.string.settings_full_screen_cover_art_title),
                 stringResource(R.string.settings_full_screen_cover_art_subtitle),
-                s.fullScreenCoverArt,
-                { value -> update { it.copy(fullScreenCoverArt = value) } },
+                `in`.melo.data.preferences.PlayerLook.of(s).fullCover,
+                { value ->
+                    update {
+                        if (it.designSystem == AppSettings.DESIGN_MATERIAL) it.copy(materialPlayerFullCover = value)
+                        else it.copy(fullScreenCoverArt = value)
+                    }
+                },
                 leadingIcon = { Icon(meloPainter(R.drawable.rounded_fullscreen_24), null, tint = MaterialTheme.colorScheme.secondary) },
             )
             SwitchSettingItem(
@@ -893,7 +904,7 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
                 { value -> update { it.copy(albumCoverMix = value) } },
                 leadingIcon = { Icon(MeloIcons.Album, null, tint = MaterialTheme.colorScheme.secondary) },
             )
-            if (playerColours && s.playerArtworkGradient) {
+            if (PlayerRow.BACKDROP in rows && s.playerArtworkGradient) {
                 ThemeSelectorItem(
                     label = stringResource(R.string.settings_player_backdrop_title),
                     description = stringResource(R.string.settings_player_backdrop_subtitle),

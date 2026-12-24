@@ -130,7 +130,7 @@ internal fun FullPlayerSongMetadataSection(
             currentSongArtists = currentSongArtists,
             expansionFractionProvider = expansionFractionProvider,
             textColor = playerOnBaseColor,
-            artistTextColor = playerOnBaseColor.copy(alpha = PLAYER_ARTIST_INK_ALPHA),
+            artistTextColor = playerArtistInk(playerOnBaseColor),
             playerViewModel = playerViewModel,
             chipColor = chipColor,
             chipContentColor = chipContentColor,
@@ -169,7 +169,7 @@ internal fun SongMetadataDisplaySection(
             .fillMaxWidth()
             .heightIn(min = 70.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (`in`.melo.ui.theme.isMaterialDesign()) 8.dp else 12.dp)
     ) {
         song?.let { currentSong ->
             PlayerSongInfo(
@@ -199,6 +199,14 @@ internal fun SongMetadataDisplaySection(
                 contentAlignment = Alignment.Center,
             ) { Icon(imageVector = MeloIcons.Add, contentDescription = null, tint = chipContentColor) }
         }
+        if (`in`.melo.ui.theme.isMaterialDesign()) {
+            val size = if (showQueueButton) `in`.melo.presentation.material.GoogleTokens.BarButton else 48.dp
+            `in`.melo.presentation.material.GooglePlayerButton(R.drawable.rounded_lyrics_24, R.string.common_lyrics, onClickLyrics, size = size)
+            if (showQueueButton) `in`.melo.presentation.material.GooglePlayerButton(
+                R.drawable.rounded_queue_music_24, R.string.player_cd_open_queue, onClickQueue, size = size,
+            )
+            return@Row
+        }
         if (!showQueueButton) {
             Box(
                 modifier = Modifier
@@ -218,7 +226,7 @@ internal fun SongMetadataDisplaySection(
             Box(
                 modifier = Modifier
                     .size(height = 42.dp, width = 50.dp)
-                    .playerDockGlass(if (`in`.melo.ui.theme.isMaterialDesign()) CircleShape else MeloLayout.PanelShape, chipDark)
+                    .playerDockGlass(MeloLayout.PanelShape, chipDark)
                     .clickable { onClickLyrics() },
                 contentAlignment = Alignment.Center
             ) {
@@ -361,14 +369,19 @@ internal fun PlayerSongInfo(
 }
 
 /** The artist line's share of the player's ink: a step back from the title. */
-internal const val PLAYER_ARTIST_INK_ALPHA = 0.55f
+private const val PLAYER_ARTIST_INK_ALPHA = 0.55f
+
+/** The artist line's colour: a step back from the title, or on Google's solid page the title's own, set smaller. */
+@Composable
+internal fun playerArtistInk(ink: Color): Color =
+    if (`in`.melo.ui.theme.isMaterialDesign()) ink else ink.copy(alpha = PLAYER_ARTIST_INK_ALPHA)
 
 /** How long a new song's credits take to cross over the last one's. */
 private const val CREDITS_CROSSFADE_MS = 300
 
 /** The player's title type, shared with its copy that travels to the lyrics header. */
 @Composable
-internal fun playerTitleStyle(): TextStyle = MaterialTheme.typography.headlineSmall.copy(
+internal fun playerTitleStyle(): TextStyle = if (`in`.melo.ui.theme.isMaterialDesign()) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall.copy(
     fontWeight = FontWeight.Bold,
     fontFamily = GoogleSansRounded,
 )
@@ -385,7 +398,12 @@ internal fun playerArtistStyle(): TextStyle = MaterialTheme.typography.titleMedi
 private fun PlayerAddButton(song: Song, playerViewModel: PlayerViewModel, tint: Color, dark: Boolean, compact: Boolean) {
     val liked by playerViewModel.isCurrentSongFavorite.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf(false) }
-    Box(
+    if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleIconButton(
+        onClick = { picking = true },
+        colors = `in`.melo.presentation.material.googlePlayerControls(),
+        size = if (compact) `in`.melo.presentation.material.GoogleTokens.BarButton else 48.dp,
+    ) { Icon(if (liked) MeloIcons.CheckCircle else MeloIcons.Add, stringResource(R.string.playlist_add_to)) }
+    else Box(
         modifier = Modifier
             .then(if (compact) Modifier.size(height = 42.dp, width = 50.dp) else Modifier.size(48.dp))
             .playerDockGlass(CircleShape, dark)

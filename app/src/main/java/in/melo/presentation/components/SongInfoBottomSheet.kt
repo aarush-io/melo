@@ -143,7 +143,9 @@ fun SongInfoBottomSheet(
 ) {
     val context = LocalContext.current
     // Both the player's popover and a held tile draw the rows as a menu.
-    val menu = asMenu || held != null
+    // Google opens a sheet from the player too; only a held tile lifts into a menu there.
+    val google = `in`.melo.ui.theme.isMaterialDesign() && held == null
+    val menu = (asMenu && !google) || held != null
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val infoShape = MeloLayout.PanelShape
     val discovery by playerViewModel.model.discovery.collectAsStateWithLifecycle()
@@ -178,27 +180,45 @@ fun SongInfoBottomSheet(
                     MenuQuickTile(MeloIcons.Album, stringResource(R.string.song_menu_tile_album), dimmed = !catalogPages) { if (catalogPages) onNavigateToAlbum() }
                 }
                 ActionGroupSeparator()
-            } else SheetTrackHeader(
+            } else if (!google) SheetTrackHeader(
                 artwork = song.albumArtUriString,
                 title = song.title,
                 subtitle = listOf(song.displayArtist, formatDuration(song.duration)).filter { it.isNotBlank() }.joinToString(" · "),
             )
             val item = song.toMusic()
+            if (google) {
+                `in`.melo.presentation.material.GoogleSheetHeader(
+                    artwork = song.albumArtUriString,
+                    title = song.title,
+                    subtitle = listOf(song.displayArtist, formatDuration(song.duration)).filter { it.isNotBlank() }.joinToString(" · "),
+                    liked = isFavorite,
+                    onLike = if (canFavorite) onToggleFavorite else null,
+                )
+                `in`.melo.presentation.material.GoogleQuickActions(buildList {
+                    // Opened from the player, the song is already playing.
+                    if (!asMenu) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() })
+                    add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { onAddNextToQueue() })
+                    add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() })
+                    if (!song.isLocal) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) })
+                })
+                ActionGroupSeparator()
+            }
             val offerable by `in`.melo.playback.LosslessUpgrade.offerable.collectAsStateWithLifecycle()
             val searching by `in`.melo.playback.LosslessUpgrade.searching.collectAsStateWithLifecycle()
             if (offerable == song.id) {
                 val looking = searching == song.id
-                ActionRow(
+                ActionGroup { ActionRow(
                     icon = MeloIcons.Quality,
                     label = stringResource(if (looking) R.string.upgrade_searching else R.string.upgrade_quality),
                     enabled = !looking,
-                ) { `in`.melo.playback.LosslessUpgrade.askByHand(song.id); onDismiss() }
+                ) { `in`.melo.playback.LosslessUpgrade.askByHand(song.id); onDismiss() } }
                 ActionGroupSeparator()
             }
             var addingToPlaylist by remember { mutableStateOf(false) }
             if (addingToPlaylist) AddToLocalPlaylistSheet(item, playerViewModel) { addingToPlaylist = false }
             // The account actions lead, as what the menu is opened for; the queue rows follow.
-            if (!menu && canFavorite) {
+            ActionGroup {
+            if (!menu && !google && canFavorite) {
                 ActionRow(
                     icon = if (isFavorite) MeloIcons.Favorite else MeloIcons.FavoriteBorder,
                     label = stringResource(if (isFavorite) R.string.song_info_cd_remove_from_favorites else R.string.song_info_cd_add_to_favorites),
@@ -209,6 +229,7 @@ fun SongInfoBottomSheet(
             ActionRow(MeloIcons.PlaylistAdd, stringResource(if (menu) R.string.menu_add_to_playlist else R.string.playlist_add_to)) { addingToPlaylist = true }
             onRemoveFromPlaylist?.let { remove ->
                 ActionRow(MeloIcons.Delete, stringResource(R.string.playlist_remove_track)) { remove(); onDismiss() }
+            }
             }
             ActionGroupSeparator()
             val downloadRows: @Composable () -> Unit = {
@@ -236,15 +257,16 @@ fun SongInfoBottomSheet(
             val radioRow: @Composable () -> Unit = {
                 if (!song.isLocal) ActionRow(MeloIcons.Radio, stringResource(if (menu) R.string.menu_start_radio else R.string.radio), onClick = onStartRadio)
             }
+            ActionGroup {
             // As a menu, keeping it offline and a radio from it come first, then the queue.
             if (menu) {
                 downloadRows()
                 radioRow()
             }
             // The player's own popover is on the track already playing, so it has nothing to play.
-            if (!asMenu) ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() }
-            ActionRow(MeloIcons.PlaylistPlay, stringResource(if (menu) R.string.swipe_action_next else R.string.song_info_cd_queue_next)) { onAddNextToQueue() }
-            ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() }
+            if (!asMenu && !google) ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() }
+            if (!google) ActionRow(MeloIcons.PlaylistPlay, stringResource(if (menu) R.string.swipe_action_next else R.string.song_info_cd_queue_next)) { onAddNextToQueue() }
+            if (!google) ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() }
             if (!menu) radioRow()
             val pins by playerViewModel.model.pins.collectAsStateWithLifecycle()
             val isPinned = pins.any { it.id == item.id }
@@ -262,13 +284,15 @@ fun SongInfoBottomSheet(
             removeFromListTrigger?.let { ActionRow(MeloIcons.Delete, stringResource(R.string.remove_from_queue), onClick = it) }
             onRemoveFromDial?.let { remove -> ActionRow(MeloIcons.Delete, stringResource(R.string.home_dial_remove)) { remove(); onDismiss() } }
             if (!menu) downloadRows()
+            }
             ActionGroupSeparator()
+            ActionGroup {
             if (catalogPages && !menu) {
                 ActionRow(MeloIcons.Album, stringResource(R.string.open_album), value = song.album.takeIf { it.isNotBlank() }, onClick = onNavigateToAlbum)
-                ActionRow(MeloIcons.Person, stringResource(R.string.open_artist), onClick = onNavigateToArtist)
+                ActionRow(MeloIcons.Person, stringResource(R.string.open_artist), value = song.displayArtist.takeIf { google && it.isNotBlank() }, onClick = onNavigateToArtist)
             }
             if (menu) dislikeRow()
-            if (!song.isLocal) ActionRow(MeloIcons.Share, stringResource(if (menu) R.string.detail_share else R.string.song_info_cd_share_song_file)) { context.shareMusic(item) }
+            if (!song.isLocal && !google) ActionRow(MeloIcons.Share, stringResource(if (menu) R.string.detail_share else R.string.song_info_cd_share_song_file)) { context.shareMusic(item) }
             onAutomixOverview?.let { open -> ActionRow(MeloIcons.GraphicEq, stringResource(R.string.automix_overview)) { onDismiss(); open() } }
             automixEnabled?.let { on ->
                 ActionRow(
@@ -284,6 +308,7 @@ fun SongInfoBottomSheet(
             lyricsOffsetPage?.let { ActionRow(MeloIcons.Lyrics, stringResource(R.string.song_menu_lyrics_offset)) { page = PAGE_LYRICS } }
             if (preferredCanvas != null || onResetLyrics != null) {
                 ActionRow(MeloIcons.Settings, stringResource(R.string.song_menu_fixes)) { page = PAGE_FIXES }
+            }
             }
             if (!menu) Spacer(Modifier.height(24.dp))
     }
@@ -313,7 +338,7 @@ fun SongInfoBottomSheet(
             Column(Modifier.fillMaxWidth()) {
                 when (shown) {
                     PAGE_INFO -> MenuSubPage(stringResource(R.string.song_menu_info), song.title, { page = PAGE_ROWS }) { SongInfoPanel(song) }
-                    PAGE_FIXES -> MenuSubPage(stringResource(R.string.song_menu_fixes), null, { page = PAGE_ROWS }) {
+                    PAGE_FIXES -> MenuSubPage(stringResource(R.string.song_menu_fixes), null, { page = PAGE_ROWS }) { ActionGroup {
                         preferredCanvas?.let { current ->
                             val spotify = current == `in`.melo.data.preferences.AppSettings.CANVAS_SPOTIFY
                             ActionRow(
@@ -331,7 +356,7 @@ fun SongInfoBottomSheet(
                         onResetLyrics?.let { reset ->
                             ActionRow(MeloIcons.Restore, stringResource(R.string.song_menu_fixes_reset_lyrics)) { reset(); page = PAGE_ROWS }
                         }
-                    }
+                    } }
                     PAGE_TIMER -> MenuSubPage(stringResource(R.string.sleep_timer_title), null, { page = PAGE_ROWS }) {
                         IntrinsicFree { sleepTimerPage?.invoke { page = PAGE_ROWS; onDismiss() } }
                     }
@@ -348,7 +373,7 @@ fun SongInfoBottomSheet(
             // A tap on the lifted tile plays it, as a tap on the tile itself would have.
             `in`.melo.ui.glass.MeloHeldMenu(held, onDismiss = onDismiss, onPreviewClick = onPlaySong) { body() }
         }
-    } else if (asMenu) {
+    } else if (asMenu && !google) {
         CompositionLocalProvider(LocalMenuRows provides true) {
             `in`.melo.ui.glass.MeloMenuPopover(expanded = true, onDismiss = onDismiss) { body() }
         }
@@ -480,6 +505,15 @@ fun EntityOptionsSheet(
         CompositionLocalProvider(LocalMenuRows provides true) {
             `in`.melo.ui.glass.MeloHeldMenu(held, onDismiss = onDismiss, onPreviewClick = onOpen) {
                 EntityMenuRows(item, playerViewModel, onOpen, onStartRadio, onRemoveFromDial, onDismiss)
+            }
+        }
+        return
+    }
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        MeloBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                EntityMenuRows(item, playerViewModel, onOpen, onStartRadio, onRemoveFromDial, onDismiss)
+                Spacer(Modifier.height(24.dp))
             }
         }
         return
@@ -1077,11 +1111,31 @@ private fun ColumnScope.EntityMenuRows(
             },
         ) { onDismiss(); onOpen() }
     }
-    ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { playerViewModel.playItem(item); onDismiss() }
+    // On Google's sheet the first actions stand side by side under the header, which has the like.
+    val google = `in`.melo.ui.theme.isMaterialDesign() && !LocalMenuRows.current
+    if (google) {
+        `in`.melo.presentation.material.GoogleSheetHeader(
+            artwork = item.imageUrl,
+            title = item.title,
+            subtitle = item.subtitle.ifBlank { item.kind.label },
+            liked = isSaved,
+            onLike = if (canSave) ({ playerViewModel.model.toggleFavorite(item) }) else null,
+            shape = if (item.kind == MusicKind.Artist) CircleShape else `in`.melo.presentation.material.GoogleTokens.Tile,
+        )
+        `in`.melo.presentation.material.GoogleQuickActions(buildList {
+            add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { playerViewModel.playItem(item); onDismiss() })
+            add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { playerViewModel.addItemNext(item); onDismiss() })
+            add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { playerViewModel.addItemToQueue(item); onDismiss() })
+            if (canShare) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) })
+        })
+        ActionGroupSeparator()
+    }
+    ActionGroup {
+    if (!google) ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { playerViewModel.playItem(item); onDismiss() }
     ActionRow(MeloIcons.Shuffle, stringResource(R.string.common_shuffle)) { playerViewModel.shuffleItem(item); onDismiss() }
     if (hasRadio) ActionRow(MeloIcons.Radio, stringResource(R.string.menu_start_radio), onClick = onStartRadio)
-    ActionRow(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { playerViewModel.addItemNext(item); onDismiss() }
-    ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { playerViewModel.addItemToQueue(item); onDismiss() }
+    if (!google) ActionRow(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { playerViewModel.addItemNext(item); onDismiss() }
+    if (!google) ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { playerViewModel.addItemToQueue(item); onDismiss() }
     if (!isLocal) {
         val downloads by playerViewModel.downloadCollections.collectAsStateWithLifecycle()
         val preparations by playerViewModel.downloadPreparations.collectAsStateWithLifecycle()
@@ -1098,7 +1152,7 @@ private fun ColumnScope.EntityMenuRows(
         ) { playerViewModel.toggleDownloadItem(item) }
     }
     open()
-    if (canShare) ActionRow(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) }
+    if (canShare && !google) ActionRow(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) }
     val pins by playerViewModel.model.pins.collectAsStateWithLifecycle()
     val isPinned = pins.any { it.id == item.id }
     ActionRow(
@@ -1106,8 +1160,10 @@ private fun ColumnScope.EntityMenuRows(
         label = stringResource(if (isPinned) R.string.menu_remove_speed_dial else R.string.menu_add_speed_dial),
     ) { playerViewModel.togglePin(item) }
     onRemoveFromDial?.let { remove -> ActionRow(MeloIcons.Delete, stringResource(R.string.home_dial_remove)) { remove(); onDismiss() } }
+    }
     ActionGroupSeparator()
-    if (canSave) {
+    ActionGroup {
+    if (canSave && !google) {
         ActionRow(
             icon = if (isSaved) MeloIcons.Favorite else MeloIcons.FavoriteBorder,
             label = stringResource(if (isSaved) R.string.song_menu_tile_unlike else R.string.song_menu_tile_like),
@@ -1128,5 +1184,6 @@ private fun ColumnScope.EntityMenuRows(
         ActionRow(MeloIcons.TableChart, stringResource(R.string.playlist_export_csv_short)) { export(item) }
         if (inLibrary) ActionRow(MeloIcons.Delete, stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error) { deleting = true }
         if (deleting) DeletePlaylistDialog(playerViewModel.model, item, onDismiss = { deleting = false; onDismiss() })
+    }
     }
 }

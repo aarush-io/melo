@@ -55,7 +55,7 @@ internal enum class MorphPart { ART, TITLE, ARTIST }
 internal const val LYRICS_MORPH_MS = 420
 
 /** The lyrics header's cover, where the sleeve lands. */
-internal val LyricsHeaderArtCorner = 10.dp
+internal val LyricsHeaderArtCorner get() = if (`in`.melo.ui.theme.MeloDesign.material) 12.dp else 10.dp
 
 /**
  * One movement between the player and its lyrics: the cover shrinks from the player into the

@@ -147,7 +147,7 @@ fun Modifier.meloBarMaterial(shape: Shape, elevation: Dp = BarShadow): Modifier 
  */
 fun Modifier.meloPageGlass(shape: Shape): Modifier = composed {
     // Material: the one neutral container every round button and capsule wears.
-    if (`in`.melo.ui.theme.isMaterialDesign()) return@composed background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
+    if (`in`.melo.ui.theme.isMaterialDesign()) return@composed background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
     if (`in`.melo.ui.theme.isBrutalDesign()) return@composed brutalSurface(shape, MaterialTheme.colorScheme.surfaceContainer, `in`.melo.ui.theme.brutalInk(), shadow = `in`.melo.ui.theme.BrutalTokens.ShadowSmall)
     if (`in`.melo.ui.glass.LocalAppBackdrop.current != null) meloGlass(shape)
     else with(Modifier) { meloLightGlass(shape) }
@@ -167,6 +167,10 @@ fun MeloPageScaffold(
     barScrollsAway: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GooglePageScaffold(topBar, modifier, collapsing = barScrollsAway, content = content)
+        return
+    }
     val scrolled = rememberScrolledUnder()
     Scaffold(
         modifier = modifier.fillMaxSize().then(if (barScrollsAway) Modifier.nestedScroll(scrolled.connection) else Modifier),

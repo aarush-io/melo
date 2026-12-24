@@ -85,7 +85,7 @@ fun MeloShelfCard(
                 )
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .artworkOutline(shape),
+                .then(if (`in`.melo.ui.theme.isMaterialDesign()) Modifier else Modifier.artworkOutline(shape)),
             contentAlignment = Alignment.Center,
         ) {
             artwork()

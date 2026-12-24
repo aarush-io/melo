@@ -64,6 +64,16 @@ internal fun CompactTrackShelf(
             itemsIndexed(pages, key = { index, page -> "$index:${page.first().id}" }) { _, page ->
                 Column(Modifier.width(width)) {
                     page.forEachIndexed { row, track ->
+                        if (`in`.melo.ui.theme.isMaterialDesign()) {
+                            `in`.melo.presentation.material.RowSlot(row, page.size, gutter = 0.dp) {
+                                `in`.melo.presentation.material.GoogleArtworkRow(track.title, track.subtitle, track.imageUrl, { onClick(track) }, onLongClick = { onOptions(track) }) {
+                                    androidx.compose.material3.IconButton({ onOptions(track) }) {
+                                        Icon(MeloIcons.MoreVert, stringResource(R.string.player_cd_more_options), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                            return@forEachIndexed
+                        }
                         CompactTrackRow(track, { onClick(track) }, { onOptions(track) }, showSeparator = row < page.lastIndex)
                     }
                 }

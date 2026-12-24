@@ -260,7 +260,8 @@ internal fun rememberSheetVisualState(
 
     val actualCollapsedStateHorizontalPadding =
         // In line with the nav bar's edges under it.
-        if (navBarStyle == NavBarStyle.FULL_WIDTH) 20.dp else collapsedStateHorizontalPadding
+        if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleTokens.Gap
+        else if (navBarStyle == NavBarStyle.FULL_WIDTH) 20.dp else collapsedStateHorizontalPadding
     val collapsedStateHorizontalPaddingPx = remember(actualCollapsedStateHorizontalPadding, density) {
         with(density) { actualCollapsedStateHorizontalPadding.toPx() }
     }

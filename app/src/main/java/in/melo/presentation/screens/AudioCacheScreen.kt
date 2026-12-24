@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.barInset
 import `in`.melo.presentation.components.MeloTopBar
 import `in`.melo.presentation.icons.MeloIcons
 import androidx.compose.foundation.background
@@ -100,13 +101,13 @@ internal fun AudioCacheScreen(model: MeloModel, navController: NavHostController
     `in`.melo.presentation.components.MeloPageScaffold(
         topBar = {
             MeloTopBar(
-                title = { Text(stringResource(R.string.audio_cache_title), fontFamily = GoogleSansRounded, modifier = Modifier.padding(start = 8.dp)) },
+                title = { `in`.melo.presentation.components.MeloBarTitle(stringResource(R.string.audio_cache_title)) },
                 navigationIcon = {
                     `in`.melo.presentation.components.MeloIconButton(
                         icon = MeloIcons.ArrowBack,
                         contentDescription = stringResource(R.string.common_back),
                         onClick = { navController.popBackStack() },
-                        modifier = Modifier.padding(start = MeloLayout.Space2),
+                        modifier = Modifier.barInset(start = MeloLayout.Space2),
                     )
                 },
             )

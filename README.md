@@ -51,7 +51,7 @@ On a computer? [**Melo Desktop**](https://github.com/aarush-io/melo-desktop) is 
 
 <br />
 
-<img src="docs/assets/img/readme/melo-hero.png" width="100%" alt="Melo: the artist dial, Now Playing and the Speed Dial on Home" />
+<img src="docs/assets/img/readme/melo-hero.png" width="100%" alt="Melo: Home in the Google look, Now Playing in the Melo look and the Speed Dial in the Brutalist look" />
 
 </div>
 
@@ -125,13 +125,15 @@ To compare, run `apksigner verify --print-certs Melo-vX.Y.Z.apk` from the Androi
 
 <div align="center">
 
-<img src="docs/assets/img/readme/home.png" width="100%" alt="Home: the Speed Dial, the artist dial, Explore and Podcasts" />
+<img src="docs/assets/img/readme/looks.png" width="100%" alt="Four looks: Melo, Google, Apple and Brutalist" />
 
-<img src="docs/assets/img/readme/library.png" width="100%" alt="Library and search: search results, the library and an artist page" />
+<img src="docs/assets/img/readme/home.png" width="32%" alt="Home: the Speed Dial, moods and mixes" />
+<img src="docs/assets/img/readme/colours.png" width="32%" alt="The player takes its colours from the cover" />
+<img src="docs/assets/img/readme/lyrics.png" width="32%" alt="Synced lyrics that follow the song" />
 
-<img src="docs/assets/img/readme/player.png" width="100%" alt="Player: Now Playing with colours from the artwork, and the queue" />
-
-<img src="docs/assets/img/readme/customize.png" width="100%" alt="Make it yours: Appearance with app icons and Liquid Glass, and Settings" />
+<img src="docs/assets/img/readme/queue.png" width="32%" alt="An album page and a queue you can reorder" />
+<img src="docs/assets/img/readme/search.png" width="32%" alt="Search results and an artist page" />
+<img src="docs/assets/img/readme/podcasts.png" width="32%" alt="Podcasts and a LibriVox audiobook" />
 
 </div>
 
@@ -166,6 +168,7 @@ To compare, run `apksigner verify --print-certs Melo-vX.Y.Z.apk` from the Androi
 - **Bit-perfect output.** Send audio to a USB DAC unchanged, at each track's own sample rate.
 
 ### Make it yours
+- **Four looks.** Melo, Google, Apple or Brutalist. Pick one and the whole app changes with it.
 - **Five app icons.** Mint, Ice Blue, Amethyst, Emerald and Monochrome. The splash screen opens in the colour you pick.
 - **Liquid Glass.** Adjust transparency, blur, saturation and tint, or switch to a solid style.
 - **Equalizer, volume normalization and gestures**, from swipe actions to the start tab.
@@ -222,6 +225,7 @@ Bug reports, device testing, documentation and code are all welcome. Start with 
 - [Resona](https://github.com/code-saksham-hash/Resona) — YouTube Music integration.
 - [Kizzy](https://github.com/dead8309/Kizzy) — Discord Rich Presence.
 - [Doto](https://github.com/google/fonts/tree/main/ofl/doto) — wordmark font (SIL Open Font License).
+- [Google Sans Flex](https://github.com/google/fonts/tree/main/ofl/googlesansflex) — typeface of the Google theme (SIL Open Font License).
 
 ## Disclaimer and legal
 

@@ -113,6 +113,7 @@ import `in`.melo.presentation.components.MeloButton
 import `in`.melo.presentation.components.MeloButtonSize
 import `in`.melo.presentation.components.MeloButtonStyle
 import `in`.melo.presentation.components.MeloCard
+import `in`.melo.presentation.material.GoogleRowText
 
 
 /**
@@ -203,6 +204,8 @@ fun SettingsSection(
     title: String?,
     icon: @Composable () -> Unit = {},
     footer: String? = null,
+    /** Under Google, the colour every icon of the group stands on. */
+    tone: `in`.melo.presentation.material.GoogleTone = `in`.melo.presentation.material.GoogleTone.SECONDARY,
     content: @Composable () -> Unit,
 ) {
     SettingsMatchScope(title) {
@@ -215,7 +218,7 @@ fun SettingsSection(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = MeloLayout.PageGutter, top = MeloLayout.Space4, bottom = MeloLayout.Space2)
+                    modifier = Modifier.padding(start = MeloLayout.Space2, bottom = MeloLayout.Space2)
                         .semantics { heading() },
                 ) else if (title != null) Text(
                     text = title.uppercase(),
@@ -230,7 +233,9 @@ fun SettingsSection(
             },
         ) {
             Column {
-                `in`.melo.presentation.components.MeloGroupedList { content() }
+                androidx.compose.runtime.CompositionLocalProvider(LocalSettingsTone provides tone) {
+                    `in`.melo.presentation.components.MeloGroupedList { content() }
+                }
                 if (showFooter) SettingsFootnote(footer!!, Modifier.padding(top = MeloLayout.Space1))
             }
         }
@@ -247,6 +252,9 @@ fun SettingsFootnote(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(horizontal = MeloLayout.PageGutter).padding(top = MeloLayout.Space1),
     )
 }
+
+/** The colour a Google settings group's icons stand on. */
+private val LocalSettingsTone = androidx.compose.runtime.staticCompositionLocalOf { `in`.melo.presentation.material.GoogleTone.SECONDARY }
 
 private val SettingsTileSize = 30.dp
 private val SettingsRowMinHeight = 52.dp
@@ -272,21 +280,31 @@ internal fun SettingsRow(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val dim = if (enabled) 1f else MeloAlpha.Disabled
+    val google = `in`.melo.ui.theme.isMaterialDesign()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = SettingsRowMinHeight)
-            .padding(horizontal = MeloLayout.PageGutter, vertical = 10.dp),
+            .heightIn(min = if (google) `in`.melo.presentation.material.GoogleTokens.RowMinHeight else SettingsRowMinHeight)
+            .padding(horizontal = if (google) MeloLayout.Space3 else MeloLayout.PageGutter, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
     ) {
         if (leadingIcon != null) {
-            Box(Modifier.graphicsLayer { alpha = dim }) { SettingsIconTile { leadingIcon() } }
+            Box(Modifier.graphicsLayer { alpha = dim }) {
+                if (google) `in`.melo.presentation.material.GoogleIconDisc(LocalSettingsTone.current) {
+                    // Rows tint their icons for the page; on the disc they take the disc's own ink.
+                    val ink = androidx.compose.material3.LocalContentColor.current
+                    val colors = MaterialTheme.colorScheme
+                    MaterialTheme(colors.copy(onSurface = ink, onSurfaceVariant = ink, primary = ink, secondary = ink), content = leadingIcon)
+                }
+                else SettingsIconTile { leadingIcon() }
+            }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (google) FontWeight.Medium else null,
                 color = titleColor.copy(alpha = titleColor.alpha * dim),
             )
             if (!subtitle.isNullOrBlank()) {
@@ -484,8 +502,10 @@ fun ThemeSelectorItem(
             onClick = { showSheet = true },
     ) {
         // Title and value only; the description is the note under the options in the sheet.
-        SettingsRow(title = label, subtitle = null, leadingIcon = leadingIcon) {
-            Text(
+        // Google sets the value under the title, where a long one has room.
+        val google = `in`.melo.ui.theme.isMaterialDesign()
+        SettingsRow(title = label, subtitle = if (google) selectedOption else null, leadingIcon = leadingIcon) {
+            if (!google) Text(
                 text = selectedOption,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -605,17 +625,17 @@ private fun MaterialOptionsSheet(
         Column(Modifier.padding(bottom = MeloLayout.Space6)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .padding(top = MeloLayout.Space2, bottom = MeloLayout.Space2)
+                    .padding(horizontal = MeloLayout.PageGutter)
+                    .padding(top = MeloLayout.Space2, bottom = if (note.isNullOrBlank()) MeloLayout.Space4 else MeloLayout.Space1)
                     .semantics { heading() },
             )
             if (!note.isNullOrBlank()) Text(
                 text = note,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = MeloLayout.Space3),
+                modifier = Modifier.padding(horizontal = MeloLayout.PageGutter).padding(bottom = MeloLayout.Space4),
             )
             Column(
                 Modifier
@@ -623,24 +643,16 @@ private fun MaterialOptionsSheet(
                     .verticalScroll(rememberScrollState())
                     .selectableGroup(),
             ) {
-                options.forEach { (key, optionLabel) ->
+                options.entries.forEachIndexed { index, (key, optionLabel) ->
                     val isSelected = key == selectedKey
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(key) })
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // The row is the target and reads the state, so the button itself takes no clicks.
-                        if (`in`.melo.ui.theme.isBrutalDesign()) BrutalRadioMark(isSelected)
-                        else androidx.compose.material3.RadioButton(selected = isSelected, onClick = null)
-                        Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                            Text(optionLabel, style = MaterialTheme.typography.bodyLarge)
-                            details[key]?.let {
-                                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                    `in`.melo.presentation.material.RowSlot(index, options.size) {
+                        `in`.melo.presentation.material.GoogleRow(
+                            active = isSelected, chosen = isSelected, role = Role.RadioButton, onClick = { onSelect(key) },
+                            minHeight = 56.dp, endPadding = MeloLayout.Space4,
+                        ) {
+                            // The row is the target and reads the state, so the button itself takes no clicks.
+                            androidx.compose.material3.RadioButton(selected = isSelected, onClick = null, modifier = Modifier.padding(horizontal = 4.dp))
+                            GoogleRowText(optionLabel, details[key], active = isSelected, titleLines = 3, supportingLines = 4)
                         }
                     }
                 }

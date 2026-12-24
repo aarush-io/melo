@@ -119,7 +119,32 @@ internal fun FullPlayerControlsSection(
             }
         }
     ) {
-        Column(
+        if (`in`.melo.ui.theme.isMaterialDesign()) {
+            // A short screen gives up the buttons' height before anything else.
+            val short = `in`.melo.sharedui.adaptive.currentWindowLayout.height < 700.dp
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                AnimatedPlaybackControls(
+                    isPlayingProvider = isPlayingProvider,
+                    isBufferingProvider = isBufferingProvider,
+                    onPrevious = onPrevious,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    height = if (short) 64.dp else 80.dp,
+                )
+                Spacer(Modifier.height(12.dp + toggleGap))
+                `in`.melo.presentation.material.GooglePlayerToggles(
+                    shuffleOn = isShuffleEnabledProvider(),
+                    shuffleBusy = shuffleTransitionInProgress,
+                    repeatMode = repeatModeProvider(),
+                    liked = isFavoriteProvider(),
+                    autoplayOn = autoplayOnProvider(),
+                    onShuffle = onShuffleToggle,
+                    onRepeat = onRepeatToggle,
+                    onLike = onFavoriteToggle,
+                    onAutoplay = onAutoplayToggle,
+                )
+            }
+        } else Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AnimatedPlaybackControls(
@@ -218,7 +243,8 @@ private const val PLAYER_FROST_BLUR_DP = 20f
  */
 @Composable
 internal fun Modifier.playerDockGlass(shape: Shape, dark: Boolean, veil: Color = Color.Transparent): Modifier {
-    if (`in`.melo.ui.theme.isMaterialDesign()) return this.materialPlayerContainer(shape, dark, veil)
+    // Google's quiet buttons are the player scheme's own surface, solid over the page and over a cover.
+    if (`in`.melo.ui.theme.isMaterialDesign()) return this.clip(shape).background(LocalMaterialTheme.current.surface, shape)
     if (`in`.melo.ui.theme.isBrutalDesign()) return this.brutalPlayerContainer(shape)
     val backdrop = LocalPlayerGlassBackdrop.current
     val edge = surfaceEdgeColor(dark)
@@ -268,24 +294,6 @@ internal fun Modifier.playerDockGlass(shape: Shape, dark: Boolean, veil: Color =
 }
 
 /**
- * Google's player buttons: a flat tonal container from the player's own colour scheme, with no rim
- * or sheen. When the caller asks for the other brightness than the scheme's (white glyphs over the
- * cover), the container follows that ask so the glyph still reads.
- */
-@Composable
-private fun Modifier.materialPlayerContainer(shape: Shape, dark: Boolean, veil: Color): Modifier {
-    val scheme = LocalMaterialTheme.current
-    val schemeDark = scheme.surface.luminance() < 0.5f
-    val base = when {
-        dark == schemeDark -> scheme.surfaceContainerHighest
-        dark -> scheme.inverseSurface
-        else -> scheme.inverseOnSurface
-    }
-    val fill = veil.compositeOver(base.copy(alpha = MATERIAL_PLAYER_CONTAINER_ALPHA))
-    return this.clip(shape).background(fill, shape)
-}
-
-/**
  * Neo-Brutalism's player buttons: a solid raised block on the paper, outlined in ink with a small
  * hard shadow, like a key on a physical device.
  */
@@ -299,9 +307,6 @@ private fun Modifier.brutalPlayerContainer(shape: Shape): Modifier {
         shadow = `in`.melo.ui.theme.BrutalTokens.ShadowSmall,
     )
 }
-
-/** Slightly see-through, so the album colours behind the player still tint the buttons. */
-private const val MATERIAL_PLAYER_CONTAINER_ALPHA = 0.88f
 
 internal data class TransportButtonColors(
     val container: Color,
@@ -341,20 +346,17 @@ private fun BottomToggleRow(
     val queueOpen by remember { derivedStateOf { `in`.melo.presentation.components.QueueDeck.shown >= 0.5f } }
     val reducedMotion = `in`.melo.presentation.utils.LocalReducedMotion.current
     val rowCorners = 60.dp
+    // Neo-Brutalism draws the row as one outlined pill. Google has its own row, GooglePlayerToggles.
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
-    // Neo-Brutalism draws the row as one outlined pill, as round as Google's.
-    val material = `in`.melo.ui.theme.isMaterialDesign() || brutal
-    // Under Google the row sits on a tonal container, so its idle buttons need no fill of their own.
-    val onGlass = !material && LocalPlayerGlassBackdrop.current != null
-    val inactiveBg = if (onGlass || material) Color.Transparent else LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
+    val onGlass = !brutal && LocalPlayerGlassBackdrop.current != null
+    val inactiveBg = if (onGlass || brutal) Color.Transparent else LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
     val inactiveContentColor = when {
         brutal -> LocalMaterialTheme.current.onSurface
-        material -> LocalMaterialTheme.current.onSurfaceVariant
         onGlass -> rememberPlayerInk()
         else -> LocalMaterialTheme.current.onSurface
     }
     val rowShape: Shape = when {
-        material -> androidx.compose.foundation.shape.CircleShape
+        brutal -> androidx.compose.foundation.shape.CircleShape
         onGlass -> RoundedCornerShape(rowCorners)
         else -> AbsoluteSmoothCornerShape(
             cornerRadiusBL = rowCorners,
@@ -393,7 +395,7 @@ private fun BottomToggleRow(
                 .fillMaxWidth()
                 .padding(6.dp)
                 .clip(
-                    if (material) androidx.compose.foundation.shape.CircleShape else AbsoluteSmoothCornerShape(
+                    if (brutal) androidx.compose.foundation.shape.CircleShape else AbsoluteSmoothCornerShape(
                         cornerRadiusBL = rowCorners,
                         smoothnessAsPercentTR = 60,
                         cornerRadiusBR = rowCorners,

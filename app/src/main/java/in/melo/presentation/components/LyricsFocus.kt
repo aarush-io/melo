@@ -541,7 +541,7 @@ private fun FocusedLyricRow(
     val pickFill by animateFloatAsState(if (picked) 1f else 0f, tween(MeloMotion.Fast), label = "lyricPicked")
     val alpha by animateFloatAsState(lineAlpha, settle, label = "lyricAlpha")
     val blurPx by animateFloatAsState(blur.value, settle, label = "lyricBlur")
-    val glow by animateFloatAsState(if (isFocused && !picking) GlowAlpha else 0f, tween(MeloMotion.Slow), label = "lyricGlow")
+    val glow by animateFloatAsState(if (isFocused && !picking && !`in`.melo.ui.theme.isMaterialDesign()) GlowAlpha else 0f, tween(MeloMotion.Slow), label = "lyricGlow")
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(

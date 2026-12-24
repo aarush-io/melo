@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -87,6 +88,8 @@ import `in`.melo.presentation.components.ListeningShelfPlaceholder
 import `in`.melo.presentation.components.MiniPlayerHeight
 import `in`.melo.presentation.components.MusicOptionsHost
 import `in`.melo.presentation.components.SmartImage
+import `in`.melo.presentation.material.container
+import `in`.melo.presentation.material.onContainer
 import `in`.melo.presentation.navigation.Screen
 import `in`.melo.presentation.navigation.navigateSafely
 import `in`.melo.presentation.navigation.openMusic
@@ -108,13 +111,14 @@ fun YouTubeExploreScreen(model: MeloModel, navController: NavHostController, pad
     LaunchedEffect(model) { model.refreshYouTubeExplore() }
     // The title scrolls away with the page rather than staying as a filled bar over
     // it, leaving only a soft fade under the status bar.
+    val google = `in`.melo.ui.theme.isMaterialDesign()
     val topBarScroll = `in`.melo.presentation.components.rememberScrolledUnder()
     LaunchedEffect(state.selected?.key) { topBarScroll.reset() }
     Scaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(topBarScroll.connection),
+        modifier = Modifier.fillMaxSize().then(if (google) Modifier else Modifier.nestedScroll(topBarScroll.connection)),
         containerColor = `in`.melo.presentation.components.pageBackground(),
         topBar = {
-            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, topBarScroll.offsetPx.toInt()) }) {
+            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, if (google) 0 else topBarScroll.offsetPx.toInt()) }) {
             HomeGradientTopBar(
                 onSettingsClick = { navController.navigateSafely(Screen.Settings.route) },
                 onHistoryClick = { navController.navigateSafely(Screen.History.route) },
@@ -128,7 +132,7 @@ fun YouTubeExploreScreen(model: MeloModel, navController: NavHostController, pad
                 title = stringResource(R.string.explore_title),
             )
             }
-            `in`.melo.presentation.components.StatusBarFade { topBarScroll.fraction }
+            if (!google) `in`.melo.presentation.components.StatusBarFade { topBarScroll.fraction }
         },
     ) { innerPadding ->
         MeloPullToRefreshBox(
@@ -283,6 +287,22 @@ private fun ExploreCategoryCard(
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(category.key, category.imageUrl) { if (category.imageUrl == null) onVisible() }
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        // Every genre keeps its own of the theme's colours.
+        val tone = `in`.melo.presentation.material.GoogleTone.entries[(category.title.hashCode() and Int.MAX_VALUE) % `in`.melo.presentation.material.GoogleTone.entries.size]
+        with(`in`.melo.presentation.material.GoogleTokens) {
+            Row(
+                modifier.heightIn(min = 72.dp).clip(Tile).background(tone.container())
+                    .combinedClickable(onClick = onClick, role = androidx.compose.ui.semantics.Role.Button).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(category.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = tone.onContainer(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                category.imageUrl?.let { SmartImage(it, contentDescription = null, shape = Cover, modifier = Modifier.size(56.dp)) }
+            }
+        }
+        return
+    }
     val foreground = if (LocalMeloDarkTheme.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary
     val base = remember(category.stripeColor, category.title) {
         category.stripeColor?.let { Color(it) } ?: exploreFallbackColor(category.title)

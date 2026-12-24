@@ -146,6 +146,10 @@ import `in`.melo.ui.theme.MeloLayout
 
 @Composable
 fun SearchResultSectionHeader(title: String, onOpen: (() -> Unit)? = null) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleSectionHeader(title, Modifier.padding(top = 12.dp), onOpen)
+        return
+    }
     `in`.melo.presentation.components.MeloSectionHeader(title, onOpen = onOpen, contentPadding = PaddingValues(horizontal = 4.dp))
 }
 
@@ -163,6 +167,10 @@ fun SearchTopResultCard(
     onPlay: () -> Unit,
     onMenu: () -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleTopResult(title, subtitle, imageModel, round, onOpen, onPlay, onMenu)
+        return
+    }
     `in`.melo.presentation.components.MeloCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth()
@@ -338,6 +346,26 @@ fun SearchFilterChip(
     )
 }
 
+/** Where a remembered result comes from, as in the result list. A multi-service playlist has no single source. */
+internal fun searchHistorySource(item: Music): `in`.melo.data.MusicSource? = when {
+    item.id.startsWith(`in`.melo.data.LOCAL_PLAYLIST_PREFIX) -> null
+    item.id.startsWith(`in`.melo.data.youtube.YTM_PLAYLIST_PREFIX) -> `in`.melo.data.MusicSource.YouTubeMusic
+    else -> `in`.melo.data.musicSourceOf(item.id)
+}
+
+/** What a remembered result is, and whose. */
+@Composable
+internal fun searchHistoryLine(item: Music): String {
+    val kind = stringResource(when (item.kind) {
+        MusicKind.Track -> R.string.search_history_kind_track
+        MusicKind.Album -> R.string.search_history_kind_album
+        MusicKind.Artist -> R.string.search_history_kind_artist
+        else -> R.string.search_history_kind_playlist
+    })
+    val detail = item.subtitle.takeIf { it.isNotBlank() && item.kind != MusicKind.Artist }
+    return listOfNotNull(kind, detail).joinToString(" • ")
+}
+
 /** What was opened or played from search, with its picture, kind and a button to remove it. */
 @Composable
 fun SearchResultHistoryList(
@@ -379,25 +407,13 @@ fun SearchResultHistoryList(
                     )
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val kind = stringResource(when (item.kind) {
-                            MusicKind.Track -> R.string.search_history_kind_track
-                            MusicKind.Album -> R.string.search_history_kind_album
-                            MusicKind.Artist -> R.string.search_history_kind_artist
-                            else -> R.string.search_history_kind_playlist
-                        })
-                        val detail = item.subtitle.takeIf { it.isNotBlank() && item.kind != MusicKind.Artist }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            // Where the result comes from, as in the result list. A multi-service playlist has no single source.
-                            val source = when {
-                                item.id.startsWith(`in`.melo.data.LOCAL_PLAYLIST_PREFIX) -> null
-                                item.id.startsWith(`in`.melo.data.youtube.YTM_PLAYLIST_PREFIX) -> `in`.melo.data.MusicSource.YouTubeMusic
-                                else -> `in`.melo.data.musicSourceOf(item.id)
-                            }
+                            val source = searchHistorySource(item)
                             if (source != null && `in`.melo.presentation.components.LocalSourceBadges.current) {
                                 `in`.melo.presentation.components.SourceBadge(source, Modifier.padding(end = MeloLayout.Space2),
                                     MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(listOfNotNull(kind, detail).joinToString(" • "), style = MaterialTheme.typography.bodySmall,
+                            Text(searchHistoryLine(item), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }

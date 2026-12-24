@@ -86,10 +86,10 @@ object MeloLayout {
     // In the Material design each corner is the nearest step of Material's shape scale
     // (see [MaterialShapeScale]), so every surface takes the theme's shapes.
     val CornerTiny: Dp get() = pick(4.dp, MaterialShapeScale.ExtraSmall)
-    val CornerSmall: Dp get() = pick(6.dp, MaterialShapeScale.Small)
+    val CornerSmall: Dp get() = pick(6.dp, MaterialShapeScale.Medium)
     val CornerArtwork: Dp get() = pick(8.dp, MaterialShapeScale.Medium)
     val CornerControl: Dp get() = pick(10.dp, MaterialShapeScale.Medium)
-    val CornerCard: Dp get() = pick(12.dp, MaterialShapeScale.Medium)
+    val CornerCard: Dp get() = pick(12.dp, MaterialShapeScale.LargeIncreased)
     val CornerRow: Dp get() = pick(14.dp, MaterialShapeScale.Large)
     val CornerTile: Dp get() = pick(16.dp, MaterialShapeScale.Large)
     val CornerGroup: Dp get() = pick(18.dp, MaterialShapeScale.Large)
@@ -117,9 +117,9 @@ object MeloLayout {
     )
 
     private val materialShapes = ShapeSet(
-        smallArtwork = RoundedCornerShape(MaterialShapeScale.Small),
-        artwork = RoundedCornerShape(MaterialShapeScale.Medium),
-        card = RoundedCornerShape(MaterialShapeScale.Medium),
+        smallArtwork = RoundedCornerShape(MaterialShapeScale.Medium),
+        artwork = RoundedCornerShape(MaterialShapeScale.Large),
+        card = RoundedCornerShape(MaterialShapeScale.LargeIncreased),
         panel = RoundedCornerShape(MaterialShapeScale.LargeIncreased),
         sheet = RoundedCornerShape(topStart = MaterialShapeScale.ExtraLarge, topEnd = MaterialShapeScale.ExtraLarge),
     )
@@ -199,4 +199,6 @@ object MeloLayout {
 fun Modifier.artworkOutline(shape: Shape = MeloLayout.ArtworkShape, width: Dp = 1.dp): Modifier =
     // Neo-Brutalism frames every cover in the ink border.
     if (isBrutalDesign()) border(BrutalTokens.Border, brutalInk(), shape)
+    // Google draws covers without a frame.
+    else if (isMaterialDesign()) this
     else border(width, MaterialTheme.colorScheme.artworkOutline, shape)

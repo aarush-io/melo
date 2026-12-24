@@ -148,7 +148,7 @@ fun AudiobooksScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = innerPadding.calculateTopPadding() + 8.dp, bottom = tabPadding.calculateBottomPadding() + 38.dp + MiniPlayerHeight),
-            verticalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
+            verticalArrangement = Arrangement.spacedBy(if (`in`.melo.ui.theme.isMaterialDesign()) 0.dp else MeloLayout.Space3),
         ) {
             item(key = "audiobook_search") {
                 MeloTextField(
@@ -207,11 +207,11 @@ fun AudiobooksScreen(
                     )
                 }
             }
-            items(books, key = { "book:${it.id}" }) { book ->
-                BookRow(book) { navController.navigateSafely(Screen.AudiobookDetail.createRoute(book.id)) }
+            itemsIndexed(books, key = { _, book -> "book:${book.id}" }) { index, book ->
+                `in`.melo.presentation.material.RowSlot(index, books.size) { BookRow(book) { navController.navigateSafely(Screen.AudiobookDetail.createRoute(book.id)) } }
             }
             if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().padding(top = if (`in`.melo.ui.theme.isMaterialDesign()) 16.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     MeloButton(
                         text = stringResource(if (loadingMore) R.string.podcasts_loading_more else R.string.podcasts_load_more),
                         enabled = !loadingMore,
@@ -251,6 +251,10 @@ fun AudiobooksScreen(
 
 @Composable
 private fun BookRow(book: AudiobookSummary, onClick: () -> Unit) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleArtworkRow(book.title, listOf(book.author, runtimeLabel(book.runtime)).filter(String::isNotBlank).joinToString(" · "), book.coverUrl, onClick)
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -330,6 +334,120 @@ fun AudiobookDetailScreen(model: MeloModel, navController: NavHostController, bo
         }
     }
 
+    val google = `in`.melo.ui.theme.isMaterialDesign()
+    val inset = if (google) Modifier.padding(horizontal = 16.dp, vertical = 6.dp) else Modifier
+    val body: androidx.compose.foundation.lazy.LazyListScope.(Audiobook) -> Unit = { shown ->
+            item(key = "book_play") {
+                val resumeAt = bookmark?.let { mark -> shown.chapters.indexOfFirst { it.fileName == mark.fileName }.takeIf { it >= 0 } }
+                Column(inset, verticalArrangement = Arrangement.spacedBy(MeloLayout.Space2)) {
+                    MeloButton(
+                        text = if (resumeAt != null && bookmark != null) {
+                            stringResource(R.string.audiobooks_resume, shown.chapters[resumeAt].title, clock(bookmark.positionMs))
+                        } else stringResource(R.string.audiobooks_start),
+                        icon = MeloIcons.PlayArrow,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            if (resumeAt != null && bookmark != null) playBook(context, model, shown, resumeAt, bookmark.positionMs)
+                            else playBook(context, model, shown, 0, 0)
+                        },
+                    )
+                    if (resumeAt != null && bookmark != null) {
+                        val listened = (shown.chapters.take(resumeAt).sumOf { it.durationSec ?: 0 } * 1000L + bookmark.positionMs)
+                        val total = shown.chapters.sumOf { it.durationSec ?: 0 } * 1000L
+                        if (total > 0) {
+                            MeloProgressBar(
+                                progress = { (listened.toFloat() / total).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        MeloButton(
+                            text = stringResource(R.string.audiobooks_start_over),
+                            style = MeloButtonStyle.Text,
+                            size = MeloButtonSize.Medium,
+                            onClick = { playBook(context, model, shown, 0, 0) },
+                        )
+                    }
+                }
+            }
+            if (shown.description.isNotBlank()) item(key = "book_description") {
+                Text(
+                    shown.description,
+                    modifier = inset
+                        .fillMaxWidth()
+                        .animateContentSize()
+                        .clickable(onClickLabel = stringResource(if (expanded) R.string.audiobooks_show_less else R.string.audiobooks_show_more)) {
+                            expanded = !expanded
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (expanded) Int.MAX_VALUE else 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            item(key = "book_chapters_title") {
+                if (google) `in`.melo.presentation.material.GoogleSectionHeader(stringResource(R.string.audiobooks_chapters))
+                else Text(stringResource(R.string.audiobooks_chapters), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            }
+            itemsIndexed(shown.chapters, key = { _, chapter -> chapter.fileName }) { index, chapter ->
+                val current = chapter.fileName == (playingChapter ?: bookmark?.fileName)
+                `in`.melo.presentation.material.RowSlot(index, shown.chapters.size) { ChapterRow(
+                    number = index + 1,
+                    title = chapter.title,
+                    duration = chapter.durationSec?.let { clock(it * 1000L) }.orEmpty(),
+                    current = current,
+                    onClick = {
+                        // The chapter the bookmark is in resumes; any other starts from its beginning.
+                        val at = if (bookmark?.fileName == chapter.fileName) bookmark.positionMs else 0L
+                        playBook(context, model, shown, index, at)
+                    },
+                ) }
+            }
+            item(key = "book_credit") {
+                Text(
+                    stringResource(R.string.audiobooks_credit),
+                    modifier = inset.padding(vertical = MeloLayout.Space2),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+    }
+    if (google) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val settings by model.ui.settings.collectAsStateWithLifecycle()
+        val dark = `in`.melo.ui.theme.LocalMeloDarkTheme.current
+        val palette = rememberPagePalette(book?.coverUrl.takeIf { settings.detailPageTint }, dark)
+        MaterialTheme(colorScheme = pageScheme(palette, settings.detailPageTint, dark)) {
+            `in`.melo.presentation.material.GoogleDetailPage(
+                title = book?.title ?: stringResource(R.string.audiobooks_title),
+                listState = listState,
+                onBack = { navController.navigateUp() },
+                bottomPadding = MiniPlayerHeight + 24.dp,
+                header = {
+                    book?.let { shown ->
+                        `in`.melo.presentation.material.GoogleCoverHeader(
+                            shown.coverUrl, shown.title, shown.author,
+                            listOf(
+                                pluralStringResource(R.plurals.audiobooks_chapter_count, shown.chapters.size, shown.chapters.size),
+                                runtimeLabel(shown.runtime), languageName(shown.language),
+                            ).filter(String::isNotBlank).joinToString(" · "),
+                        )
+                    }
+                },
+            ) {
+                val shown = book
+                if (shown != null) body(shown)
+                else if (failed) item(key = "book_error") {
+                    ListeningStatusCard(
+                        title = stringResource(R.string.audiobooks_error_title),
+                        message = stringResource(R.string.audiobooks_book_error_body),
+                        action = stringResource(R.string.podcasts_retry),
+                        onAction = { retry += 1 },
+                    )
+                } else item(key = "book_loading") { `in`.melo.presentation.material.GoogleRowSkeleton(6) }
+            }
+        }
+        return
+    }
     `in`.melo.presentation.components.MeloPageScaffold(
         topBar = {
             MeloTopBar(
@@ -384,84 +502,21 @@ fun AudiobookDetailScreen(model: MeloModel, navController: NavHostController, bo
                     }
                 }
             }
-            item(key = "book_play") {
-                val resumeAt = bookmark?.let { mark -> shown.chapters.indexOfFirst { it.fileName == mark.fileName }.takeIf { it >= 0 } }
-                Column(verticalArrangement = Arrangement.spacedBy(MeloLayout.Space2)) {
-                    MeloButton(
-                        text = if (resumeAt != null && bookmark != null) {
-                            stringResource(R.string.audiobooks_resume, shown.chapters[resumeAt].title, clock(bookmark.positionMs))
-                        } else stringResource(R.string.audiobooks_start),
-                        icon = MeloIcons.PlayArrow,
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            if (resumeAt != null && bookmark != null) playBook(context, model, shown, resumeAt, bookmark.positionMs)
-                            else playBook(context, model, shown, 0, 0)
-                        },
-                    )
-                    if (resumeAt != null && bookmark != null) {
-                        val listened = (shown.chapters.take(resumeAt).sumOf { it.durationSec ?: 0 } * 1000L + bookmark.positionMs)
-                        val total = shown.chapters.sumOf { it.durationSec ?: 0 } * 1000L
-                        if (total > 0) {
-                            MeloProgressBar(
-                                progress = { (listened.toFloat() / total).coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        MeloButton(
-                            text = stringResource(R.string.audiobooks_start_over),
-                            style = MeloButtonStyle.Text,
-                            size = MeloButtonSize.Medium,
-                            onClick = { playBook(context, model, shown, 0, 0) },
-                        )
-                    }
-                }
-            }
-            if (shown.description.isNotBlank()) item(key = "book_description") {
-                Text(
-                    shown.description,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateContentSize()
-                        .clickable(onClickLabel = stringResource(if (expanded) R.string.audiobooks_show_less else R.string.audiobooks_show_more)) {
-                            expanded = !expanded
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (expanded) Int.MAX_VALUE else 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            item(key = "book_chapters_title") {
-                Text(stringResource(R.string.audiobooks_chapters), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            }
-            itemsIndexed(shown.chapters, key = { _, chapter -> chapter.fileName }) { index, chapter ->
-                val current = chapter.fileName == (playingChapter ?: bookmark?.fileName)
-                ChapterRow(
-                    number = index + 1,
-                    title = chapter.title,
-                    duration = chapter.durationSec?.let { clock(it * 1000L) }.orEmpty(),
-                    current = current,
-                    onClick = {
-                        // The chapter the bookmark is in resumes; any other starts from its beginning.
-                        val at = if (bookmark?.fileName == chapter.fileName) bookmark.positionMs else 0L
-                        playBook(context, model, shown, index, at)
-                    },
-                )
-            }
-            item(key = "book_credit") {
-                Text(
-                    stringResource(R.string.audiobooks_credit),
-                    modifier = Modifier.padding(vertical = MeloLayout.Space2),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            body(shown)
         }
     }
 }
 
 @Composable
 private fun ChapterRow(number: Int, title: String, duration: String, current: Boolean, onClick: () -> Unit) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleRow(active = current, onClick = onClick) {
+            Text(number.toString(), Modifier.width(28.dp), style = MaterialTheme.typography.labelLarge, color = `in`.melo.presentation.material.googleSupportingColor(current))
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (duration.isNotEmpty()) Text(duration, style = MaterialTheme.typography.bodyMedium, color = `in`.melo.presentation.material.googleSupportingColor(current))
+        }
+        return
+    }
     Surface(
         modifier = Modifier
             .fillMaxWidth()

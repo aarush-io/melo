@@ -216,6 +216,7 @@ private fun <T> rememberOffMain(vararg keys: Any?, compute: () -> T): T? {
 @Composable
 fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingValues: PaddingValues) {
     val ui = model.ui
+    val google = `in`.melo.ui.theme.isMaterialDesign()
     val library by model.library.collectAsStateWithLifecycle()
     val stable by ui.stablePlayerState.collectAsStateWithLifecycle()
     val discovery by model.discovery.collectAsStateWithLifecycle()
@@ -452,31 +453,72 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
 
     // The large "Library" title shrinks into a small one on a see-through bar as the
     // shelves scroll; the tab chips stay pinned under it on the same material.
+    // Each section opens with its title large.
+    val sectionBar = if (google) androidx.compose.runtime.key(sectionKey) { androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior() } else null
+    val toggleSearch: () -> Unit = {
+        if (librarySearchOpen) {
+            librarySearchOpen = false
+            librarySearchQuery = ""
+            searchKeyboard?.hide()
+        } else librarySearchOpen = true
+    }
+    val shuffleSection: () -> Unit = shuffle@{
+        if (currentTab == LibraryTabId.DOWNLOADS) {
+            ui.playSongsShuffled(downloads.values.filter { it.isComplete && it.track.id !in hidden && it.track.matchesLibrarySearch(searchQuery) }.map { it.track.toSong() }, downloadsTitle)
+            return@shuffle
+        }
+        if (currentTab == LibraryTabId.LOCAL) {
+            ui.playSongsShuffled(filteredLocalTracks.orEmpty().map { it.toSong() }, localTitle)
+            return@shuffle
+        }
+        if (content == null) return@shuffle
+        when (currentTab) {
+            LibraryTabId.LIKED -> ui.playSongsShuffled(filteredLikedTracks.orEmpty().map { it.toSong() }, ui.likedSongs.title)
+            LibraryTabId.ALBUMS -> filteredAlbums.orEmpty().randomOrNull()?.let(ui::shuffleItem)
+            LibraryTabId.ARTISTS -> filteredArtists.orEmpty().randomOrNull()?.let(ui::shuffleItem)
+            else -> Unit
+        }
+    }
     Scaffold(
         modifier = Modifier
-            .background(brush = gradientBrush),
+            .background(brush = gradientBrush)
+            .then(if (sectionBar != null && section != null) Modifier.nestedScroll(sectionBar.nestedScrollConnection) else Modifier),
         containerColor = `in`.melo.presentation.components.pageBackground(),
         floatingActionButton = {
             // Material 3: a new playlist is the Playlists tab's primary action, so it gets the FAB.
             if (`in`.melo.ui.theme.isMaterialDesign() && section != null && currentTab == LibraryTabId.PLAYLISTS && selection == null) {
                 // It sits above the mini player only while one is showing.
                 val fabHasSong by model.ui.derivedHasSong.collectAsStateWithLifecycle()
-                androidx.compose.material3.FloatingActionButton(
-                    onClick = { creatingPlaylist = true },
+                `in`.melo.presentation.material.GoogleFabMenu(
+                    description = stringResource(R.string.library_cd_create_new_playlist),
+                    actions = listOf(
+                        `in`.melo.presentation.material.GoogleQuickAction(MeloIcons.Link, stringResource(R.string.playlist_import)) { importing = true },
+                        `in`.melo.presentation.material.GoogleQuickAction(MeloIcons.Add, stringResource(R.string.spotify_playlist_new)) { creatingPlaylist = true },
+                    ),
                     modifier = Modifier.padding(
                         bottom = paddingValues.calculateBottomPadding() + if (fabHasSong) MiniPlayerHeight else 0.dp
                     ),
-                ) {
-                    androidx.compose.material3.Icon(
-                        MeloIcons.Add,
-                        contentDescription = stringResource(R.string.library_cd_create_new_playlist),
-                    )
-                }
+                )
             }
         },
         topBar = {
             // No fill behind the header: the list starts below it, so nothing ever runs under it.
-            Column {
+            if (sectionBar != null && section != null) androidx.compose.runtime.CompositionLocalProvider(`in`.melo.presentation.material.LocalPageBar provides sectionBar) {
+                `in`.melo.presentation.material.GoogleSectionBar(
+                    title = stringResource(section.titleRes),
+                    picked = if (selection != null) selectedTracks.size else null,
+                    allPicked = selectedTracks.size >= visibleTracks.size,
+                    onBack = { sectionKey = null },
+                    onSearch = toggleSearch,
+                    onSort = if (options.isNotEmpty() || canFilter) ({ showSortSheet = true }) else null,
+                    sorted = currentSources.isNotEmpty(),
+                    onMore = { showMoreMenu = true },
+                    moreMenu = { LibraryMoreMenu(showMoreMenu, moreActions) { showMoreMenu = false } },
+                    onPickAll = { selection = visibleTracks.mapTo(HashSet(), Music::id) },
+                    onPickNone = { selection = emptySet() },
+                    onDonePicking = { selection = null },
+                )
+            } else Column {
                 // The same title bar as Home, Explore and Podcasts: large title beside the actions,
                 // staying put (and full size) while the shelves scroll under it.
                 HomeGradientTopBar(
@@ -504,7 +546,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                     shape = androidx.compose.ui.graphics.RectangleShape
                 ) {
                     Column(Modifier.fillMaxSize()) {
-                        if (section != null) androidx.compose.animation.Crossfade(selection != null, label = "libraryHeader") { picking ->
+                        if (section != null && !google) androidx.compose.animation.Crossfade(selection != null, label = "libraryHeader") { picking ->
                             if (picking) SelectionHeader(
                                 count = selectedTracks.size,
                                 total = visibleTracks.size,
@@ -519,32 +561,12 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                                     modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
                                     onMainActionClick = {
                                         if (currentTab == LibraryTabId.PLAYLISTS) { creatingPlaylist = true; return@LibraryActionRow }
-                                        if (currentTab == LibraryTabId.DOWNLOADS) {
-                                            ui.playSongsShuffled(downloads.values.filter { it.isComplete && it.track.id !in hidden && it.track.matchesLibrarySearch(searchQuery) }.map { it.track.toSong() }, downloadsTitle)
-                                            return@LibraryActionRow
-                                        }
-                                        if (currentTab == LibraryTabId.LOCAL) {
-                                            ui.playSongsShuffled(filteredLocalTracks.orEmpty().map { it.toSong() }, localTitle)
-                                            return@LibraryActionRow
-                                        }
-                                        if (content == null) return@LibraryActionRow
-                                        when (currentTab) {
-                                            LibraryTabId.LIKED -> ui.playSongsShuffled(filteredLikedTracks.orEmpty().map { it.toSong() }, ui.likedSongs.title)
-                                            LibraryTabId.ALBUMS -> filteredAlbums.orEmpty().randomOrNull()?.let(ui::shuffleItem)
-                                            LibraryTabId.ARTISTS -> filteredArtists.orEmpty().randomOrNull()?.let(ui::shuffleItem)
-                                            else -> Unit
-                                        }
+                                        shuffleSection()
                                     },
                                     iconRotation = 0f,
                                     showSearchButton = true,
                                     isSearchOpen = librarySearchOpen,
-                                    onSearchClick = {
-                                        if (librarySearchOpen) {
-                                            librarySearchOpen = false
-                                            librarySearchQuery = ""
-                                            searchKeyboard?.hide()
-                                        } else librarySearchOpen = true
-                                    },
+                                    onSearchClick = toggleSearch,
                                     showSortButton = options.isNotEmpty() || canFilter,
                                     onSortClick = { showSortSheet = true },
                                     isPlaylistTab = currentTab == LibraryTabId.PLAYLISTS,
@@ -559,7 +581,15 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                             }
                         }
                         if (section != null) {
-                            ActiveFilterCapsule(
+                            if (google) {
+                                val names = LibrarySource.entries.filter { it in currentSources }.map { it.label() }
+                                if (selection == null) `in`.melo.presentation.material.GoogleSectionActions(
+                                    onShuffle = if (currentTab != LibraryTabId.PLAYLISTS) shuffleSection else null,
+                                    filter = names.joinToString(", ").ifEmpty { null },
+                                    onFilter = { showSortSheet = true },
+                                    onClearFilter = { setSources(currentTab, emptySet()) },
+                                )
+                            } else ActiveFilterCapsule(
                                 sources = currentSources,
                                 onOpen = { showSortSheet = true },
                                 onClear = { setSources(currentTab, emptySet()) },
@@ -567,7 +597,14 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                             LibraryStatusLine(refreshingSources, scanning, scanResult, model.localSync::clearResult)
                         }
                         if (librarySearchOpen) {
-                            MeloTextField(
+                            if (google) `in`.melo.presentation.material.GoogleSearchField(
+                                query = librarySearchQuery,
+                                onQueryChange = { librarySearchQuery = it },
+                                placeholder = stringResource(R.string.library_search_hint, stringResource(currentTab.titleRes)),
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                focusRequester = searchFocusRequester,
+                                onSubmit = { searchKeyboard?.hide() },
+                            ) else MeloTextField(
                                 value = librarySearchQuery,
                                 onValueChange = { librarySearchQuery = it },
                                 modifier = Modifier.fillMaxWidth()
@@ -620,6 +657,14 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                                     onImport = { importing = true },
                                     onOpen = open,
                                     onLongPress = pin,
+                                    counts = mapOf(
+                                        LibraryTabId.PLAYLISTS to allPlaylists.size,
+                                        LibraryTabId.LIKED to (content?.savedTrackCount ?: 0),
+                                        LibraryTabId.ALBUMS to content?.albums.orEmpty().size,
+                                        LibraryTabId.ARTISTS to content?.artists.orEmpty().size,
+                                        LibraryTabId.LOCAL to localTracks.size,
+                                        LibraryTabId.DOWNLOADS to downloadCollections.size,
+                                    ),
                                 )
                             } else if (currentTab == LibraryTabId.DOWNLOADS && content == null) {
                                 DownloadsTab(ui, navController, downloadsTitle, listBottom, filteredDownloadCollections, searchQuery, selection, toggle)
@@ -811,8 +856,9 @@ private fun PlaylistsTab(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        items(rows, key = Music::id) { item ->
+        itemsIndexed(rows, key = { _, item -> item.id }) { index, item ->
             ReorderableItem(reorderState, key = item.id, enabled = reorderable) { dragging ->
+                `in`.melo.presentation.material.RowSlot(index, rows.size) {
                 val lift by androidx.compose.animation.core.animateDpAsState(if (dragging) 6.dp else 0.dp, label = "playlistLift")
                 Surface(
                     color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
@@ -826,7 +872,7 @@ private fun PlaylistsTab(
                         isFolder = item.id in folderIds,
                         trailing = if (reorderable) ({
                             Box(
-                                Modifier.size(40.dp).draggableHandle(
+                                Modifier.size(if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleTokens.Target else 40.dp).draggableHandle(
                                     onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
                                 ),
                                 contentAlignment = Alignment.Center,
@@ -835,6 +881,7 @@ private fun PlaylistsTab(
                             }
                         }) else null,
                     )
+                }
                 }
             }
         }
@@ -856,13 +903,15 @@ private fun AlbumsTab(
             contentPadding = PaddingValues(top = 4.dp, bottom = bottom),
             verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
         ) {
-            items(albums, key = Music::id) { item ->
-                AlbumListItem(
-                    album = item.toAlbum(),
-                    albumColorSchemePairFlow = ui.getAlbumColorSchemeFlow(item.imageUrl.orEmpty()),
-                    onClick = { open(item) },
-                    onLongPress = { onLongPress(item) },
-                )
+            itemsIndexed(albums, key = { _, item -> item.id }) { index, item ->
+                `in`.melo.presentation.material.RowSlot(index, albums.size) {
+                    AlbumListItem(
+                        album = item.toAlbum(),
+                        albumColorSchemePairFlow = ui.getAlbumColorSchemeFlow(item.imageUrl.orEmpty()),
+                        onClick = { open(item) },
+                        onLongPress = { onLongPress(item) },
+                    )
+                }
             }
         }
     } else {
@@ -892,8 +941,10 @@ private fun ArtistsTab(artists: List<Music>, bottom: Dp, open: (Music) -> Unit, 
         contentPadding = PaddingValues(top = 4.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
     ) {
-        items(artists, key = Music::id) { item ->
-            ArtistListItem(artist = item.toArtist(), onClick = { open(item) }, onLongPress = { onLongPress(item) })
+        itemsIndexed(artists, key = { _, item -> item.id }) { index, item ->
+            `in`.melo.presentation.material.RowSlot(index, artists.size) {
+                ArtistListItem(artist = item.toArtist(), onClick = { open(item) }, onLongPress = { onLongPress(item) })
+            }
         }
     }
 }
@@ -959,9 +1010,9 @@ private fun LikedTab(
                     }
                 }
             }
-            itemsIndexed(songs, key = { index, song -> "$index-${song.id}" }) { _, song ->
+            itemsIndexed(songs, key = { index, song -> "$index-${song.id}" }) { index, song ->
                 val current = stable.currentSong?.id == song.id
-                EnhancedSongListItem(
+                `in`.melo.presentation.material.RowSlot(index, songs.size) { EnhancedSongListItem(
                     song = song,
                     isPlaying = current && stable.isPlaying,
                     isCurrentSong = current,
@@ -970,7 +1021,7 @@ private fun LikedTab(
                     onMoreOptionsClick = { selected = it },
                     onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
                     onClick = { if (selection != null) onToggle(song.id) else ui.playSongs(songs, song, ui.likedSongs.title) },
-                )
+                ) }
             }
             // Pages still being read for a sort or filter: say so at the list's end.
             if (readingAll && moreToRead) item(key = "liked_reading") {
@@ -1002,6 +1053,10 @@ private fun LocalTab(
     val songs = remember(tracks) { tracks.map { it.toSong() } }
     var selected by remember { mutableStateOf<Song?>(null) }
     when {
+        !allowed && `in`.melo.ui.theme.isMaterialDesign() -> `in`.melo.presentation.material.GoogleStateView(
+            MeloIcons.Folder, stringResource(R.string.local_permission_title), Modifier.padding(top = 48.dp),
+            action = stringResource(R.string.local_permission_action), onAction = { request.launch(LocalLibrary.PERMISSION) },
+        )
         !allowed -> Column(
             Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.Center,
@@ -1017,6 +1072,7 @@ private fun LocalTab(
         }
         songs.isEmpty() -> {
             if (searchQuery.isNotBlank()) LibrarySearchEmptyState(searchQuery, Modifier.fillMaxSize())
+            else if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleStateView(MeloIcons.Folder, stringResource(R.string.local_empty), Modifier.padding(top = 48.dp))
             else Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.local_empty))
             }
@@ -1026,9 +1082,9 @@ private fun LocalTab(
             contentPadding = PaddingValues(top = 4.dp, bottom = bottom),
             verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
         ) {
-            items(songs, key = { it.id }) { song ->
+            itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
                 val current = stable.currentSong?.id == song.id
-                EnhancedSongListItem(
+                `in`.melo.presentation.material.RowSlot(index, songs.size) { EnhancedSongListItem(
                     song = song,
                     isPlaying = current && stable.isPlaying,
                     isCurrentSong = current,
@@ -1037,11 +1093,18 @@ private fun LocalTab(
                     onMoreOptionsClick = { selected = it },
                     onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
                     onClick = { if (selection != null) onToggle(song.id) else ui.playSongs(songs, song, title) },
-                )
+                ) }
             }
         }
     }
     SongOptionsHost(ui, navController, selected, songs, title) { selected = null }
+}
+
+/** The name over a group of rows in Downloads. */
+@Composable
+private fun GroupHeading(text: String) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleGroupLabel(text, Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
+    else Text(text, Modifier.padding(horizontal = 8.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
@@ -1062,6 +1125,7 @@ private fun DownloadsTab(
     var options by remember { mutableStateOf<Music?>(null) }
     if (entries.isEmpty()) {
         if (searchQuery.isNotBlank()) LibrarySearchEmptyState(searchQuery, Modifier.fillMaxSize())
+        else if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleStateView(MeloIcons.Downloaded, stringResource(R.string.downloads_empty), Modifier.padding(top = 48.dp))
         else Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.downloads_empty)) }
         return
     }
@@ -1076,11 +1140,11 @@ private fun DownloadsTab(
         )
         groups.forEach { (heading, group) ->
             if (group.isNotEmpty()) item(key = "heading:$heading") {
-                Text(stringResource(heading), Modifier.padding(horizontal = 8.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium)
+                GroupHeading(stringResource(heading))
             }
-            items(group, key = { it.collection.item.id }) { entry ->
+            itemsIndexed(group, key = { _, entry -> entry.collection.item.id }) { index, entry ->
                 val item = entry.collection.item
-                Column {
+                `in`.melo.presentation.material.RowSlot(index, group.size) { Column {
                     if (item.kind == MusicKind.Album) AlbumListItem(
                         album = item.toAlbum().copy(songCount = entry.total),
                         albumColorSchemePairFlow = ui.getAlbumColorSchemeFlow(item.imageUrl.orEmpty()),
@@ -1088,23 +1152,23 @@ private fun DownloadsTab(
                     else PlaylistItem(playlist = item.toPlaylist().copy(description = formatSongCount(entry.total)),
                         onClick = { navController.openMusic(ui, item) }, onLongPress = { options = item })
                     `in`.melo.presentation.components.CollectionDownloadProgress(ui, item)
-                }
+                } }
             }
         }
         if (singles.isNotEmpty()) item(key = "single_heading") {
-            Text(stringResource(R.string.downloads_singles), Modifier.padding(horizontal = 8.dp, vertical = 12.dp), style = MaterialTheme.typography.titleMedium)
+            GroupHeading(stringResource(R.string.downloads_singles))
         }
-        items(singles, key = { it.collection.item.id }) { entry ->
+        itemsIndexed(singles, key = { _, entry -> entry.collection.item.id }) { index, entry ->
             val song = entry.collection.item.toSong()
             val current = stable.currentSong?.id == song.id
-            Column {
+            `in`.melo.presentation.material.RowSlot(index, singles.size) { Column {
                 EnhancedSongListItem(song = song, isPlaying = current && stable.isPlaying, isCurrentSong = current,
                     isSelectionMode = selection != null, isSelected = selection?.contains(song.id) == true,
                     onMoreOptionsClick = { selected = it },
                     onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
                     onClick = { if (selection != null) onToggle(song.id) else if (entry.isComplete) ui.playSongs(songs, song, title) })
                 `in`.melo.presentation.components.CollectionDownloadProgress(ui, entry.collection.item)
-            }
+            } }
         }
     }
     SongOptionsHost(ui, navController, selected, songs, title) { selected = null }
@@ -1113,6 +1177,11 @@ private fun DownloadsTab(
 
 @Composable
 private fun LibrarySearchEmptyState(query: String, modifier: Modifier = Modifier) {
+    if (`in`.melo.ui.theme.isMaterialDesign()) {
+        `in`.melo.presentation.material.GoogleStateView(MeloIcons.Search, stringResource(R.string.library_search_no_results, query), Modifier.padding(top = 32.dp),
+            message = stringResource(R.string.library_search_no_results_body))
+        return
+    }
     val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     Box(
         modifier.padding(24.dp),
