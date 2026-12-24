@@ -1,0 +1,23 @@
+# Ahead-of-time compiled on install (through ProfileInstaller for APKs installed outside Play),
+# so Home's first scroll does not run its composables in the interpreter while the JIT warms up.
+HSPLin/melo/MainActivity**;->**(**)**
+HSPLin/melo/MeloModel**;->**(**)**
+HSPLin/melo/presentation/screens/Home**;->**(**)**
+HSPLin/melo/presentation/screens/ForYou**;->**(**)**
+HSPLin/melo/presentation/screens/CompactTrackShelf**;->**(**)**
+HSPLin/melo/presentation/screens/MeloLayout**;->**(**)**
+HSPLin/melo/presentation/screens/LibraryLanding**;->**(**)**
+HSPLin/melo/presentation/components/**;->**(**)**
+HSPLin/melo/presentation/navigation/**;->**(**)**
+HSPLin/melo/presentation/icons/**;->**(**)**
+HSPLin/melo/presentation/utils/**;->**(**)**
+HSPLin/melo/presentation/viewmodel/PlayerViewModel**;->**(**)**
+HSPLin/melo/ui/**;->**(**)**
+HSPLin/melo/sharedui/**;->**(**)**
+HSPLin/melo/data/Music**;->**(**)**
+HSPLin/melo/data/HomeRecommendation**;->**(**)**
+HSPLin/melo/data/YouTubeHome**;->**(**)**
+HSPLin/melo/data/MixesDial**;->**(**)**
+HSPLin/melo/data/ArtistDialFill**;->**(**)**
+HSPLin/melo/data/NetworkMonitor**;->**(**)**
+HSPLcoil/**;->**(**)**
