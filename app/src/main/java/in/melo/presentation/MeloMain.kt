@@ -769,7 +769,10 @@ private fun SidePlayerPane(
             showEmpty = true
         }
     }
-    val divider = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    // Neo-Brutalism rules the pane off from the pages with its own thick ink line.
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
+    val divider = if (brutal) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val dividerWidth = if (brutal) `in`.melo.ui.theme.BrutalTokens.Heavy else 1.dp
     val emptyBackground = MaterialTheme.colorScheme.surfaceContainerLowest
     Box(
         modifier
@@ -787,7 +790,7 @@ private fun SidePlayerPane(
                 drawRect(
                     divider,
                     topLeft = androidx.compose.ui.geometry.Offset(left, 0f),
-                    size = androidx.compose.ui.geometry.Size(1.dp.toPx(), size.height),
+                    size = androidx.compose.ui.geometry.Size(dividerWidth.toPx(), size.height),
                 )
             }
             // Touches in the pane stay in it, never reaching the pages under a full-screen player.
@@ -803,7 +806,7 @@ private fun SidePlayerPane(
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 androidx.compose.material3.Icon(
                     `in`.melo.presentation.icons.meloPainter(R.drawable.ic_melo_mark), null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    tint = if (brutal) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(56.dp),
                 )
                 androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))

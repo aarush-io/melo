@@ -444,8 +444,6 @@ private fun ThinTrack(fraction: () -> Float, fill: Color, empty: Color, rim: Col
 }
 
 
-private val BrutalTrackHeight = 10.dp
-
 private val SliderTrackHeight = 5.dp
 private val SliderThumbWidth = 34.dp
 private val SliderThumbHeight = 22.dp

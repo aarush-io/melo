@@ -1042,7 +1042,8 @@ internal fun FullPlayerAlbumCoverSection(
             // A cover from edge to edge stops at a hard line instead of fading into the page.
             .then(if (!brutal || !fullBleed) Modifier else if (sideways) Modifier.ruleAfter(heavy) else Modifier.ruleAbove(heavy).ruleBelow(heavy))
             .fillMaxWidth()
-            .padding(vertical = if (fullBleed) 0.dp else 8.dp)
+            // Neo-Brutalism's framed cover is given an exact square, which a margin here would cut into.
+            .padding(vertical = if (fullBleed || brutal) 0.dp else 8.dp)
     ) {
         // Full screen, the cover takes whatever height it is given down to the deck, cropped to fill.
         val carouselHeight = if (fullBleed) {

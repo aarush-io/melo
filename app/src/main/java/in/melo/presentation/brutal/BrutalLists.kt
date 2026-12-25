@@ -41,7 +41,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,6 +104,7 @@ fun BrutalRow(
     val held by source.collectIsPressedAsState()
     val shown = if (active) BrutalFill.PLAY else fill
     val pair = if (held && enabled && onClick != null) shown.pressed() else shown.colors()
+    val ink = if (enabled) pair.content else pair.content.copy(alpha = MeloAlpha.Disabled)
     val lines = LocalRowLines.current
     LeadLayout(
         leadWidth, minHeight,
@@ -116,10 +116,11 @@ fun BrutalRow(
             .then(if (chosen != null) Modifier.semantics { selected = chosen } else Modifier)
             .then(if (onClick != null) Modifier.longPressMenuClickable(onClick, onLongClick, enabled, role, source) else Modifier)
             .then(if (lines.sides) Modifier.ruleSides() else Modifier),
-        lead = lead,
+        // A number at the start reads on the row's own colour, as its words do.
+        lead = lead?.let { { CompositionLocalProvider(LocalContentColor provides ink, content = it) } },
     ) {
         CompositionLocalProvider(
-            LocalContentColor provides if (enabled) pair.content else pair.content.copy(alpha = MeloAlpha.Disabled),
+            LocalContentColor provides ink,
             LocalBrutalFill provides if (held && enabled && onClick != null) BrutalFill.CHOSEN else shown,
         ) {
             Row(
@@ -323,44 +324,10 @@ fun BrutalStateView(
     }
 }
 
-/** One line across the top of a page that still works: offline, or a refresh that failed. */
-@Composable
-fun BrutalBanner(icon: ImageVector, text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
-    val pair = BrutalFill.SUNK.colors()
-    Row(
-        modifier.fillMaxWidth().background(pair.ground).ruleBelow().heightIn(min = Brutal.Target).padding(start = 14.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, Modifier.size(22.dp), pair.content)
-        Text(text, Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.titleSmall, color = pair.content)
-        if (action != null) BrutalTextKey(action, onAction, color = pair.content)
-    }
-}
-
 /** A cell standing in for something still loading, in its real size. It does not move. */
 @Composable
 fun BrutalSkeleton(modifier: Modifier = Modifier) {
     Box(modifier.hatched())
-}
-
-/** A wait of unknown length: three blocks filling in turn, and nothing for the first moment. */
-@Composable
-fun BrutalLoading(modifier: Modifier = Modifier, delayMillis: Long = 200) {
-    var shown by remember { mutableStateOf(delayMillis == 0L) }
-    var at by remember { mutableIntStateOf(0) }
-    val still = LocalReducedMotion.current
-    LaunchedEffect(still) {
-        delay(delayMillis)
-        shown = true
-        while (!still) { delay(200); at = (at + 1) % 3 }
-    }
-    Box(modifier.fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
-        if (shown) RuledBlock(shadow = 0.dp) {
-            RuledRow { repeat(3) { Box(Modifier.size(20.dp).background(if (it == at) Brutal.ink else Brutal.cell)) } }
-        }
-    }
 }
 
 /** Rows still loading, in the shape of the list they will be. */

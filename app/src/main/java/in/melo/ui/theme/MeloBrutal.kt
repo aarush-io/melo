@@ -53,7 +53,6 @@ object BrutalPalette {
     val PaperRaised = Color(0xFFFFFFFF)
     val PaperSunk = Color(0xFFFFF0CC)
     val Yellow = Color(0xFFFFD84D)
-    val Cobalt = Color(0xFF2F5BFF)
     val Lime = Color(0xFFB8F23E)
     val Coral = Color(0xFFFF6B3D)
     val Sky = Color(0xFF7FB2FF)
@@ -69,7 +68,6 @@ object BrutalPalette {
     val NightSecondInk = Color(0xFFCFC4A8)
     val NightShadow = Color(0xFF7A7058)
     val NightRed = Color(0xFFFF8A7A)
-    val NightCobalt = Color(0xFF8FA8FF)
 }
 
 /**

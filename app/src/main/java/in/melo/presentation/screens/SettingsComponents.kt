@@ -26,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -851,32 +850,6 @@ fun SettingsAccountRow(title: String, subtitle: String, picture: @Composable () 
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             trailing()
-        }
-    }
-}
-
-/**
- * Neo-Brutalism's radio mark: a paper circle outlined in ink, with a filled ink-rimmed dot in the
- * accent when chosen. Drawn only; the row it sits in is the target and reads the state.
- */
-@Composable
-private fun BrutalRadioMark(selected: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    androidx.compose.foundation.layout.Box(
-        Modifier
-            .padding(1.dp)
-            .size(22.dp)
-            .background(scheme.surfaceContainer, androidx.compose.foundation.shape.CircleShape)
-            .border(`in`.melo.ui.theme.BrutalTokens.Border, scheme.outline, androidx.compose.foundation.shape.CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            androidx.compose.foundation.layout.Box(
-                Modifier
-                    .size(10.dp)
-                    .background(scheme.primary, androidx.compose.foundation.shape.CircleShape)
-                    .border(1.5.dp, scheme.outline, androidx.compose.foundation.shape.CircleShape),
-            )
         }
     }
 }

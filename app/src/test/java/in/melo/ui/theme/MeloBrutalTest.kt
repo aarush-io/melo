@@ -118,8 +118,6 @@ class MeloBrutalTest {
             assertTrue(contrast(BrutalPalette.Ink, tab) >= 4.5f)
             assertTrue(contrast(tab, BrutalPalette.NightPaper) >= 4.5f)
         }
-        assertTrue(contrast(BrutalPalette.Cobalt, BrutalPalette.Paper) >= 4.5f)
-        assertTrue(contrast(BrutalPalette.NightCobalt, BrutalPalette.NightPaper) >= 4.5f)
     }
 
     @Test fun thePlayerIsYellowByDayAndDarkAtNight() {
