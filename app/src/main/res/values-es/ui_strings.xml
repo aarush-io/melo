@@ -329,6 +329,10 @@
     <string name="settings_ambient_background_subtitle">Color suave de la canción que suena detrás de cada página.</string>
     <string name="settings_disable_blur_all_over_subtitle">Desactiva el desenfoque detrás del reproductor, las letras y las páginas. Ahorra batería en teléfonos antiguos.</string>
     <string name="settings_disable_blur_all_over_title">Desactivar desenfoque</string>
+    <string name="settings_ambient_motion_title">Movimiento del fondo</string>
+    <string name="settings_ambient_motion_subtitle">Se calma: el color se mueve unos segundos tras una página o canción nueva y luego se queda quieto. Así ahorra batería.</string>
+    <string name="settings_ambient_motion_settles">Se calma</string>
+    <string name="settings_ambient_motion_moving">Siempre en movimiento</string>
     <string name="settings_export_backup_title">Exportar una copia de seguridad</string>
     <string name="settings_haptic_feedback_subtitle">Vibración sutil para las acciones.</string>
     <string name="settings_haptic_feedback_title">Respuesta háptica</string>

@@ -557,8 +557,7 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
             )
             if (s.surfaceStyle == `in`.melo.ui.glass.MeloSurfaceStyle.GLASS.key &&
                 DesignSettings.shows(DesignOnlySetting.GLASS_OPTIONS, s.designSystem)) GlassOptionSliders(s, update)
-            if (DesignSettings.shows(DesignOnlySetting.AMBIENT_BACKGROUND, s.designSystem)) SwitchSettingItem(stringResource(R.string.settings_ambient_background_title), stringResource(R.string.settings_ambient_background_subtitle), s.ambientBackground, { v -> update { it.copy(ambientBackground = v) } }, leadingIcon = { Icon(MeloIcons.ColorPalette, null, tint = MaterialTheme.colorScheme.secondary) })
-            SwitchSettingItem(stringResource(R.string.settings_disable_blur_all_over_title), stringResource(R.string.settings_disable_blur_all_over_subtitle), s.disableBlur, { v -> update { it.copy(disableBlur = v) } }, leadingIcon = { Icon(MeloIcons.BlurOff, null, tint = MaterialTheme.colorScheme.secondary) })
+            MotionRows(s, model)
         }
         SettingsSection(title = stringResource(R.string.settings_lists_section)) {
             SwitchSettingItem(stringResource(R.string.settings_compact_lists_title), stringResource(R.string.settings_compact_lists_subtitle), s.compactLists, { v -> update { it.copy(compactLists = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_view_week_24), null, tint = MaterialTheme.colorScheme.secondary) })
@@ -566,6 +565,28 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
             SwitchSettingItem(stringResource(R.string.settings_quality_lists_title), stringResource(R.string.settings_quality_lists_subtitle), s.showQualityInLists, { v -> update { it.copy(showQualityInLists = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.outline_high_quality_24), null, tint = MaterialTheme.colorScheme.secondary) })
         }
     }
+}
+
+/** What moves behind the pages, and the blur over it. */
+@Composable
+private fun MotionRows(s: AppSettings, model: MeloModel) {
+    val update = model.ui::updateSettings
+    if (DesignSettings.shows(DesignOnlySetting.AMBIENT_BACKGROUND, s.designSystem)) {
+        SwitchSettingItem(stringResource(R.string.settings_ambient_background_title), stringResource(R.string.settings_ambient_background_subtitle), s.ambientBackground, { v -> update { it.copy(ambientBackground = v) } }, leadingIcon = { Icon(MeloIcons.ColorPalette, null, tint = MaterialTheme.colorScheme.secondary) })
+        ThemeSelectorItem(
+            label = stringResource(R.string.settings_ambient_motion_title),
+            description = stringResource(R.string.settings_ambient_motion_subtitle),
+            options = mapOf(
+                AppSettings.AMBIENT_SETTLES to stringResource(R.string.settings_ambient_motion_settles),
+                AppSettings.AMBIENT_MOVING to stringResource(R.string.settings_ambient_motion_moving),
+            ),
+            selectedKey = s.ambientMotion,
+            onSelectionChanged = { key -> update { it.copy(ambientMotion = key) } },
+            leadingIcon = { Icon(MeloIcons.Gradient, null, tint = MaterialTheme.colorScheme.secondary) },
+            enabled = s.ambientBackground,
+        )
+    }
+    SwitchSettingItem(stringResource(R.string.settings_disable_blur_all_over_title), stringResource(R.string.settings_disable_blur_all_over_subtitle), s.disableBlur, { v -> update { it.copy(disableBlur = v) } }, leadingIcon = { Icon(MeloIcons.BlurOff, null, tint = MaterialTheme.colorScheme.secondary) })
 }
 
 /** Streaming quality on Wi-Fi and on mobile data, with the YouTube Premium stream when signed in. */

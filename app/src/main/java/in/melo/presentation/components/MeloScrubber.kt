@@ -160,14 +160,26 @@ fun MeloScrubber(
     }
 
     // Playback reports the position a few times a second; tween between reports so the
-    // fill moves continuously, but snap when the jump can't be ordinary playback.
+    // fill moves continuously, but snap when the jump can't be ordinary playback. The fill only
+    // ever moves by whole pixels: a step shorter than one waits, and draws nothing meanwhile.
     val rendered = remember { mutableFloatStateOf(target.value) }
+    val barPx = remember { FloatArray(1) }
     var lastUpdateNanos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(touching, enabled) {
         snapshotFlow { target.value }.collect { next ->
             val start = rendered.floatValue
             val now = System.nanoTime()
-            if (!enabled || touching || abs(start - next) > 0.1f || abs(start - next) <= 0.0001f) {
+            if (!enabled || touching || abs(start - next) > 0.1f || abs(start - next) <= 0.0001f && barPx[0] <= 0f) {
+                rendered.floatValue = next
+                lastUpdateNanos = now
+                return@collect
+            }
+            val pixels = abs(next - start) * barPx[0]
+            if (pixels < 1f && next < 1f) {
+                lastUpdateNanos = now
+                return@collect
+            }
+            if (pixels < 2f) {
                 rendered.floatValue = next
                 lastUpdateNanos = now
                 return@collect
@@ -181,7 +193,8 @@ fun MeloScrubber(
                 val frame = withFrameNanos { it }
                 if (firstFrame == 0L) firstFrame = frame
                 val t = ((frame - firstFrame).toDouble() / durationNanos).toFloat().coerceIn(0f, 1f)
-                rendered.floatValue = start + (next - start) * t
+                val stepped = wholePixels(start + (next - start) * t, barPx[0])
+                if (stepped != rendered.floatValue) rendered.floatValue = stepped
                 if (t >= 1f) break
             }
             rendered.floatValue = next
@@ -260,6 +273,7 @@ fun MeloScrubber(
         if (!isVisible) return@Canvas
         val inset = trackEdgePadding.toPx().coerceIn(0f, size.width / 2f)
         val width = (size.width - inset * 2f).coerceAtLeast(0f)
+        barPx[0] = width
         // While a blend runs the whole bar is the fill, outgoing song and incoming alike, and it
         // is the fill's opacity that carries the mix: brightest on each beat, easing down
         // between them over the unplayed track colour.
@@ -369,6 +383,10 @@ private fun DrawScope.drawBrutalBar(
     if (!held) drawRect(ground, at + Offset(line, line), Size(handle.width - line * 2f, handle.height - line * 2f))
 }
 
+/** [fraction] of a bar [barPx] wide, moved to the pixel it falls in; as it is while the width is unknown. */
+internal fun wholePixels(fraction: Float, barPx: Float): Float =
+    if (barPx <= 0f) fraction else (fraction * barPx).roundToInt() / barPx
+
 private val BrutalBarHeight = 22.dp
 private val BrutalHandleWidth = 12.dp
 private val BrutalHandleHeight = 34.dp
@@ -421,10 +439,10 @@ private fun rememberStyleMotion(glow: Boolean, wave: Boolean, touching: Boolean,
             motion.waveSwell.snapTo(1f)
             return@LaunchedEffect
         }
-        var last = System.nanoTime()
+        // The frame's own time, so each step is as long as the frame it is drawn for.
+        var last = withFrameNanos { it }
         while (isActive) {
-            val dt = withFrameNanos {
-                val now = System.nanoTime()
+            val dt = withFrameNanos { now ->
                 val elapsed = (now - last).coerceIn(0L, 100_000_000L) / 1_000_000_000f
                 last = now
                 elapsed

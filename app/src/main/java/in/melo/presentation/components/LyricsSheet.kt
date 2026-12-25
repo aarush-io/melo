@@ -388,11 +388,6 @@ fun LyricsSheet(
     }
     val animatedLyricsBlurEnabled by animatedLyricsBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
 
-    val disableBlurAllOverFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("disable_blur_all_over")] ?: false }
-    }
-    val disableBlurAllOver by disableBlurAllOverFlow.collectAsStateWithLifecycle(initialValue = false)
-
     val animatedLyricsBlurStrengthFlow = remember(context) {
         context.dataStore.data.map { it[androidx.datastore.preferences.core.floatPreferencesKey("animated_lyrics_blur_strength")] ?: 2.5f }
     }
@@ -891,7 +886,8 @@ fun LyricsSheet(
                                     resetImmersiveTimer()
                                 },
                                 highlightOffsetFraction = 0.08f,
-                                blurEnabled = animatedLyricsBlurEnabled && !disableBlurAllOver,
+                                blurEnabled = animatedLyricsBlurEnabled && !savedSettings.disableBlur,
+                                glowEnabled = !savedSettings.disableBlur,
                                 blurStrength = animatedLyricsBlurStrength,
                                 reducedMotion = reducedMotion,
                                 lyricsAlignment = lyricsAlignment,

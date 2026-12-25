@@ -421,6 +421,7 @@ fun EnhancedSongListItem(
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                             gradientEdgeColor = if (brutal) containerColor.compositeOver(colors.background)
                                 else containerColorOverride ?: colors.background,
+                            canScroll = isPlaying,
                         )
 
                     } else {

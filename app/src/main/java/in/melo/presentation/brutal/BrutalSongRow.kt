@@ -164,7 +164,9 @@ internal fun BrutalSongRow(
         ) {
             Column(Modifier.weight(1f)) {
                 val title = MaterialTheme.typography.run { if (compact) titleSmall else titleMedium }
-                if (isCurrentSong && !isSelectionMode) AutoScrollingText(text = song.title, style = title, gradientEdgeColor = Color.Black, gradientWidth = 1.dp)
+                if (isCurrentSong && !isSelectionMode) AutoScrollingText(
+                    text = song.title, style = title, gradientEdgeColor = Color.Black, gradientWidth = 1.dp, canScroll = isPlaying,
+                )
                 else Text(song.title, style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val quiet = LocalBrutalFill.current.second()

@@ -498,6 +498,7 @@ fun ThemeSelectorItem(
         options: Map<String, String>,
         selectedKey: String,
         onSelectionChanged: (String) -> Unit,
+        enabled: Boolean = true,
         leadingIcon: @Composable () -> Unit
 ) {
     if (!settingsShown(label, description, *options.values.toTypedArray())) return
@@ -506,16 +507,16 @@ fun ThemeSelectorItem(
 
     MeloCard(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { showSheet = true },
+            onClick = if (enabled) ({ showSheet = true }) else null,
     ) {
         // Title and value only; the description is the note under the options in the sheet.
         // Google and Neo-Brutalism set the value under the title, where a long one has room.
         val google = `in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()
-        SettingsRow(title = label, subtitle = if (google) selectedOption else null, leadingIcon = leadingIcon) {
+        SettingsRow(title = label, subtitle = if (google) selectedOption else null, leadingIcon = leadingIcon, enabled = enabled) {
             if (!google) Text(
                 text = selectedOption,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else MeloAlpha.Disabled),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 150.dp),

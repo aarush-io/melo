@@ -31,6 +31,8 @@ data class AppSettings(
     val disableBlur: Boolean = false,
     /** Soft colour from the playing song drifting behind the main pages. */
     val ambientBackground: Boolean = true,
+    /** Whether that colour comes to rest ([AMBIENT_SETTLES]) or never stops drifting ([AMBIENT_MOVING]). */
+    val ambientMotion: String = AMBIENT_SETTLES,
     val playerTheme: String = ThemePreference.GLOBAL,
     val playerArtworkGradient: Boolean = true,
     /** Album, playlist and artist pages are painted in their cover's colours. */
@@ -277,6 +279,7 @@ data class AppSettings(
     fun toJson(): JSONObject = JSONObject()
         .put("themeMode", themeMode).put("designSystem", designSystem).put("language", language)
         .put("disableBlur", disableBlur).put("ambientBackground", ambientBackground).put("playerTheme", playerTheme)
+        .put("ambientMotion", ambientMotion)
         .put("playerArtworkGradient", playerArtworkGradient)
         .put("detailPageTint", detailPageTint)
         .put("fullScreenCoverArt", fullScreenCoverArt).put("playerHideStatusBar", playerHideStatusBar)
@@ -372,6 +375,8 @@ data class AppSettings(
         /** Every design a saved setting may name; anything else reads as [DESIGN_MELO]. */
         val DESIGNS = setOf(DESIGN_MELO, DESIGN_APPLE, DESIGN_MATERIAL, DESIGN_BRUTAL)
         private const val APPLE_DESIGN_KNOWN = "appleDesignKnown"
+        const val AMBIENT_SETTLES = "settles"
+        const val AMBIENT_MOVING = "moving"
         const val LANGUAGE_SYSTEM = "system"
         const val TAB_HOME = "home"
         const val TAB_EXPLORE = "explore"
@@ -412,6 +417,8 @@ data class AppSettings(
                 language = json.optString("language", d.language),
                 disableBlur = json.optBoolean("disableBlur", d.disableBlur),
                 ambientBackground = json.optBoolean("ambientBackground", d.ambientBackground),
+                ambientMotion = json.optString("ambientMotion", d.ambientMotion)
+                    .takeIf { it == AMBIENT_SETTLES || it == AMBIENT_MOVING } ?: d.ambientMotion,
                 playerTheme = json.optString("playerTheme", d.playerTheme),
                 playerArtworkGradient = json.optBoolean("playerArtworkGradient", d.playerArtworkGradient),
                 detailPageTint = json.optBoolean("detailPageTint", d.detailPageTint),

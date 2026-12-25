@@ -84,7 +84,10 @@ import `in`.melo.presentation.components.snapping.rememberLazyListSnapperLayoutI
 import `in`.melo.presentation.components.snapping.rememberSnapperFlingBehavior
 import `in`.melo.data.model.SyncedLine
 import `in`.melo.utils.BubblesLine
+import `in`.melo.data.settings.MixSettings
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -290,6 +293,8 @@ internal class SweptLine(
  * The playhead as the lyrics read it: the player's position, carried forward frame by frame
  * between its updates while playing, so the sweep moves smoothly rather than in quarter-second
  * steps. Small backward corrections are held rather than shown, so the sweep never twitches back.
+ * Where [pace] says nothing moves for a while, it sleeps until something does; a report from the
+ * player wakes it early, so a seek shows at once.
  */
 @Composable
 internal fun rememberLyricClock(
@@ -297,29 +302,35 @@ internal fun rememberLyricClock(
     offsetMs: Int,
     overrideMs: Long?,
     isPlaying: Boolean,
+    pace: LyricPace = LyricPace.EveryFrame,
 ): State<Long> {
     val clock = remember { mutableLongStateOf((positionFlow.value + offsetMs).coerceAtLeast(0L)) }
-    LaunchedEffect(positionFlow, offsetMs, overrideMs, isPlaying) {
+    LaunchedEffect(positionFlow, offsetMs, overrideMs, isPlaying, pace) {
         if (overrideMs != null) {
             clock.longValue = overrideMs
             return@LaunchedEffect
         }
         var anchor = positionFlow.value
         var anchorNanos = System.nanoTime()
+        val reported = Channel<Unit>(Channel.CONFLATED)
         launch {
             positionFlow.collect {
                 anchor = it
                 anchorNanos = System.nanoTime()
                 if (!isPlaying) clock.longValue = (it + offsetMs).coerceAtLeast(0L)
+                reported.trySend(Unit)
             }
         }
         if (!isPlaying) return@LaunchedEffect
         while (true) {
+            val speed = MixSettings.playbackSpeed.value
             withFrameNanos { now ->
-                val target = (anchor + (now - anchorNanos) / 1_000_000L + offsetMs).coerceAtLeast(0L)
+                val target = (carriedPosition(anchor, now - anchorNanos, speed) + offsetMs).coerceAtLeast(0L)
                 val shown = clock.longValue
                 clock.longValue = if (target < shown && shown - target < 250L) shown else target
             }
+            val rest = pace.restMs(clock.longValue)
+            if (rest > 0L) withTimeoutOrNull(realRestMs(rest, speed)) { reported.receive() }
         }
     }
     return clock
@@ -354,6 +365,8 @@ fun SyncedLyricsList(
     highlightOffsetFraction: Float,
     blurEnabled: Boolean = true,
     blurStrength: Float = BaseBlurStrength,
+    /** Whether the sung line gives off light. It is made of blur, so it goes with the app's blur. */
+    glowEnabled: Boolean = true,
     reducedMotion: Boolean = false,
     lyricsAlignment: String = "left",
     showTranslation: Boolean = true,
@@ -367,11 +380,12 @@ fun SyncedLyricsList(
     onLineToggle: (Int) -> Unit = {},
     footer: LazyListScope.() -> Unit = {}
 ) {
-    val clock = rememberLyricClock(playbackPositionFlow, lyricsSyncOffset, positionOverrideMs, isPlaying)
-    val isPreviewSeeking = positionOverrideMs != null
     val swept = remember(lines) {
         lines.mapIndexed { i, line -> SweptLine.of(line, lines.getOrNull(i + 1)?.time ?: Int.MAX_VALUE) }
     }
+    val pace = remember(lines, swept) { listPace(lines, swept, LeadMaxMs) }
+    val clock = rememberLyricClock(playbackPositionFlow, lyricsSyncOffset, positionOverrideMs, isPlaying, pace)
+    val isPreviewSeeking = positionOverrideMs != null
     val linesState = rememberUpdatedState(lines)
     // Where the list is heading: a beat ahead of the singing, so the line is under the eye by
     // the time it starts rather than arriving after it.
@@ -494,6 +508,7 @@ fun SyncedLyricsList(
                             else -> FalloffAlpha[step]
                         },
                         blur = if (blurEnabled && !browsing && !picking) (FalloffBlur[step] * blurStrength / BaseBlurStrength).dp else 0.dp,
+                        glowing = glowEnabled,
                         picked = picking && index in picks,
                         picking = picking,
                         ink = ink,
@@ -510,6 +525,7 @@ fun SyncedLyricsList(
                         time = line.time,
                         color = ink.copy(alpha = 0.5f),
                         nextTime = lines.getOrNull(index + 1)?.time ?: Int.MAX_VALUE,
+                        moving = isPlaying,
                         modifier = stagger.fillMaxWidth().padding(vertical = 8.dp, horizontal = if (`in`.melo.ui.theme.isBrutalDesign()) 16.dp else 0.dp)
                     )
                 }
@@ -532,6 +548,7 @@ private fun FocusedLyricRow(
     lyricsAlignment: String,
     showTranslation: Boolean,
     modifier: Modifier = Modifier,
+    glowing: Boolean = true,
     picked: Boolean = false,
     picking: Boolean = false,
     onClick: () -> Unit,
@@ -541,7 +558,7 @@ private fun FocusedLyricRow(
     val pickFill by animateFloatAsState(if (picked) 1f else 0f, tween(MeloMotion.Fast), label = "lyricPicked")
     val alpha by animateFloatAsState(lineAlpha, settle, label = "lyricAlpha")
     val blurPx by animateFloatAsState(blur.value, settle, label = "lyricBlur")
-    val glow by animateFloatAsState(if (isFocused && !picking && !`in`.melo.ui.theme.isMaterialDesign()) GlowAlpha else 0f, tween(MeloMotion.Slow), label = "lyricGlow")
+    val glow by animateFloatAsState(if (glowing && isFocused && !picking && !`in`.melo.ui.theme.isMaterialDesign()) GlowAlpha else 0f, tween(MeloMotion.Slow), label = "lyricGlow")
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(

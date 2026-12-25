@@ -327,6 +327,10 @@
     <string name="settings_ambient_background_subtitle">Sanfte Farbe des laufenden Songs hinter jeder Seite.</string>
     <string name="settings_disable_blur_all_over_subtitle">Schaltet die Unschärfe hinter Player, Songtexten und Seiten aus. Spart Akku auf älteren Geräten.</string>
     <string name="settings_disable_blur_all_over_title">Unschärfe deaktivieren</string>
+    <string name="settings_ambient_motion_title">Hintergrundbewegung</string>
+    <string name="settings_ambient_motion_subtitle">Kommt zur Ruhe: Die Farbe bewegt sich nach einer neuen Seite oder einem neuen Song ein paar Sekunden und bleibt dann stehen. Das spart Akku.</string>
+    <string name="settings_ambient_motion_settles">Kommt zur Ruhe</string>
+    <string name="settings_ambient_motion_moving">Immer in Bewegung</string>
     <string name="settings_export_backup_title">Sicherung exportieren</string>
     <string name="settings_haptic_feedback_subtitle">Dezente Vibration bei Aktionen.</string>
     <string name="settings_haptic_feedback_title">Haptisches Feedback</string>

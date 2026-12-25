@@ -14,6 +14,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import `in`.melo.R
+import `in`.melo.presentation.utils.LocalReducedMotion
 import `in`.melo.presentation.icons.MeloIcons
 import kotlinx.coroutines.delay
 
@@ -104,13 +106,16 @@ private const val BadgeGoneGraceMs = 600L
 /** One label leaving and the next arriving. */
 private const val BadgeSwapMs = 350
 
+/** One sweep of the shine. */
+private const val ShineMs = 3_000
+
 /** How far "Upgrading quality" dips, and how long each half of a breath takes. */
 private const val UpgradingPulseLow = 0.4f
 private const val UpgradingPulseMs = 900
 
 /**
  * The quality badge centred between the timestamps under the scrubber: "Lossless" and
- * "Hi-Res Lossless" with a shine sweeping across them, "Upgrading quality" breathing while a
+ * "Hi-Res Lossless" with a shine sweeping across them once a song, "Upgrading quality" breathing while a
  * better copy is looked for. A new label arrives from the right as the old one leaves left.
  */
 @Composable
@@ -120,6 +125,8 @@ internal fun PlaybackQualityBadge(
     ink: Color,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** What the shine is for: it sweeps across once each time this changes, and once for a new label. */
+    shineFor: Any? = null,
 ) {
     val badge = qualityBadgeOf(format, upgrading)
     // Put up at once, taken down only once it has stayed gone a moment, so the step between an
@@ -130,7 +137,7 @@ internal fun PlaybackQualityBadge(
         shown = badge
     }
     if (`in`.melo.ui.theme.isBrutalDesign()) {
-        shown?.let { QualityBadgeLabel(it, ink, modifier.then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))) }
+        shown?.let { QualityBadgeLabel(it, ink, modifier.then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)), shineFor) }
         return
     }
     AnimatedContent(
@@ -150,13 +157,13 @@ internal fun PlaybackQualityBadge(
                 indication = null,
                 onClick = onClick,
             )
-            QualityBadgeLabel(target, ink, tap.padding(horizontal = 6.dp, vertical = 4.dp))
+            QualityBadgeLabel(target, ink, tap.padding(horizontal = 6.dp, vertical = 4.dp), shineFor)
         }
     }
 }
 
 @Composable
-private fun QualityBadgeLabel(badge: QualityBadge, ink: Color, modifier: Modifier) {
+private fun QualityBadgeLabel(badge: QualityBadge, ink: Color, modifier: Modifier, shineFor: Any?) {
     when (badge) {
         QualityBadge.UPGRADING, QualityBadge.HIGH_UPGRADING -> BadgeLabel(
             text = stringResource(
@@ -176,6 +183,7 @@ private fun QualityBadgeLabel(badge: QualityBadge, ink: Color, modifier: Modifie
             wave = true,
             shine = true,
             modifier = modifier,
+            shineFor = shineFor,
         )
         QualityBadge.HIGH -> BadgeLabel(stringResource(R.string.quality_high), ink, wave = false, shine = false, modifier = modifier)
     }
@@ -194,6 +202,7 @@ private fun BadgeLabel(
     shine: Boolean,
     modifier: Modifier = Modifier,
     pulsing: Boolean = false,
+    shineFor: Any? = null,
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         // Google: a small solid chip that holds still.
@@ -255,7 +264,7 @@ private fun BadgeLabel(
         }
         Spacer(Modifier.width(4.dp))
         if (shine) {
-            if (brutal) ShineText(text, ink, baseAlpha = 0.9f) else ShineText(text, ink)
+            if (brutal) ShineText(text, ink, shineFor, baseAlpha = 0.9f) else ShineText(text, ink, shineFor)
         } else {
             Text(text = text, style = badgeStyle(), color = ink.copy(alpha = quiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -263,7 +272,8 @@ private fun BadgeLabel(
 }
 
 /**
- * Text with a highlight band sweeping left to right across it every three seconds. The glyphs are
+ * Text with a highlight band sweeping left to right across it once for each [shineFor], then at
+ * rest (from the start with reduced motion). The glyphs are
  * drawn once in white and the moving band painted over them with SrcIn in the draw pass, so a
  * frame of the sweep is a redraw, never a recomposition.
  */
@@ -271,17 +281,23 @@ private fun BadgeLabel(
 internal fun ShineText(
     text: String,
     ink: Color,
+    shineFor: Any?,
     modifier: Modifier = Modifier,
     style: TextStyle = badgeStyle().copy(fontWeight = FontWeight.SemiBold),
     baseAlpha: Float = 0.55f,
     textAlign: TextAlign? = null,
 ) {
-    val progress = rememberInfiniteTransition(label = "qualityShine").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "qualityShineProgress",
-    )
+    // Past either end the band is off the text, which then stands in its base colour.
+    val progress = remember { Animatable(1f) }
+    val still = LocalReducedMotion.current
+    LaunchedEffect(shineFor, text, still) {
+        progress.snapTo(1f)
+        if (still) return@LaunchedEffect
+        // Once the label has slid in.
+        delay(BadgeSwapMs.toLong())
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(ShineMs, easing = LinearEasing))
+    }
     val base = ink.copy(alpha = baseAlpha)
     Text(
         text = text,

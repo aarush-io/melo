@@ -344,6 +344,7 @@ internal fun PlayerProgressBarSection(
                 mixPulse = mixPulse,
                 roomHost = roomHost,
                 onRoomClick = onRoomClick,
+                shineFor = songId to isVisible,
             )
         }
     }
@@ -504,6 +505,7 @@ internal fun EfficientTimeLabels(
     mixPulse: `in`.melo.presentation.components.MixPulse? = null,
     roomHost: String? = null,
     onRoomClick: () -> Unit = {},
+    shineFor: Any? = null,
 ) {
     val coarsePositionMs by remember(isVisible, positionState) {
         derivedStateOf {
@@ -524,7 +526,7 @@ internal fun EfficientTimeLabels(
             when {
                 roomHost != null -> `in`.melo.presentation.brutal.BrutalLabel(roomHost, onClick = onRoomClick)
                 mixing -> `in`.melo.presentation.brutal.BrutalLabel(stringResource(R.string.mixing), onClick = { MixViewRequest.open = true })
-                else -> PlaybackQualityBadge(audioMetaLabel, qualityUpgrading, textColor, onAudioMetaClick)
+                else -> PlaybackQualityBadge(audioMetaLabel, qualityUpgrading, textColor, onAudioMetaClick, shineFor = shineFor)
             }
             if (!audioMetaLabel.isNullOrBlank()) Text(
                 audioMetaLabel,
@@ -576,6 +578,7 @@ internal fun EfficientTimeLabels(
                 upgrading = qualityUpgrading,
                 ink = textColor,
                 onClick = onAudioMetaClick,
+                shineFor = shineFor,
             )
         }
         val mixingShown by remember(mixPulse) { derivedStateOf { (mixPulse?.cover ?: 0f) > 0f } }

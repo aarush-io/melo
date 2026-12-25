@@ -329,6 +329,10 @@
     <string name="settings_ambient_background_subtitle">Cor suave da música em reprodução atrás de cada página.</string>
     <string name="settings_disable_blur_all_over_subtitle">Desativa o desfoque atrás do player, das letras e das páginas. Economiza bateria em aparelhos antigos.</string>
     <string name="settings_disable_blur_all_over_title">Desativar desfoque</string>
+    <string name="settings_ambient_motion_title">Movimento do fundo</string>
+    <string name="settings_ambient_motion_subtitle">Acalma: a cor se move por alguns segundos após uma nova página ou música e depois para. Isso economiza bateria.</string>
+    <string name="settings_ambient_motion_settles">Acalma</string>
+    <string name="settings_ambient_motion_moving">Sempre em movimento</string>
     <string name="settings_export_backup_title">Exportar um backup</string>
     <string name="settings_haptic_feedback_subtitle">Vibração sutil para ações.</string>
     <string name="settings_haptic_feedback_title">Resposta tátil</string>

@@ -351,7 +351,8 @@ internal fun PlayerSongInfo(
                     iterations = Int.MAX_VALUE,
                     spacing = MarqueeSpacing(24.dp),
                     velocity = 25.dp,
-                    initialDelayMillis = 2_000
+                    initialDelayMillis = 2_000,
+                    repeatDelayMillis = `in`.melo.presentation.components.MarqueeRestMs,
                 ) else Modifier)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -376,7 +377,8 @@ internal fun PlayerSongInfo(
                     iterations = Int.MAX_VALUE,
                     spacing = MarqueeSpacing(24.dp),
                     velocity = 25.dp,
-                    initialDelayMillis = 2_000
+                    initialDelayMillis = 2_000,
+                    repeatDelayMillis = `in`.melo.presentation.components.MarqueeRestMs,
                 ) else Modifier)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },

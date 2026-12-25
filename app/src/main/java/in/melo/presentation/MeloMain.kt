@@ -392,6 +392,8 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             animate = !`in`.melo.presentation.utils.LocalReducedMotion.current && appInForeground && !onWebPage &&
                 !playerCoversPages,
             dark = ambientDark,
+            settles = settings.ambientMotion != AppSettings.AMBIENT_MOVING,
+            stir = currentRoute to playingArt,
         )
     } else null
     // The chrome's accent while the colour background is on in Melo's own colour; while the

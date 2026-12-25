@@ -112,6 +112,7 @@ internal fun GoogleSongRow(
                 val title = MaterialTheme.typography.run { if (compact) bodyMedium else bodyLarge }.copy(fontWeight = FontWeight.Medium)
                 if (active && isCurrentSong) AutoScrollingText(
                     text = song.title, style = title, gradientEdgeColor = MaterialTheme.colorScheme.secondaryContainer,
+                    canScroll = isPlaying,
                 ) else Text(song.title, style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val quiet = googleSupportingColor(active)

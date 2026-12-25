@@ -200,7 +200,9 @@ internal fun BrutalQueueRow(
     ) {
         Column(Modifier.weight(1f).then(gestures)) {
             val title = MaterialTheme.typography.titleMedium
-            if (isCurrentSong) AutoScrollingText(text = song.title, style = title, gradientEdgeColor = androidx.compose.ui.graphics.Color.Black, gradientWidth = 1.dp)
+            if (isCurrentSong) AutoScrollingText(
+                text = song.title, style = title, gradientEdgeColor = androidx.compose.ui.graphics.Color.Black, gradientWidth = 1.dp, canScroll = isPlaying,
+            )
             else Text(song.title, style = title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (played) Brutal.second else LocalContentColor.current)
             Text(
                 song.displayArtist, style = MaterialTheme.typography.bodySmall, color = LocalBrutalFill.current.second(),

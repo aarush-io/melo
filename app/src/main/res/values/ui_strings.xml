@@ -329,6 +329,10 @@
     <string name="settings_ambient_background_subtitle">Soft colour from the playing song behind every page.</string>
     <string name="settings_disable_blur_all_over_subtitle">Turns off the blur behind the player, lyrics and pages. Saves battery on older phones.</string>
     <string name="settings_disable_blur_all_over_title">Disable blur</string>
+    <string name="settings_ambient_motion_title">Background motion</string>
+    <string name="settings_ambient_motion_subtitle">Settles: the colour drifts for a few seconds after a new page or song, then rests. That saves battery.</string>
+    <string name="settings_ambient_motion_settles">Settles</string>
+    <string name="settings_ambient_motion_moving">Always moving</string>
     <string name="settings_export_backup_title">Export a backup</string>
     <string name="settings_haptic_feedback_subtitle">Subtle vibration for actions.</string>
     <string name="settings_haptic_feedback_title">Haptic feedback</string>

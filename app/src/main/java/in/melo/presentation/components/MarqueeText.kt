@@ -74,6 +74,9 @@ fun AutoScrollingTextOnDemand(
     }
 }
 
+/** How long a title too long for its place rests between one pass and the next. */
+internal const val MarqueeRestMs = 10_000
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AutoScrollingText(
@@ -100,6 +103,7 @@ fun AutoScrollingText(
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = if (canScroll) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(gradientWidth + 6.dp), velocity = 25.dp, initialDelayMillis = 2000,
+                        repeatDelayMillis = MarqueeRestMs,
                     ) else Modifier,
                 )
             } else if (isOverflowing && canScroll) {
@@ -155,7 +159,8 @@ fun AutoScrollingText(
                             iterations = Int.MAX_VALUE,
                             spacing = MarqueeSpacing(gradientWidth + 6.dp),
                             velocity = 25.dp,
-                            initialDelayMillis = initialDelayMillis
+                            initialDelayMillis = initialDelayMillis,
+                            repeatDelayMillis = MarqueeRestMs,
                         )
                     )
                 }

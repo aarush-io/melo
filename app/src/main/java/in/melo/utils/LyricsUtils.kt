@@ -9,12 +9,6 @@
 package `in`.melo.utils
 
 import android.os.Build
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 
@@ -27,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -50,6 +46,8 @@ import `in`.melo.data.model.Lyrics
 import `in`.melo.data.model.SyncedLine
 import `in`.melo.data.model.SyncedWord
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 import java.util.Locale
 import java.util.regex.Pattern
@@ -573,6 +571,7 @@ fun ProviderText(
  * @param time The start time at which these bubbles become visible.
  * @param color The base colour for the bubbles and notes.
  * @param nextTime The end time at which these bubbles disappear.
+ * @param moving Whether they rise and fall; paused, they hold still.
  * @param modifier Modifier applied to this layout.
  */
 @Composable
@@ -582,27 +581,24 @@ fun BubblesLine(
     color: Color,
     nextTime: Int,
     modifier: Modifier = Modifier,
+    moving: Boolean = true,
 ) {
-    val position by positionFlow.collectAsStateWithLifecycle(initialValue = 0L)
-    val isCurrent = position in time until nextTime
-    val transition = rememberInfiniteTransition(label = "bubbles_transition")
-
-    // Animación ralentizada para apreciar mejor el efecto.
-    val animatedValue by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ), label = "bubble_animation_progress"
-    )
-
-    var show by remember { mutableStateOf(false) }
-    LaunchedEffect(isCurrent) {
-        show = isCurrent
+    val current = remember(positionFlow, time, nextTime) {
+        positionFlow.map { it in time until nextTime }.distinctUntilChanged()
     }
+    val isCurrent by current.collectAsStateWithLifecycle(initialValue = false)
 
-    if (show) {
+    if (isCurrent) {
+        // The clock runs only while the bubbles are up: every break in the song has a row of them.
+        val phase = remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(moving) {
+            if (!moving) return@LaunchedEffect
+            var last = withFrameNanos { it }
+            while (true) withFrameNanos { now ->
+                phase.floatValue = (phase.floatValue + (now - last) / BUBBLES_CYCLE_NANOS) % 1f
+                last = now
+            }
+        }
         val density = LocalDensity.current
         // Smaller circles to accentuate the scale animation.
         val bubbleRadius = remember(density) { with(density) { 4.dp.toPx() } }
@@ -620,7 +616,7 @@ fun BubblesLine(
             val bubbleColor = color.copy(alpha = 0.7f)
 
             for (i in 0 until bubbleCount) {
-                val progress = (animatedValue + i * (1f / bubbleCount)) % 1f
+                val progress = (phase.floatValue + i * (1f / bubbleCount)) % 1f
                 val yOffset = sin(progress * 2 * PI).toFloat() * 8.dp.toPx()
 
                 val morphProgress = when {
@@ -660,6 +656,9 @@ fun BubblesLine(
         }
     }
 }
+
+/** One rise and fall of the bubbles. */
+private const val BUBBLES_CYCLE_NANOS = 3_500_000_000f
 
 // --- Path Morphing Logic ---
 

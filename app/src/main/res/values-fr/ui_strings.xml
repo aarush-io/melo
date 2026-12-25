@@ -329,6 +329,10 @@
     <string name="settings_ambient_background_subtitle">Une couleur douce tirée du titre en cours derrière chaque page.</string>
     <string name="settings_disable_blur_all_over_subtitle">Désactive le flou derrière le lecteur, les paroles et les pages. Économise la batterie des anciens téléphones.</string>
     <string name="settings_disable_blur_all_over_title">Désactiver le flou</string>
+    <string name="settings_ambient_motion_title">Mouvement du fond</string>
+    <string name="settings_ambient_motion_subtitle">S\'apaise : la couleur bouge quelques secondes après une nouvelle page ou un nouveau titre, puis se pose. Cela économise la batterie.</string>
+    <string name="settings_ambient_motion_settles">S\'apaise</string>
+    <string name="settings_ambient_motion_moving">Toujours en mouvement</string>
     <string name="settings_export_backup_title">Exporter la sauvegarde</string>
     <string name="settings_haptic_feedback_subtitle">Vibrations discrètes pour les actions.</string>
     <string name="settings_haptic_feedback_title">Retour haptique</string>

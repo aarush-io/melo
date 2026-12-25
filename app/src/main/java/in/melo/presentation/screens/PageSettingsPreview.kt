@@ -143,7 +143,8 @@ internal fun PageSettingsPreview(
         val playingArt = loaded?.albumArtUriString
         val songTint = LocalNowPlayingTint.current.takeIf { ambientOn && playingArt != null }
         val (primary, secondary) = rememberAmbientColours(songTint, playingArt)
-        val blobs = if (ambientOn) rememberAmbientBlobs(primary, secondary, animate = !LocalReducedMotion.current, dark = dark) else null
+        val blobs = if (ambientOn) rememberAmbientBlobs(primary, secondary, animate = !LocalReducedMotion.current, dark = dark,
+            settles = settings.ambientMotion != AppSettings.AMBIENT_MOVING, stir = playingArt) else null
         val route = if (body == PagePreviewBody.HOME) Screen.Home.route else Screen.Library.route
         val items = remember(settings.navTabOrder, settings.hiddenNavTabs, settings.podcastsEnabled, settings.audiobooksEnabled) {
             navBarItems(settings)
