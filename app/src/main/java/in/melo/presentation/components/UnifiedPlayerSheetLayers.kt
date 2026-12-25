@@ -357,6 +357,7 @@ internal fun UnifiedPlayerPrewarmLayer(
                     repeatMode = infrequentPlayerState.repeatMode,
                     allowRealtimeUpdates = false,
                     expansionFractionProvider = { 1f },
+                    prewarmed = true,
                     currentSheetState = PlayerSheetState.EXPANDED,
                     carouselStyle = carouselStyle,
                     loadingTweaks = fullPlayerLoadingTweaks,

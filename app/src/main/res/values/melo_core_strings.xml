@@ -351,6 +351,8 @@
     <string name="settings_pages_tint_subtitle">Paint album, playlist and artist pages in the colours of their cover</string>
     <string name="settings_full_screen_cover_art_title">Full-screen cover art</string>
     <string name="settings_full_screen_cover_art_subtitle">Runs the cover to the edges of the player instead of a square card</string>
+    <string name="settings_player_hide_status_bar_title">Hide status bar</string>
+    <string name="settings_player_hide_status_bar_subtitle">Hides the clock, signal and battery while the player is open</string>
     <string name="settings_album_cover_mix_title">Album cover mix</string>
     <string name="settings_album_cover_mix_subtitle">Blends the next cover into the last when the track changes</string>
     <string name="settings_pages_album">Albums and artists</string>

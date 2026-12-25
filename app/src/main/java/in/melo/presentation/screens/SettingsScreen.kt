@@ -909,6 +909,13 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
                 leadingIcon = { Icon(meloPainter(R.drawable.rounded_fullscreen_24), null, tint = MaterialTheme.colorScheme.secondary) },
             )
             SwitchSettingItem(
+                stringResource(R.string.settings_player_hide_status_bar_title),
+                stringResource(R.string.settings_player_hide_status_bar_subtitle),
+                s.playerHideStatusBar,
+                { value -> update { it.copy(playerHideStatusBar = value) } },
+                leadingIcon = { Icon(MeloIcons.VisibilityOff, null, tint = MaterialTheme.colorScheme.secondary) },
+            )
+            SwitchSettingItem(
                 stringResource(R.string.settings_animated_canvas_title),
                 stringResource(R.string.settings_animated_canvas_subtitle),
                 s.animatedCanvas,

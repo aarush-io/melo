@@ -351,6 +351,8 @@
     <string name="settings_pages_tint_subtitle">Peindre les pages d’album, de playlist et d’artiste aux couleurs de leur pochette</string>
     <string name="settings_full_screen_cover_art_title">Pochette en plein écran</string>
     <string name="settings_full_screen_cover_art_subtitle">Étend la pochette jusqu’aux bords du lecteur au lieu d’une carte carrée</string>
+    <string name="settings_player_hide_status_bar_title">Masquer la barre d’état</string>
+    <string name="settings_player_hide_status_bar_subtitle">Masque l’heure, le signal et la batterie tant que le lecteur est ouvert</string>
     <string name="settings_album_cover_mix_title">Fondu des pochettes</string>
     <string name="settings_album_cover_mix_subtitle">Fond la pochette suivante dans la précédente au changement de titre</string>
     <string name="settings_pages_album">Albums et artistes</string>

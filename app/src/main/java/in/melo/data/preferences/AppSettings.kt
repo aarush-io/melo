@@ -37,6 +37,8 @@ data class AppSettings(
     val detailPageTint: Boolean = true,
     /** The portrait player runs the cover to its edges, dissolving into the backdrop, instead of a square card. */
     val fullScreenCoverArt: Boolean = true,
+    /** The phone's clock, signal and battery go away while the player fills the screen, in every look. */
+    val playerHideStatusBar: Boolean = true,
     /** The Google theme's player wears the cover's colours. Its own setting, so the other looks keep theirs. */
     val materialPlayerSongColours: Boolean = true,
     /** The Google theme's portrait player runs the cover to its edges instead of a rounded card. */
@@ -259,7 +261,7 @@ data class AppSettings(
         .put("disableBlur", disableBlur).put("ambientBackground", ambientBackground).put("playerTheme", playerTheme)
         .put("playerArtworkGradient", playerArtworkGradient)
         .put("detailPageTint", detailPageTint)
-        .put("fullScreenCoverArt", fullScreenCoverArt).put("albumCoverMix", albumCoverMix)
+        .put("fullScreenCoverArt", fullScreenCoverArt).put("playerHideStatusBar", playerHideStatusBar).put("albumCoverMix", albumCoverMix)
         .put("materialPlayerSongColours", materialPlayerSongColours).put("materialPlayerFullCover", materialPlayerFullCover)
         .put("brutalPlayerSongColours", brutalPlayerSongColours)
         .put("directSourceStream", directSourceStream).put("addonLengthToleranceSec", addonLengthToleranceSec)
@@ -391,6 +393,7 @@ data class AppSettings(
                 playerArtworkGradient = json.optBoolean("playerArtworkGradient", d.playerArtworkGradient),
                 detailPageTint = json.optBoolean("detailPageTint", d.detailPageTint),
                 fullScreenCoverArt = json.optBoolean("fullScreenCoverArt", d.fullScreenCoverArt),
+                playerHideStatusBar = json.optBoolean("playerHideStatusBar", d.playerHideStatusBar),
                 // Never saved: on for anyone whose player takes the cover's colours now, either way.
                 materialPlayerSongColours = json.optBoolean(
                     "materialPlayerSongColours",

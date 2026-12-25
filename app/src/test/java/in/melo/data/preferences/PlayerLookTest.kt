@@ -124,4 +124,12 @@ class PlayerLookTest {
         )
         assertEquals(QuickTheme.GOOGLE, QuickThemes.matching(google))
     }
+
+    @Test fun theStatusBarIsHiddenUntilSwitchedOffAndNoQuickThemeChangesThat() {
+        assertTrue(AppSettings.fromJson(org.json.JSONObject()).playerHideStatusBar)
+        for (hide in listOf(true, false)) for (theme in QuickTheme.entries) {
+            val settings = QuickThemes.apply(AppSettings(playerHideStatusBar = hide), theme)
+            assertEquals(hide, AppSettings.fromJson(org.json.JSONObject(settings.toJson().toString())).playerHideStatusBar)
+        }
+    }
 }

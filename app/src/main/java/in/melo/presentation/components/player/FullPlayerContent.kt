@@ -195,6 +195,8 @@ fun FullPlayerContent(
     totalDurationProvider: () -> Long,
     // State
     isCastConnecting: Boolean = false,
+    /** Composed out of sight ahead of time, so that opening the player is quick. */
+    prewarmed: Boolean = false,
     // Event Handlers
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
@@ -697,11 +699,13 @@ fun FullPlayerContent(
         }
         }
     }
-    // The Apple look's player fills the screen: no clock or battery over the cover, its lyrics or its
-    // queue. The icons a swipe brings back are white, since one dark shade lies behind all three.
-    if (look.backdrop == PlayerBackdrop.CALM) {
-        `in`.melo.ui.HideStatusBar { expansionFractionProvider() > 0.9f }
-        LightStatusIcons { expansionFractionProvider() > 0.9f }
+    // Only the player on screen owns the status bar: not the copy composed ahead of time to warm it
+    // up, nor one in a side pane with a page beside it.
+    if (!prewarmed && dockedPlayer?.fullScreen != false) {
+        // No clock or battery over the cover, its lyrics or its queue.
+        if (appSettings.playerHideStatusBar) `in`.melo.ui.HideStatusBar { expansionFractionProvider() > 0.9f }
+        // One dark shade lies behind all three in the Apple look, so icons that do show are white.
+        if (look.backdrop == PlayerBackdrop.CALM) LightStatusIcons { expansionFractionProvider() > 0.9f }
     }
     if (google && fullBleedCover) LightStatusIcons { expansionFractionProvider() > 0.9f && lyricsMorph.progress.value < 0.5f && `in`.melo.presentation.components.QueueDeck.shown < 0.5f }
 
