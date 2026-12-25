@@ -39,6 +39,24 @@ data class AppSettings(
     val fullScreenCoverArt: Boolean = true,
     /** The phone's clock, signal and battery go away while the player fills the screen, in every look. */
     val playerHideStatusBar: Boolean = true,
+    /** The player stands over the phone's lock screen while music plays. Needs the phone's permission. */
+    val lockScreen: Boolean = false,
+    /** It stays for a while after pausing too. */
+    val lockScreenWhenPaused: Boolean = false,
+    /** Its look and parts. "auto" leaves a choice to the app's theme or to the look; see LockScreenLook. */
+    val lockScreenFace: String = "auto",
+    val lockScreenClock: String = "auto",
+    val lockScreenClockFont: String = "face",
+    val lockScreenClockColour: String = "plain",
+    val lockScreenDate: Boolean = true,
+    val lockScreenArt: String = "auto",
+    val lockScreenAnimated: Boolean = true,
+    val lockScreenLeft: String = "torch",
+    val lockScreenRight: String = "open",
+    /** The song's name, cover and lyrics stay off it: only the clock and the controls show. */
+    val lockScreenHideDetails: Boolean = false,
+    /** The screen stays lit for a while with it open. */
+    val lockScreenKeepOn: Boolean = false,
     /** The Google theme's player wears the cover's colours. Its own setting, so the other looks keep theirs. */
     val materialPlayerSongColours: Boolean = true,
     /** The Google theme's portrait player runs the cover to its edges instead of a rounded card. */
@@ -261,7 +279,12 @@ data class AppSettings(
         .put("disableBlur", disableBlur).put("ambientBackground", ambientBackground).put("playerTheme", playerTheme)
         .put("playerArtworkGradient", playerArtworkGradient)
         .put("detailPageTint", detailPageTint)
-        .put("fullScreenCoverArt", fullScreenCoverArt).put("playerHideStatusBar", playerHideStatusBar).put("albumCoverMix", albumCoverMix)
+        .put("fullScreenCoverArt", fullScreenCoverArt).put("playerHideStatusBar", playerHideStatusBar)
+        .put("lockScreen", lockScreen).put("lockScreenWhenPaused", lockScreenWhenPaused)
+        .put("lockScreenFace", lockScreenFace).put("lockScreenClock", lockScreenClock).put("lockScreenClockFont", lockScreenClockFont)
+        .put("lockScreenClockColour", lockScreenClockColour).put("lockScreenDate", lockScreenDate).put("lockScreenArt", lockScreenArt)
+        .put("lockScreenAnimated", lockScreenAnimated).put("lockScreenLeft", lockScreenLeft).put("lockScreenRight", lockScreenRight)
+        .put("lockScreenHideDetails", lockScreenHideDetails).put("lockScreenKeepOn", lockScreenKeepOn).put("albumCoverMix", albumCoverMix)
         .put("materialPlayerSongColours", materialPlayerSongColours).put("materialPlayerFullCover", materialPlayerFullCover)
         .put("brutalPlayerSongColours", brutalPlayerSongColours)
         .put("directSourceStream", directSourceStream).put("addonLengthToleranceSec", addonLengthToleranceSec)
@@ -394,6 +417,19 @@ data class AppSettings(
                 detailPageTint = json.optBoolean("detailPageTint", d.detailPageTint),
                 fullScreenCoverArt = json.optBoolean("fullScreenCoverArt", d.fullScreenCoverArt),
                 playerHideStatusBar = json.optBoolean("playerHideStatusBar", d.playerHideStatusBar),
+                lockScreen = json.optBoolean("lockScreen", d.lockScreen),
+                lockScreenWhenPaused = json.optBoolean("lockScreenWhenPaused", d.lockScreenWhenPaused),
+                lockScreenFace = json.optString("lockScreenFace", d.lockScreenFace),
+                lockScreenClock = json.optString("lockScreenClock", d.lockScreenClock),
+                lockScreenClockFont = json.optString("lockScreenClockFont", d.lockScreenClockFont),
+                lockScreenClockColour = json.optString("lockScreenClockColour", d.lockScreenClockColour),
+                lockScreenDate = json.optBoolean("lockScreenDate", d.lockScreenDate),
+                lockScreenArt = json.optString("lockScreenArt", d.lockScreenArt),
+                lockScreenAnimated = json.optBoolean("lockScreenAnimated", d.lockScreenAnimated),
+                lockScreenLeft = json.optString("lockScreenLeft", d.lockScreenLeft),
+                lockScreenRight = json.optString("lockScreenRight", d.lockScreenRight),
+                lockScreenHideDetails = json.optBoolean("lockScreenHideDetails", d.lockScreenHideDetails),
+                lockScreenKeepOn = json.optBoolean("lockScreenKeepOn", d.lockScreenKeepOn),
                 // Never saved: on for anyone whose player takes the cover's colours now, either way.
                 materialPlayerSongColours = json.optBoolean(
                     "materialPlayerSongColours",

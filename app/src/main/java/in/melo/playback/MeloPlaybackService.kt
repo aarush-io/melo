@@ -66,6 +66,7 @@ import `in`.melo.playback.audio.bitperfect.usb.UsbDirectDevices
 class MeloPlaybackService : MediaLibraryService() {
     private var mediaSession: MediaLibrarySession? = null
     private var behavior: PlaybackBehavior? = null
+    private var lockScreen: `in`.melo.lockscreen.LockScreenController? = null
     private var preloader: QueuePreloader? = null
     private var recovery: PlaybackRecovery? = null
     /** The deck the session is on, and the idle one the next blend starts its track on. They trade at every handoff. */
@@ -340,6 +341,7 @@ class MeloPlaybackService : MediaLibraryService() {
             car.onCarPresence = lyrics::setCarConnected
             lyrics.start()
         }
+        lockScreen = `in`.melo.lockscreen.LockScreenController(this, player, car, effectsScope).also { it.start() }
         // A Together room follows or publishes this player for as long as the service runs.
         `in`.melo.together.Together.init(this)
         together = `in`.melo.together.TogetherSync(this, effectsScope) { facade }.also { it.start() }
@@ -855,6 +857,7 @@ class MeloPlaybackService : MediaLibraryService() {
             `in`.melo.widget.MediaWidget.refresh(this)
         }
         behavior?.close(); behavior = null
+        lockScreen?.close(); lockScreen = null
         preloader?.close(); preloader = null
         recovery?.close(); recovery = null
         discord?.close(); discord = null

@@ -22,7 +22,7 @@ import `in`.melo.R
 
 // Bundled fonts: no network request or Google Play Services needed for typography.
 // Bundled SF Pro Display weights, used consistently across Melo.
-private val SfProDisplay = FontFamily(
+internal val SfProDisplay = FontFamily(
     Font(R.font.sf_pro_display_regular, FontWeight.Normal),
     Font(R.font.sf_pro_display_medium, FontWeight.Medium),
     Font(R.font.sf_pro_display_semibold, FontWeight.SemiBold),

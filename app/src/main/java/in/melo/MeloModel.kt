@@ -3082,6 +3082,9 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         `in`.melo.playback.AutoBridge.shuffle = null
         `in`.melo.playback.AutoBridge.startRadio = null
         `in`.melo.playback.AutoBridge.lyricsSource = null
+        // Without these a widget's tap would act on the song this closed app last knew.
+        `in`.melo.widget.WidgetBridge.toggleLike = null
+        `in`.melo.widget.WidgetBridge.toggleShuffle = null
         spotifyPlaylists.close()
         if (uiHolder.isInitialized()) ui.cast.detach(this)
         player.close()

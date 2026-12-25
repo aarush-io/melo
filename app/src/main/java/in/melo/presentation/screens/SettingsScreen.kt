@@ -350,6 +350,7 @@ private fun SettingsOverview(model: MeloModel, navController: NavHostController)
     SettingsSection(title = stringResource(R.string.settings_group_look), tone = `in`.melo.presentation.material.GoogleTone.TERTIARY) {
         CategoryRow(stringResource(R.string.settings_category_appearance_title), stringResource(R.string.settings_category_appearance_subtitle), MeloIcons.Palette) { open("appearance") }
         CategoryRow(stringResource(R.string.settings_category_layout_title), stringResource(R.string.settings_category_layout_subtitle), MeloIcons.Columns) { open("layout") }
+        CategoryRow(stringResource(R.string.settings_lock_screen_title), stringResource(R.string.settings_lock_screen_subtitle), MeloIcons.Lock) { open("lockscreen") }
     }
     SettingsSection(title = stringResource(R.string.settings_group_app)) {
         CategoryRow(stringResource(R.string.settings_category_misc_title), stringResource(R.string.settings_category_misc_subtitle), MeloIcons.Settings) { open("misc") }
@@ -384,6 +385,7 @@ private fun SettingsSearchResults(model: MeloModel, navController: NavHostContro
             CarSettings(model, navController)
             AppearanceSettings(model, navController)
             LayoutSettings(model, navController)
+            LockScreenSettings(model, navController)
             MiscSettings(model, navController)
             SettingsSection(title = null) { LanguageItem(model) }
             StorageSettings(model, navController)
@@ -468,6 +470,7 @@ fun SettingsCategoryScreen(model: MeloModel, navController: NavHostController, c
         "storage" -> StorageSettings(model, navController)
         "library" -> LibrarySettings(model, navController)
         "car" -> CarSettings(model, navController)
+        "lockscreen" -> LockScreenSettings(model, navController)
         "data", "backup", "privacy" -> DataSettings(model, navController)
         "account" -> AccountSettings(model, navController)
         "diagnostics" -> DiagnosticsSettings(model, navController)

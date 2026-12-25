@@ -161,6 +161,22 @@ import com.composables.sfsymbols.monochrome.SFXmarkCircle
  * filled where the symbol was and outlined where it wasn't, switched with the theme at run time.
  */
 object MeloIcons {
+    /** Melo's own icons whatever theme the app wears, for a surface with a look of its own. */
+    internal object Own {
+        val Play: ImageVector get() = sfPlayArrow
+        val Pause: ImageVector get() = sfPause
+        val SkipNext: ImageVector get() = sfSkipNext
+        val SkipPrevious: ImageVector get() = sfSkipPrevious
+        val Favorite: ImageVector get() = sfFavorite
+        val FavoriteBorder: ImageVector get() = sfFavoriteBorder
+        val Shuffle: ImageVector get() = sfShuffle
+        val Repeat: ImageVector get() = sfRepeat
+        val RepeatOne: ImageVector get() = sfRepeatOne
+        val Lyrics: ImageVector get() = sfLyrics
+        val Lock: ImageVector get() = sfLock
+        val MusicNote: ImageVector get() = sfMusicNote
+    }
+
     val Abc: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.Abc else sfAbc
     private val sfAbc: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTextformat) }
     val AccountCircle: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.AccountCircle else sfAccountCircle

@@ -309,6 +309,23 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
         return deviceLikes().any { it.id == track.id }
     }
 
+    /** Whether [item] is liked, for the lock screen player; null for a song that cannot be. */
+    fun liked(item: MediaItem): Boolean? = musicOf(item).takeIf(::canLike)?.let(::isLiked)
+
+    fun shuffled(): Boolean = CarQueue.shuffleOn(context)
+
+    /** The lock screen player's Like: the car's, so it works with the app closed and acts on the song playing now. */
+    fun toggleLiked(player: Player) {
+        toggleLike(player)
+        AutoBridge.changed()
+    }
+
+    fun toggleShuffled(player: Player) {
+        AutoBridge.shuffle?.invoke() ?: CarQueue.toggleShuffle(context, player)
+        refreshButtons()
+        AutoBridge.changed()
+    }
+
     private fun deviceLikes() = decodePins(preferences.getString(KEY_LIKES, null))
 
     private fun toggleLike(player: Player) {
