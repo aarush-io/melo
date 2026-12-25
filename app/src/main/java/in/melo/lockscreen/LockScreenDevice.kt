@@ -9,8 +9,11 @@
 package `in`.melo.lockscreen
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -66,12 +69,24 @@ internal class LockTorch(context: Context) {
 
 /** The camera as a locked phone opens it: it can take pictures and show none that were there before. */
 internal fun openLockedCamera(context: Context): Boolean = try {
-    context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val camera = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(camera.setComponent(lockedCamera(context, camera)))
     true
 } catch (_: ActivityNotFoundException) {
     false
 } catch (_: SecurityException) {
     false
+}
+
+/** The one camera to open. With several and no favourite the phone would ask which, on a page that cannot show while locked. */
+private fun lockedCamera(context: Context, camera: Intent): ComponentName? {
+    val packages = context.packageManager
+    val all = packages.queryIntentActivities(camera, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo }
+    val favourite = packages.resolveActivity(camera, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+    val chosen = all.firstOrNull { it.packageName == favourite?.packageName && it.name == favourite.name }
+        ?: all.firstOrNull { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+        ?: all.firstOrNull()
+    return chosen?.let { ComponentName(it.packageName, it.name) }
 }
 
 internal fun batteryPercent(context: Context): Int =

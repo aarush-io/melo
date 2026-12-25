@@ -35,6 +35,11 @@
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
 
+    <!-- To find the camera the lock screen player opens. -->
+    <queries>
+        <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA_SECURE" /></intent>
+    </queries>
+
     <!-- Voice requests such as "play X on Melo" reach the media session's search, not an activity. -->
     <application
         tools:ignore="MissingIntentFilterForMediaSearch"
