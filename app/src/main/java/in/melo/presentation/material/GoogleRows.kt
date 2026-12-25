@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.material
 
+import `in`.melo.presentation.components.LocalRowPlace
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -58,31 +59,6 @@ import `in`.melo.sharedui.components.segmentCorners
 import `in`.melo.sharedui.components.segmentPlace
 import `in`.melo.ui.theme.MeloAlpha
 import `in`.melo.ui.theme.isMaterialDesign
-
-/** Where the row being drawn falls in its group; a row outside any slot stands alone. */
-val LocalRowPlace = compositionLocalOf { SegmentPlace.ONLY }
-
-/**
- * One item of a lazy list as row [index] of a group of [count]: the Google theme's segmented
- * list, without gathering the rows into one item. Other themes draw [content] as it is.
- */
-@Composable
-fun RowSlot(
-    index: Int,
-    count: Int,
-    modifier: Modifier = Modifier,
-    /** The page edge, for a list that runs the full width; none where the list is inset already. */
-    gutter: Dp = GoogleTokens.Edge,
-    content: @Composable () -> Unit,
-) {
-    if (!isMaterialDesign()) {
-        content()
-        return
-    }
-    Box(modifier.fillMaxWidth().padding(horizontal = gutter, vertical = SEGMENT_ROW_GAP / 2)) {
-        CompositionLocalProvider(LocalRowPlace provides segmentPlace(index, count), content = content)
-    }
-}
 
 /** The shape of a row at [place], opening up to the group's own corner all round as [round] goes to 1. */
 private fun rowShape(place: SegmentPlace, round: Float): Shape {

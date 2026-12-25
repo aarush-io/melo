@@ -405,7 +405,7 @@ class MeloPlaybackService : MediaLibraryService() {
     /** Works out (on Main) the gain a track plays at, for the sinks to read on the audio thread. */
     private fun primeLoudness(id: String?): Float? {
         if (id == null) return null
-        val gain = if (SettingsStore.get(this).settings.value.audioNormalization) TrackLoudness.gainDb(this, id) else null
+        val gain = if (SettingsStore.get(this).settings.value.audioNormalization) TrackLoudness.gainDb(this, SongFirst.heardId(id)) else null
         val factor = TrackLoudness.linear(gain)
         if (loudnessGains.put(id, factor) != factor) {
             android.util.Log.i("MeloAudio", "normalization gain=${gain?.let { "%.1f".format(it) }}dB volume=${"%.2f".format(factor)}")
@@ -840,7 +840,7 @@ class MeloPlaybackService : MediaLibraryService() {
         // These play through an add-on stream even when YouTube's copy is cached.
         if (LosslessUpgrade.isMarked(uri)) return false
         if (`in`.melo.data.NetworkMonitor.online.value && `in`.melo.data.addons.AddonResolver.directStreamActive()) return false
-        return runCatching { AudioCache.isAvailableOffline(this, item.mediaId) }.getOrDefault(false)
+        return runCatching { AudioCache.isAvailableOffline(this, item) }.getOrDefault(false)
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
     override fun onTaskRemoved(rootIntent: Intent?) {

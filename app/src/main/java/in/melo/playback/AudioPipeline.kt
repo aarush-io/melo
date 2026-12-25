@@ -217,8 +217,9 @@ internal class AudioPipelineTracker(private val context: android.content.Context
         }
         return if (AudioPipeline.current.value.sourceKind == AudioPipeline.SourceKind.YouTube) {
             // A track played from the cache never opens the stream, so its size is the indexed file's.
-            YouTubeServed.averageKbps(id, player.duration)?.takeIf { YouTubeServed.bytes[id] != null || it > 0 && YouTubeServed.kbps[id] == it }
-                ?: AudioIndex.get(context).record(id)?.file?.expectedBytes?.takeIf { it > 0 }
+            val heard = SongFirst.heardId(id)
+            YouTubeServed.averageKbps(heard, player.duration)?.takeIf { YouTubeServed.bytes[heard] != null || it > 0 && YouTubeServed.kbps[heard] == it }
+                ?: AudioIndex.get(context).record(heard)?.file?.expectedBytes?.takeIf { it > 0 }
                     ?.let { `in`.melo.data.fileBitrate(0, it, player.duration.takeIf { d -> d > 0 } ?: return null) }?.let { it / 1000 }
         } else null
     }

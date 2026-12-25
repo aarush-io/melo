@@ -35,7 +35,13 @@
     <string name="lyrics_provider_lyricsplus">Syllable timings on community mirrors</string>
     <string name="lyrics_provider_unison">Lyrics contributed by listeners</string>
     <string name="lyrics_provider_lrclib">Open database of synced lyrics</string>
-    <string name="lyrics_provider_kugou">Whole lines, strong on Asian releases</string>
+    <string name="lyrics_provider_kugou">Word by word on most songs, strong on Asian releases</string>
+    <string name="lyrics_provider_amll">Community word timings, found by Spotify track ID</string>
+    <string name="lyrics_provider_apple">Word timings from Apple Music, through Lyrically</string>
+    <string name="lyrics_provider_lrcmux">Timings from Deezer and YouTube Music, strong on Indian songs</string>
+    <string name="lyrics_provider_qq">Karaoke timings, strong on Chinese and popular songs</string>
+    <string name="lyrics_provider_netease">Karaoke timings, with lines for most other songs</string>
+    <string name="lyrics_provider_synclrc">Karaoke timings gathered from several services</string>
     <string name="lyrics_return_to_player">Return to player</string>
     <string name="settings_cache_images_title">Cached artwork</string>
     <string name="settings_cache_lyrics_title">Saved lyrics</string>

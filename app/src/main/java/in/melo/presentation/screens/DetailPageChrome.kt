@@ -203,7 +203,9 @@ internal fun rememberPagePalette(imageUrl: String?, dark: Boolean): PagePalette 
 internal fun pageScheme(palette: PagePalette, tint: Boolean, dark: Boolean): ColorScheme = when {
     !tint -> MaterialTheme.colorScheme
     `in`.melo.ui.theme.isMaterialDesign() -> `in`.melo.presentation.material.googleCoverScheme(palette.seed, dark)
-    else -> MaterialTheme.colorScheme.tintedBy(palette, `in`.melo.ui.theme.isBrutalDesign())
+    // Neo-Brutalism colours the page's band alone; its lists stay black on white.
+    `in`.melo.ui.theme.isBrutalDesign() -> MaterialTheme.colorScheme
+    else -> MaterialTheme.colorScheme.tintedBy(palette)
 }
 
 /**
@@ -464,6 +466,11 @@ internal fun GlassCircleButton(
         }
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        // A key of the band's joined row, or one by itself.
+        `in`.melo.presentation.brutal.BrutalIconKey(icon, contentDescription, onClick, modifier, enabled = enabled, loose = !`in`.melo.presentation.brutal.LocalInBrutalKeys.current)
+        return
+    }
     val dent = rememberPressDent()
     Box(
         modifier = modifier
@@ -559,6 +566,10 @@ internal fun DetailPlayRow(
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         `in`.melo.presentation.material.GooglePlayRow(onPlay, onShuffle, enabled, search, modifier, trailing)
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalPlayRow(onPlay, onShuffle, enabled, search, modifier, trailing)
         return
     }
     val dim = if (enabled) 1f else 0.45f
@@ -758,8 +769,8 @@ private val PLAY_ROW_GAP = 12.dp
  */
 @Composable
 internal fun ProvidePageChrome(palette: PagePalette, tinted: Boolean) {
-    // Google's bar, rail and mini player keep their own schemes.
-    val enabled = tinted && !`in`.melo.ui.theme.isMaterialDesign()
+    // Google's and Neo-Brutalism's bars and mini players keep their own colours.
+    val enabled = tinted && !`in`.melo.ui.theme.isMaterialDesign() && !`in`.melo.ui.theme.isBrutalDesign()
     val owner = remember { Any() }
     val fill = `in`.melo.sharedui.theme.whiteReads(
         palette.accent.copy(alpha = 0.70f).compositeOver(palette.wash.copy(alpha = 1f)),

@@ -65,11 +65,19 @@ internal fun CompactTrackShelf(
                 Column(Modifier.width(width)) {
                     page.forEachIndexed { row, track ->
                         if (`in`.melo.ui.theme.isMaterialDesign()) {
-                            `in`.melo.presentation.material.RowSlot(row, page.size, gutter = 0.dp) {
+                            `in`.melo.presentation.components.RowSlot(row, page.size, gutter = 0.dp) {
                                 `in`.melo.presentation.material.GoogleArtworkRow(track.title, track.subtitle, track.imageUrl, { onClick(track) }, onLongClick = { onOptions(track) }) {
                                     androidx.compose.material3.IconButton({ onOptions(track) }) {
                                         Icon(MeloIcons.MoreVert, stringResource(R.string.player_cd_more_options), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
+                                }
+                            }
+                            return@forEachIndexed
+                        }
+                        if (`in`.melo.ui.theme.isBrutalDesign()) {
+                            `in`.melo.presentation.components.RowSlot(row, page.size, gutter = 0.dp) {
+                                `in`.melo.presentation.brutal.BrutalArtworkRow(track.title, track.subtitle, track.imageUrl, { onClick(track) }, onLongClick = { onOptions(track) }) {
+                                    `in`.melo.presentation.brutal.BareKey(MeloIcons.MoreVert, stringResource(R.string.player_cd_more_options), { onOptions(track) })
                                 }
                             }
                             return@forEachIndexed

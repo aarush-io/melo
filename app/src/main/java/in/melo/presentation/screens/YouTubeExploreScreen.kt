@@ -111,15 +111,16 @@ fun YouTubeExploreScreen(model: MeloModel, navController: NavHostController, pad
     LaunchedEffect(model) { model.refreshYouTubeExplore() }
     // The title scrolls away with the page rather than staying as a filled bar over
     // it, leaving only a soft fade under the status bar.
-    val google = `in`.melo.ui.theme.isMaterialDesign()
+    val fixedBar = `in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()
     val topBarScroll = `in`.melo.presentation.components.rememberScrolledUnder()
     LaunchedEffect(state.selected?.key) { topBarScroll.reset() }
     Scaffold(
-        modifier = Modifier.fillMaxSize().then(if (google) Modifier else Modifier.nestedScroll(topBarScroll.connection)),
+        modifier = Modifier.fillMaxSize().then(if (fixedBar) Modifier else Modifier.nestedScroll(topBarScroll.connection)),
         containerColor = `in`.melo.presentation.components.pageBackground(),
         topBar = {
-            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, if (google) 0 else topBarScroll.offsetPx.toInt()) }) {
+            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, if (fixedBar) 0 else topBarScroll.offsetPx.toInt()) }) {
             HomeGradientTopBar(
+                tab = `in`.melo.presentation.navigation.Screen.Search.route,
                 onSettingsClick = { navController.navigateSafely(Screen.Settings.route) },
                 onHistoryClick = { navController.navigateSafely(Screen.History.route) },
                 profileImageUrl = youtubeAccount?.photoUrl,
@@ -132,7 +133,7 @@ fun YouTubeExploreScreen(model: MeloModel, navController: NavHostController, pad
                 title = stringResource(R.string.explore_title),
             )
             }
-            if (!google) `in`.melo.presentation.components.StatusBarFade { topBarScroll.fraction }
+            if (!fixedBar) `in`.melo.presentation.components.StatusBarFade { topBarScroll.fraction }
         },
     ) { innerPadding ->
         MeloPullToRefreshBox(
@@ -206,6 +207,7 @@ private fun ExploreCategoryGrid(
     bottomPadding: Dp,
     topPadding: Dp,
 ) {
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = ((maxWidth - MeloLayout.PageGutter * 2 + 12.dp) / (220.dp + 12.dp))
             .toInt().coerceIn(2, 6)
@@ -215,7 +217,7 @@ private fun ExploreCategoryGrid(
                 top = topPadding + 8.dp,
                 bottom = bottomPadding + 28.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
+            verticalArrangement = Arrangement.spacedBy(if (brutal) 0.dp else MeloLayout.Space3),
         ) {
             item(key = "explore_title") {
                 Column(
@@ -248,12 +250,23 @@ private fun ExploreCategoryGrid(
                 }
                 else -> sections.forEachIndexed { sectionIndex, section ->
                     if (section.title.isNotBlank()) item(key = "explore_section_title_$sectionIndex") {
-                        Text(
+                        if (brutal) `in`.melo.presentation.brutal.BrutalHeading(section.title)
+                        else Text(
                             section.title,
                             modifier = Modifier.padding(horizontal = MeloLayout.PageGutter).padding(top = MeloLayout.Space2),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold,
                         )
+                    }
+                    if (brutal) {
+                        // One ruled block for every line of genres, so a long section still loads lazily.
+                        val lines = section.categories.distinctBy(YouTubeExploreCategory::key).chunked(columns)
+                        items(lines, key = { line -> "explore_${sectionIndex}_${line.first().key}" }) { line ->
+                            `in`.melo.presentation.brutal.BrutalGenreLine(line.map { category ->
+                                `in`.melo.presentation.brutal.BrutalGenre(category.key, category.title, category.imageUrl, { onCategoryClick(category) }, { onCategoryVisible(category) })
+                            }, columns, first = line === lines.first())
+                        }
+                        return@forEachIndexed
                     }
                     val rows = section.categories.distinctBy(YouTubeExploreCategory::key).chunked(columns)
                     items(rows, key = { row -> "explore_${sectionIndex}_${row.first().key}" }) { row ->
@@ -360,7 +373,13 @@ private fun ExploreCategoryPage(
         verticalArrangement = Arrangement.spacedBy(MeloLayout.SectionGap),
     ) {
         item(key = "explore_category_header") {
-            Row(
+            if (`in`.melo.ui.theme.isBrutalDesign()) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                `in`.melo.presentation.brutal.BrutalIconKey(MeloIcons.ArrowBack, stringResource(R.string.explore_back), onBack, loose = true)
+                `in`.melo.presentation.brutal.StretchText(category.title, `in`.melo.ui.theme.BrutalNames.Large, Modifier.weight(1f), heading = true)
+            } else Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -392,6 +411,20 @@ private fun ExploreCategoryPage(
         }
         shelves.forEachIndexed { index, shelf ->
             item(key = "explore_shelf_${shelf.title}_$index") {
+                val open: (Music) -> Unit = { item ->
+                    if (item.kind == MusicKind.Track) model.loadRadio(item) { selected -> navController.openMusic(ui, selected) }
+                    else navController.openMusic(ui, item)
+                }
+                if (`in`.melo.ui.theme.isBrutalDesign()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.brutal.BrutalHeadingGap)) {
+                        `in`.melo.presentation.brutal.BrutalHeading(shelf.title)
+                        `in`.melo.presentation.brutal.BrutalShelf(shelf.items.distinctBy(Music::id).map { item ->
+                            `in`.melo.presentation.brutal.BrutalCard(item.id, item.title, item.subtitle.ifBlank { item.kind.label }, item.imageUrl,
+                                onClick = { open(item) }, onLongClick = { onLongPress(item) })
+                        })
+                    }
+                    return@item
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(MeloLayout.Space3)) {
                     Text(
                         shelf.title,
@@ -406,10 +439,7 @@ private fun ExploreCategoryPage(
                         items(shelf.items, key = Music::id) { item ->
                             ExplorePlaylistTile(
                                 item = item,
-                                onClick = {
-                                    if (item.kind == MusicKind.Track) model.loadRadio(item) { selected -> navController.openMusic(ui, selected) }
-                                    else navController.openMusic(ui, item)
-                                },
+                                onClick = { open(item) },
                                 onLongClick = { onLongPress(item) },
                             )
                         }

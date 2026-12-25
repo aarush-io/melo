@@ -83,6 +83,7 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
         finally { refreshing = false }
     }
     val list = entries.orEmpty()
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     val songs = remember(list, saved) { list.map { it.track.toSong(it.track.id in saved) } }
     val title = stringResource(R.string.history_title)
     val today = stringResource(R.string.history_today)
@@ -125,7 +126,7 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
                     )
                     if (local.isNotEmpty()) `in`.melo.presentation.components.MeloIconButton(
                         MeloIcons.DeleteSweep, stringResource(R.string.history_clear), onClick = { clearing = true },
-                        modifier = if (`in`.melo.ui.theme.isMaterialDesign()) Modifier else Modifier.padding(end = 8.dp),
+                        modifier = if (`in`.melo.ui.theme.isMaterialDesign() || brutal) Modifier else Modifier.padding(end = 8.dp),
                     )
                 },
             )
@@ -134,30 +135,38 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
         MeloPullToRefreshBox(isRefreshing = refreshing, onRefresh = { revision++ }, modifier = Modifier.fillMaxSize(), indicatorTop = inner.calculateTopPadding()) {
             when {
                 entries == null && `in`.melo.ui.theme.isMaterialDesign() -> `in`.melo.presentation.material.GoogleRowSkeleton(8, Modifier.padding(inner))
+                entries == null && brutal -> `in`.melo.presentation.brutal.BrutalRowSkeleton(8, Modifier.padding(inner))
                 entries == null -> Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.Center) { MeloSpinner() }
                 list.isEmpty() && `in`.melo.ui.theme.isMaterialDesign() -> LazyColumn(Modifier.fillMaxSize(), contentPadding = inner) {
                     item { `in`.melo.presentation.material.GoogleStateView(MeloIcons.History, stringResource(R.string.history_empty), Modifier.padding(top = 48.dp)) }
+                }
+                list.isEmpty() && brutal -> LazyColumn(Modifier.fillMaxSize(), contentPadding = inner) {
+                    item { `in`.melo.presentation.brutal.BrutalStateView(MeloIcons.History, stringResource(R.string.history_empty)) }
                 }
                 list.isEmpty() -> Box(Modifier.fillMaxSize().padding(inner).padding(32.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
                 }
                 else -> LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = inner.calculateTopPadding() + 4.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
+                    contentPadding = if (brutal) PaddingValues(top = inner.calculateTopPadding(), bottom = 120.dp)
+                        else PaddingValues(start = 12.dp, end = 12.dp, top = inner.calculateTopPadding() + 4.dp, bottom = 120.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (brutal) 0.dp else `in`.melo.presentation.components.listSpacing()),
                 ) {
                     itemsIndexed(list, key = { index, entry -> "$index:${entry.playedAt}:${entry.track.id}" }) { index, entry ->
                         val day = dayOf(entry)
-                        if (index == 0 || dayOf(list[index - 1]) != day) Text(
+                        val first = index == 0 || dayOf(list[index - 1]) != day
+                        if (first && brutal) `in`.melo.presentation.brutal.BrutalGroupStrip(dayLabel(day))
+                        else if (first) Text(
                             dayLabel(day), style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = if (index == 0) 4.dp else 16.dp, bottom = 4.dp),
                         )
                         val song = songs[index]
                         val current = stable.currentSong?.id == song.id
-                        // Google lists each day as its own group, with the time in the row's second line.
-                        if (`in`.melo.ui.theme.isMaterialDesign()) {
+                        // Google and Neo-Brutalism list each day as its own group, with the time in the row's second line.
+                        if (`in`.melo.ui.theme.isMaterialDesign() || brutal) {
                             val (place, size) = days[index]
-                            `in`.melo.presentation.material.RowSlot(place, size, gutter = 4.dp) {
+                            // The day's strip already rules its first row off.
+                            `in`.melo.presentation.components.RowSlot(if (brutal) place + 1 else place, size, gutter = if (brutal) 16.dp else 4.dp) {
                                 EnhancedSongListItem(
                                     song = song,
                                     isPlaying = current && stable.isPlaying,

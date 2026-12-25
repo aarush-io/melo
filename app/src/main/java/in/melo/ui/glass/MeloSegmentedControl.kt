@@ -120,6 +120,10 @@ fun MeloSegmentedControl(
         `in`.melo.presentation.material.GoogleToggleGroup(options, selectedIndex, onSelect, modifier, enabled = enabled, optionEnabled = optionEnabled)
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalSegments(options, selectedIndex, onSelect, modifier, enabled, optionEnabled)
+        return
+    }
     val currentOptionEnabled by rememberUpdatedState(optionEnabled)
     val haptics = LocalHapticFeedback.current
     val dark = controlsDark()

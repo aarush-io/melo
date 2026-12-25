@@ -140,6 +140,11 @@ object DownloadCenter {
         }
     }
 
+    /** The request of [trackId]'s finished download, or null while there is none. */
+    internal fun finished(context: Context, trackId: String): DownloadRequest? = runCatching {
+        manager(context).downloadIndex.getDownload(trackId)?.takeIf { it.state == Download.STATE_COMPLETED }?.request
+    }.getOrNull()
+
     private fun scheduleSweep() {
         val context = app ?: return
         val current = manager ?: return
@@ -282,15 +287,20 @@ object DownloadCenter {
             // allows downloads and holds the recording supplies the file instead.
             val settings = `in`.melo.data.preferences.SettingsStore.get(context).settings.value
             val quality = `in`.melo.data.AudioQuality.currentDownload(context, settings)
-            val addonFile = addonFileFor(context, track, quality == `in`.melo.data.AudioQuality.LOSSLESS)
+            val address = YouTubeUris.of(track)
+            // A video is kept as its song, under the video's own id so the library still finds it.
+            val song = SongFirst.find(address, SongFirst.PATIENT_MS)
+            val addonFile = addonFileFor(context, track, song, quality == `in`.melo.data.AudioQuality.LOSSLESS)
             val request = if (addonFile != null) {
                 DownloadRequest.Builder(track.id, android.net.Uri.parse(addonFile.stream.url))
                     .setCustomCacheKey(addonFileKey(addonFile.addonId, track.id))
                     .setData(encodePins(listOf(track)).toByteArray()).build()
             } else {
                 val ceiling = quality.ceiling
-                val uri = YouTubeUris.withCeiling(checkNotNull(YouTubeUris.of(track)), ceiling)
-                DownloadRequest.Builder(track.id, uri).setCustomCacheKey(YouTubeUris.cacheKey(track.id, ceiling))
+                checkNotNull(address)
+                val file = if (address.authority == "track") YouTubeUris.playing(address, song?.id ?: track.id) else address
+                val key = if (song != null) YouTubeUris.songDownloadKey(track.id, ceiling) else YouTubeUris.cacheKey(track.id, ceiling)
+                DownloadRequest.Builder(track.id, YouTubeUris.withCeiling(file, ceiling)).setCustomCacheKey(key)
                     .setData(encodePins(listOf(track)).toByteArray()).build()
             }
             // A user can cancel a collection while it is being prepared.
@@ -309,17 +319,19 @@ object DownloadCenter {
      * The add-on file a download keeps, or null for the YouTube Music file. A row picked from an
      * add-on has no other source, so it fails when its add-on keeps to playback.
      */
-    private suspend fun addonFileFor(context: Context, track: Music, lossless: Boolean): ResolvedStream? {
+    private suspend fun addonFileFor(context: Context, track: Music, song: Music?, lossless: Boolean): ResolvedStream? {
         AddonResolver.init(context)
         AddonUris.split(track.id)?.let { (addonId, rowId) ->
             return checkNotNull(withContext(Dispatchers.IO) { AddonResolver.streamRow(addonId, rowId, forDownload = true) })
         }
         if (!lossless) return null
+        val wanted = song ?: track
         val target = AddonMatcher.Target(
-            title = track.title,
-            artist = track.subtitle,
-            durationSec = (track.durationMs / 1000).takeIf { it > 0 },
-            album = track.album.ifBlank { null },
+            title = wanted.title,
+            artist = wanted.subtitle,
+            durationSec = (wanted.durationMs / 1000).takeIf { it > 0 },
+            album = wanted.album.ifBlank { null },
+            videoId = `in`.melo.data.muzo.MuzoCatalogue.videoIdOf(wanted.id),
         )
         return runCatching { withContext(Dispatchers.IO) { AddonResolver.directStream(track.id, target, forDownload = true) } }
             .onFailure { if (it is CancellationException) throw it }

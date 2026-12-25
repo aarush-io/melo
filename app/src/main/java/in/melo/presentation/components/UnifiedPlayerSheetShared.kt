@@ -72,9 +72,13 @@ val MiniPlayerHeight = 56.dp
  * The mini player's corners: a rounded rectangle, the art's corner plus the row's vertical
  * padding so the two curves run parallel.
  */
-val MiniPlayerCorner get() = if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.presentation.material.GoogleTokens.GroupCorner else 16.dp
+val MiniPlayerCorner get() = if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.presentation.material.GoogleTokens.GroupCorner else if (`in`.melo.ui.theme.MeloDesign.brutal) 0.dp else 16.dp
 const val ANIMATION_DURATION_MS = 255
-val MiniPlayerBottomSpacer = 8.dp
+
+/** Between the mini player and the tab bar under it; Neo-Brutalism joins the two. */
+val MiniPlayerBottomSpacer get() = miniPlayerBottomSpacer()
+
+internal fun miniPlayerBottomSpacer(brutal: Boolean = `in`.melo.ui.theme.MeloDesign.brutal): Dp = if (brutal) 0.dp else 8.dp
 
 @Composable
 fun getNavigationBarHeight(): Dp {
@@ -97,6 +101,12 @@ internal fun MiniPlayerContentInternal(
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         `in`.melo.presentation.material.GoogleMiniPlayer(
+            song, isPlaying, isBuffering, isCastConnecting, onPlayPause, onPrevious, onNext, modifier, canScroll, coverMix,
+        )
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalMiniPlayer(
             song, isPlaying, isBuffering, isCastConnecting, onPlayPause, onPrevious, onNext, modifier, canScroll, coverMix,
         )
         return
@@ -276,10 +286,10 @@ fun miniPlayerColor(): Color =
 
 // Mini player metrics: 40dp art with 8dp corners, 12dp row padding, 40dp glyph
 // slots 8dp apart, a 32dp play glyph and 25dp skips.
-internal val MiniArtSize = 40.dp
-private val MiniArtShape get() = if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.presentation.material.GoogleTokens.Cover else androidx.compose.foundation.shape.RoundedCornerShape(MeloLayout.CornerArtwork)
+internal val MiniArtSize get() = if (`in`.melo.ui.theme.MeloDesign.brutal) `in`.melo.presentation.brutal.BrutalMiniCover else 40.dp
+private val MiniArtShape get() = if (`in`.melo.ui.theme.MeloDesign.material) `in`.melo.presentation.material.GoogleTokens.Cover else if (`in`.melo.ui.theme.MeloDesign.brutal) androidx.compose.ui.graphics.RectangleShape else androidx.compose.foundation.shape.RoundedCornerShape(MeloLayout.CornerArtwork)
 private val MiniArtGap = 10.dp
-internal val MiniRowPadding get() = if (`in`.melo.ui.theme.MeloDesign.material) 8.dp else 12.dp
+internal val MiniRowPadding get() = if (`in`.melo.ui.theme.MeloDesign.material) 8.dp else if (`in`.melo.ui.theme.MeloDesign.brutal) 0.dp else 12.dp
 // Material 3 keeps each glyph a full 48dp target.
 private val MiniGlyphSlot get() = if (`in`.melo.ui.theme.MeloDesign.material) 48.dp else 40.dp
 private val MiniTransportGap = 8.dp

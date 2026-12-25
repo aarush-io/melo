@@ -35,7 +35,13 @@
     <string name="lyrics_provider_lyricsplus">Tiempos por sílabas en réplicas de la comunidad</string>
     <string name="lyrics_provider_unison">Letras aportadas por oyentes</string>
     <string name="lyrics_provider_lrclib">Base de datos abierta de letras sincronizadas</string>
-    <string name="lyrics_provider_kugou">Líneas completas, muy sólida en lanzamientos asiáticos</string>
+    <string name="lyrics_provider_kugou">Palabra por palabra en la mayoría de canciones, muy sólida en lanzamientos asiáticos</string>
+    <string name="lyrics_provider_amll">Tiempos por palabra de la comunidad, buscados por el ID de Spotify</string>
+    <string name="lyrics_provider_apple">Tiempos por palabra de Apple Music mediante Lyrically</string>
+    <string name="lyrics_provider_lrcmux">Tiempos de Deezer y YouTube Music, muy sólida en canciones indias</string>
+    <string name="lyrics_provider_qq">Tiempos de karaoke, muy sólida en canciones chinas y populares</string>
+    <string name="lyrics_provider_netease">Tiempos de karaoke, con líneas en la mayoría de las demás canciones</string>
+    <string name="lyrics_provider_synclrc">Tiempos de karaoke reunidos de varios servicios</string>
     <string name="lyrics_return_to_player">Volver al reproductor</string>
     <string name="settings_cache_images_title">Portadas en caché</string>
     <string name="settings_cache_lyrics_title">Letras guardadas</string>

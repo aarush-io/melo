@@ -35,7 +35,13 @@
     <string name="lyrics_provider_lyricsplus">Synchronisation par syllabe sur des miroirs communautaires</string>
     <string name="lyrics_provider_unison">Paroles proposées par les auditeurs</string>
     <string name="lyrics_provider_lrclib">Base ouverte de paroles synchronisées</string>
-    <string name="lyrics_provider_kugou">Lignes entières, forte sur les sorties asiatiques</string>
+    <string name="lyrics_provider_kugou">Mot par mot sur la plupart des titres, forte sur les sorties asiatiques</string>
+    <string name="lyrics_provider_amll">Synchronisation par mot de la communauté, trouvée par l’ID Spotify</string>
+    <string name="lyrics_provider_apple">Synchronisation par mot d’Apple Music via Lyrically</string>
+    <string name="lyrics_provider_lrcmux">Synchronisation de Deezer et YouTube Music, forte sur les titres indiens</string>
+    <string name="lyrics_provider_qq">Synchronisation karaoké, forte sur les titres chinois et populaires</string>
+    <string name="lyrics_provider_netease">Synchronisation karaoké, par ligne pour la plupart des autres titres</string>
+    <string name="lyrics_provider_synclrc">Synchronisation karaoké réunie depuis plusieurs services</string>
     <string name="lyrics_return_to_player">Retour au lecteur</string>
     <string name="settings_cache_images_title">Pochettes en cache</string>
     <string name="settings_cache_lyrics_title">Paroles enregistrées</string>

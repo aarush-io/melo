@@ -35,7 +35,13 @@
     <string name="lyrics_provider_lyricsplus">Silben-Timings über Community-Mirrors</string>
     <string name="lyrics_provider_unison">Von Hörerinnen und Hörern beigesteuerte Songtexte</string>
     <string name="lyrics_provider_lrclib">Offene Datenbank synchronisierter Songtexte</string>
-    <string name="lyrics_provider_kugou">Ganze Zeilen, stark bei asiatischen Veröffentlichungen</string>
+    <string name="lyrics_provider_kugou">Wort für Wort bei den meisten Songs, stark bei asiatischen Veröffentlichungen</string>
+    <string name="lyrics_provider_amll">Wort-Timings der Community, gefunden über die Spotify-Titel-ID</string>
+    <string name="lyrics_provider_apple">Wort-Timings von Apple Music über Lyrically</string>
+    <string name="lyrics_provider_lrcmux">Timings von Deezer und YouTube Music, stark bei indischen Songs</string>
+    <string name="lyrics_provider_qq">Karaoke-Timings, stark bei chinesischen und bekannten Songs</string>
+    <string name="lyrics_provider_netease">Karaoke-Timings, bei den meisten anderen Songs ganze Zeilen</string>
+    <string name="lyrics_provider_synclrc">Karaoke-Timings aus mehreren Diensten</string>
     <string name="lyrics_return_to_player">Zurück zum Player</string>
     <string name="settings_cache_images_title">Zwischengespeicherte Cover</string>
     <string name="settings_cache_lyrics_title">Gespeicherte Songtexte</string>

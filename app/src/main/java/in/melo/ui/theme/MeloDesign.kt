@@ -35,14 +35,14 @@ import androidx.compose.ui.unit.dp
  * - [MATERIAL]: Material 3 / Material You (the Google Quick Theme): the wallpaper's colours,
  *   Material's type and shape scales, the ripple, Material Expressive motion and the real
  *   Material components in place of melo's own.
- * - [BRUTAL]: Neo-Brutalism (the Neo-Brutalism Quick Theme): melo's own components and layout,
- *   drawn as solid paper and loud accents with thick ink borders, hard unblurred shadows,
- *   slightly rounded rectangles, heavy type and controls that sink into their shadow when
- *   pressed (see [BrutalTokens]).
+ * - [BRUTAL]: Neo-Brutalism (the Neo-Brutalism Quick Theme): layouts of its own, built from
+ *   square ruled blocks in flat paper and loud colours, with thick ink lines, hard unblurred
+ *   shadows and names set as wide as their line allows (see [BrutalTokens]).
  *
  * State and actions are never duplicated: a screen keeps one entry function whatever the design.
  * The shared components, the motion tokens and the layout shapes read the design and swap what
- * they draw, and a layout may have a Google version in `presentation/material`, so changing the
+ * they draw, and a layout may have a Google version in `presentation/material` and a
+ * Neo-Brutalism one in `presentation/brutal`, so changing the
  * design at runtime changes the whole app.
  */
 enum class MeloDesign(val key: String) {
@@ -125,7 +125,7 @@ fun meloCorner(melo: Dp): Dp = when {
     else -> melo
 }
 
-/** A plain rounded shape of [meloCorner]; under Neo-Brutalism Melo's round corners stay round. */
+/** A plain rounded shape of [meloCorner]; under Neo-Brutalism every corner is square. */
 fun meloRounded(melo: Dp): CornerBasedShape =
     if (MeloDesign.brutal) BrutalTokens.shape(melo) else RoundedCornerShape(meloCorner(melo))
 
@@ -147,8 +147,7 @@ fun meloSmoothShape(radius: Dp, smoothnessPercent: Int = 60): androidx.compose.u
 /**
  * Melo's squircle with a radius of its own at each corner, taking the same arguments as the
  * library's AbsoluteSmoothCornerShape so it drops in where one was. Under Neo-Brutalism it is a
- * plain rounded shape whose corners snap to the theme's steps ([BrutalTokens.snap]), a corner
- * Melo made round staying round; otherwise it is the squircle itself, unchanged. (Callers keep
+ * plain rectangle ([BrutalTokens.snap]); otherwise it is the squircle itself, unchanged. (Callers keep
  * their own Google branch: Google's stand-ins differ from place to place.)
  */
 fun meloSquircle(
@@ -186,10 +185,9 @@ fun meloSquircle(cornerRadius: Dp, smoothnessAsPercent: Int = 60): androidx.comp
     meloSquircle(cornerRadius, smoothnessAsPercent, cornerRadius, smoothnessAsPercent,
         cornerRadius, smoothnessAsPercent, cornerRadius, smoothnessAsPercent)
 
-/** One corner of a Neo-Brutalism shape: half the side where Melo made it round, else snapped. */
+/** One corner of a Neo-Brutalism shape. */
 internal fun brutalCornerSize(melo: Dp): androidx.compose.foundation.shape.CornerSize =
-    if (melo >= BrutalTokens.RoundFrom) androidx.compose.foundation.shape.CornerSize(50)
-    else androidx.compose.foundation.shape.CornerSize(BrutalTokens.snap(melo))
+    androidx.compose.foundation.shape.CornerSize(BrutalTokens.snap(melo))
 
 /** A text size Melo set by eye; under Google, the size of [role] in Material's type scale. */
 @Composable

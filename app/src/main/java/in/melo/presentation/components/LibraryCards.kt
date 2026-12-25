@@ -141,6 +141,14 @@ private fun LibraryArtworkRow(
         )
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalArtworkRow(
+            title = title, subtitle = `in`.melo.utils.localizeTrackCount(subtitle), image = image, round = shape == CircleShape,
+            onClick = onClick, onLongClick = onLongPress, loading = loading, picked = true.takeIf { selected },
+            selectionIndex = selectionIndex, badge = badge, trailing = trailing,
+        )
+        return
+    }
     val compact = LocalCompactLists.current
     val artSize = if (compact) 40.dp else 56.dp
     Row(

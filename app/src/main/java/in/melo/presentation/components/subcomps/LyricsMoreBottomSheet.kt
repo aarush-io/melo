@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components.subcomps
 
+import androidx.compose.foundation.border
 import `in`.melo.ui.theme.controlFill
 import `in`.melo.ui.glass.MeloAlertDialog
 import `in`.melo.ui.glass.MeloSwitch
@@ -128,11 +129,17 @@ fun LyricsMoreBottomSheet(
         ) {
             // No Title - "Expressive" relies on visual grouping
 
-            val itemBackgroundColor = contentColor.copy(alpha = MeloAlpha.Divider)
+            val brutal = `in`.melo.ui.theme.isBrutalDesign()
+            val itemBackgroundColor = if (brutal) `in`.melo.presentation.brutal.Brutal.cell else contentColor.copy(alpha = MeloAlpha.Divider)
+            // Neo-Brutalism's rows are framed and share the line between them.
+            val inkLine = `in`.melo.presentation.brutal.Brutal.ink
+            val rowGap = if (brutal) -`in`.melo.ui.theme.BrutalTokens.Border else MeloLayout.Space1
+            fun Modifier.row(shape: androidx.compose.ui.graphics.Shape) =
+                if (brutal) background(itemBackgroundColor).border(`in`.melo.ui.theme.BrutalTokens.Border, inkLine) else clip(shape).background(itemBackgroundColor)
 
             // Lyrics Actions Group
             Column(
-                verticalArrangement = Arrangement.spacedBy(MeloLayout.Space1),
+                verticalArrangement = Arrangement.spacedBy(rowGap),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -154,8 +161,7 @@ fun LyricsMoreBottomSheet(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
-                            .background(itemBackgroundColor)
+                            .row(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
                             .clickable {
                                 onDismissRequest()
                                 onSaveLyricsAsLrc()
@@ -177,8 +183,7 @@ fun LyricsMoreBottomSheet(
                         leadingContent = { Icon(imageVector = MeloIcons.Translate, contentDescription = null) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(MeloLayout.CornerArtwork))
-                            .background(itemBackgroundColor)
+                            .row(RoundedCornerShape(MeloLayout.CornerArtwork))
                             .clickable(enabled = !isTranslating) {
                                 onDismissRequest()
                                 onTranslate()
@@ -202,8 +207,7 @@ fun LyricsMoreBottomSheet(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(resetShape)
-                        .background(itemBackgroundColor)
+                        .row(resetShape)
                         .clickable {
                             showResetDialog = true
                         })
@@ -243,7 +247,7 @@ fun LyricsMoreBottomSheet(
 
             // Appearance Group
             Column(
-                verticalArrangement = Arrangement.spacedBy(MeloLayout.Space1),
+                verticalArrangement = Arrangement.spacedBy(rowGap),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -256,8 +260,7 @@ fun LyricsMoreBottomSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(MeloLayout.PanelShape)
-                        .background(itemBackgroundColor)
+                        .row(MeloLayout.PanelShape)
                         .padding(MeloLayout.Space4),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -324,8 +327,7 @@ fun LyricsMoreBottomSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(MeloLayout.PanelShape)
-                        .background(itemBackgroundColor)
+                        .row(MeloLayout.PanelShape)
                         .padding(MeloLayout.Space4),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -364,7 +366,7 @@ fun LyricsMoreBottomSheet(
                 val isImmersiveLast = isImmersiveVisible && !isKeepScreenOnVisible
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(MeloLayout.Space1),
+                    verticalArrangement = Arrangement.spacedBy(rowGap),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -394,15 +396,12 @@ fun LyricsMoreBottomSheet(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
+                                .row(RoundedCornerShape(
                                         topStart = 18.dp,
                                         topEnd = 18.dp,
                                         bottomStart = if (isSyncLast) 24.dp else 8.dp,
                                         bottomEnd = if (isSyncLast) 24.dp else 8.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor)
+                                    ))
                                 .clickable {
                                     onDismissRequest()
                                     onToggleSyncControls()
@@ -432,15 +431,12 @@ fun LyricsMoreBottomSheet(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
+                                .row(RoundedCornerShape(
                                         topStart = if (isTranslationFirst) 18.dp else 8.dp,
                                         topEnd = if (isTranslationFirst) 18.dp else 8.dp,
                                         bottomStart = if (isTranslationLast) 24.dp else 8.dp,
                                         bottomEnd = if (isTranslationLast) 24.dp else 8.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor)
+                                    ))
                                 .clickable { onShowTranslationChange(!showTranslation) })
                     }
 
@@ -471,15 +467,12 @@ fun LyricsMoreBottomSheet(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
+                                .row(RoundedCornerShape(
                                         topStart = 8.dp,
                                         topEnd = 8.dp,
                                         bottomStart = if (isImmersiveLast) 24.dp else 8.dp,
                                         bottomEnd = if (isImmersiveLast) 24.dp else 8.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor))
+                                    )))
                     }
 
                     // Keep Screen On Toggle
@@ -506,15 +499,12 @@ fun LyricsMoreBottomSheet(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
+                                .row(RoundedCornerShape(
                                         topStart = 8.dp,
                                         topEnd = 8.dp,
                                         bottomStart = 24.dp,
                                         bottomEnd = 24.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor)
+                                    ))
                                 .clickable { onKeepScreenOnChange(!keepScreenOn) })
                     }
                 }

@@ -97,8 +97,14 @@ internal fun CurrentLyricStrip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The scrubber's touch target reaches above the drawn bar, so the strip sits in that dead space.
-    Box(modifier = modifier.fillMaxWidth().offset(y = 6.dp)) {
+    // With nothing to sing the strip says so for a moment, then leaves the page bare.
+    var bare by remember(trackKey) { mutableStateOf(false) }
+    val ground: @Composable (@Composable () -> Unit) -> Unit = { line ->
+        if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalSungStrip(shown = !bare || !synced.isNullOrEmpty() || hasPlainLyrics, modifier, line)
+        // The scrubber's touch target reaches above the drawn bar, so the strip sits in that dead space.
+        else Box(modifier = modifier.fillMaxWidth().offset(y = 6.dp)) { line() }
+    }
+    ground {
         when {
             !synced.isNullOrEmpty() -> SyncedStripLine(
                 lines = synced,
@@ -129,7 +135,7 @@ internal fun CurrentLyricStrip(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )
-            else -> UnavailableLine(trackKey, ink)
+            else -> UnavailableLine(trackKey, ink) { bare = true }
         }
     }
 }
@@ -401,15 +407,16 @@ private fun SweptStripText(line: SweptLine, clock: State<Long>, ink: Color) {
 
 /** Shown for a few seconds once a lookup came back empty, then left to fade. */
 @Composable
-private fun UnavailableLine(trackKey: Any, ink: Color) {
+private fun UnavailableLine(trackKey: Any, ink: Color, onGone: () -> Unit) {
     var visible by remember(trackKey) { mutableStateOf(true) }
     LaunchedEffect(trackKey) {
         delay(UnavailableHoldMs)
         visible = false
+        onGone()
     }
     val alpha by animateFloatAsState(
         targetValue = if (visible) StripDimAlpha else 0f,
-        animationSpec = tween(UnavailableFadeMs),
+        animationSpec = if (`in`.melo.ui.theme.isBrutalDesign()) androidx.compose.animation.core.snap() else tween(UnavailableFadeMs),
         label = "lyricsUnavailable",
     )
     Text(

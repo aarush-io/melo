@@ -174,6 +174,7 @@ fun ArtistDetailScreen(
     val pageSettings by ui.settings.collectAsStateWithLifecycle()
     val pagePalette = rememberPagePalette(current.imageUrl?.takeIf { pageSettings.detailPageTint && it.isNotBlank() }, isDarkTheme)
     val google = `in`.melo.ui.theme.isMaterialDesign()
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     val baseColorScheme = pageScheme(pagePalette, pageSettings.detailPageTint, isDarkTheme)
     ProvidePageChrome(pagePalette, pageSettings.detailPageTint)
     LaunchedEffect(Unit) {
@@ -324,11 +325,11 @@ fun ArtistDetailScreen(
                         onShuffle = { ui.playSongsShuffled(songs, artist.name) },
                         enabled = songs.isNotEmpty(),
                         search = if (songs.size > 1) PlayRowSearch(query) { query = it } else null,
-                        trailing = star.takeIf { !google },
+                        trailing = star.takeIf { !google && !brutal },
                     )
                   }
                 }
-                if (!google) item(key = "artist_listeners") { listeners() }
+                if (!google && !brutal) item(key = "artist_listeners") { listeners() }
                 if (newest != null) item(key = "artist_newest") {
                     RecentReleaseCard(
                         album = newest.first,
@@ -339,6 +340,7 @@ fun ArtistDetailScreen(
                 if (songs.isNotEmpty()) item(key = "artist_popular_header") { ArtistSectionTitle(stringResource(R.string.artist_popular)) }
                 if (songs.isEmpty() && detail?.loading != false) item(key = "artist_loading") {
                     if (google) `in`.melo.presentation.material.GoogleRowSkeleton(4)
+                    else if (brutal) `in`.melo.presentation.brutal.BrutalRowSkeleton(4)
                     else Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         MeloSpinner()
                     }
@@ -346,6 +348,7 @@ fun ArtistDetailScreen(
                 detail?.error?.let { message ->
                     if (detail.content == null) item(key = "artist_error") {
                         if (google) `in`.melo.presentation.material.GoogleStateView(MeloIcons.Person, message, action = stringResource(R.string.melo_retry), isError = true) { model.loadDetail(item, refresh = true) }
+                        else if (brutal) `in`.melo.presentation.brutal.BrutalStateView(MeloIcons.Person, message, action = stringResource(R.string.melo_retry)) { model.loadDetail(item, refresh = true) }
                         else Text(message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -376,6 +379,7 @@ fun ArtistDetailScreen(
                                         onSongClick = { ui.playSongs(songs, song, artist.name) },
                                         onMoreOptionsClick = { selectedSong = song },
                                         supportingText = profile?.playCounts?.get(song.id)?.let(numbers),
+                                        rank = songs.indexOf(song) + 1,
                                     )
                                 }
                             }
@@ -397,7 +401,8 @@ fun ArtistDetailScreen(
                                 )
                             },
                         )
-                        if (open) ShelfGrid(list, { navController.openMusic(ui, it) }, { optionsFor = it })
+                        if (brutal) ArtistShelf(list, open, false, { navController.openMusic(ui, it) }) { optionsFor = it }
+                        else if (open) ShelfGrid(list, { navController.openMusic(ui, it) }, { optionsFor = it })
                         else ShelfRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -423,7 +428,8 @@ fun ArtistDetailScreen(
                                 )
                             },
                         )
-                        if (similarOpen) ShelfGrid(artists, { navController.openMusic(ui, it) }, { optionsFor = it }, round = true)
+                        if (brutal) ArtistShelf(artists, similarOpen, true, { navController.openMusic(ui, it) }) { optionsFor = it }
+                        else if (similarOpen) ShelfGrid(artists, { navController.openMusic(ui, it) }, { optionsFor = it }, round = true)
                         else ShelfRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -449,6 +455,21 @@ fun ArtistDetailScreen(
                 actions = { star?.invoke(); menu() },
                 header = {
                     `in`.melo.presentation.material.GooglePhotoHeader(artist.effectiveImageUrl?.takeIf(String::isNotBlank), artist.name, artHeight, listeners)
+                },
+                content = content,
+            ) else if (brutal) `in`.melo.presentation.brutal.BrutalDetailPage(
+                title = artist.name,
+                pair = `in`.melo.presentation.brutal.brutalCoverBand(pagePalette.seed.takeIf { pageSettings.detailPageTint }),
+                listState = lazyListState,
+                onBack = { navController.popBackStack() },
+                bottomPadding = MiniPlayerHeight + 24.dp,
+                photo = true,
+                actions = { star?.invoke(); menu() },
+                header = {
+                    // Not quite square: the name and Play are on the first screen of a small phone.
+                    `in`.melo.presentation.brutal.BrutalPhotoHeader(
+                        artist.effectiveImageUrl?.takeIf(String::isNotBlank), artist.name, minOf(artHeight, window.width * 0.74f).coerceAtLeast(200.dp), listeners,
+                    )
                 },
                 content = content,
             ) else {
@@ -534,6 +555,7 @@ private fun ArtistAbout(biography: String?, listeners: String?, rank: Int?, imag
     val gutter = MeloLayout.PageGutter
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleSectionHeader(stringResource(R.string.artist_about))
+        else if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalHeading(stringResource(R.string.artist_about))
         else Text(
             stringResource(R.string.artist_about),
             style = MaterialTheme.typography.titleMedium,
@@ -553,7 +575,10 @@ private fun ArtistAbout(biography: String?, listeners: String?, rank: Int?, imag
                 .padding(horizontal = gutter)
                 .let { m -> if (clipped || expanded) m.clickable { expanded = !expanded } else m },
         )
-        if (clipped || expanded) Text(
+        if ((clipped || expanded) && `in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalTextKey(
+            stringResource(if (expanded) R.string.audiobooks_show_less else R.string.audiobooks_show_more), { expanded = !expanded },
+            Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurface,
+        ) else if (clipped || expanded) Text(
             stringResource(if (expanded) R.string.audiobooks_show_less else R.string.audiobooks_show_more),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
@@ -578,9 +603,20 @@ private fun ArtistAlbumSectionSongItem(
     onSongClick: () -> Unit,
     onMoreOptionsClick: () -> Unit,
     supportingText: String? = null,
+    /** The song's place among the artist's most played, where the design counts them. */
+    rank: Int = 0,
 ) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.components.RowSlot(songIndex, songCount, modifier, gutter = 0.dp) {
+            EnhancedSongListItem(
+                song = song, isCurrentSong = isCurrentSong, isPlaying = isPlaying, supportingText = supportingText, trackNumber = rank,
+                onMoreOptionsClick = { onMoreOptionsClick() }, onClick = onSongClick,
+            )
+        }
+        return
+    }
     if (`in`.melo.ui.theme.isMaterialDesign()) {
-        `in`.melo.presentation.material.RowSlot(songIndex, songCount, modifier, gutter = 0.dp) {
+        `in`.melo.presentation.components.RowSlot(songIndex, songCount, modifier, gutter = 0.dp) {
             EnhancedSongListItem(
                 song = song, isCurrentSong = isCurrentSong, isPlaying = isPlaying, supportingText = supportingText,
                 onMoreOptionsClick = { onMoreOptionsClick() }, onClick = onSongClick,
@@ -1015,7 +1051,7 @@ private fun ArtistStatBadges(
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, if (`in`.melo.ui.theme.isMaterialDesign()) Alignment.Start else Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, if (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()) Alignment.Start else Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         StatBadge(subscribers, R.string.artist_subscribers, MeloIcons.Person)
@@ -1036,8 +1072,8 @@ private fun StatBadge(stat: ArtistStat, @androidx.annotation.StringRes words: In
     val failed = stat.state == StatState.FAILED
     Row(
         Modifier
-            .then(if (failed && `in`.melo.ui.theme.isMaterialDesign()) Modifier.minimumInteractiveComponentSize() else Modifier)
-            .meloTagSurface(CircleShape)
+            .then(if (failed && (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign())) Modifier.minimumInteractiveComponentSize() else Modifier)
+            .meloTagSurface(MeloLayout.PillShape)
             .then(if (failed) Modifier.clickable(onClick = stat.retry) else Modifier)
             .animateContentSize()
             .padding(horizontal = 12.dp, vertical = 5.dp),
@@ -1055,7 +1091,7 @@ private fun StatBadge(stat: ArtistStat, @androidx.annotation.StringRes words: In
                 val mark = "\u0000"
                 val template = stringResource(words, mark)
                 Text(template.substringBefore(mark), style = style, color = ink)
-                Box(Modifier.size(width = 36.dp, height = 8.dp).clip(CircleShape).background(ink.copy(alpha = 0.25f)))
+                Box(Modifier.size(width = 36.dp, height = 8.dp).clip(MeloLayout.PillShape).background(ink.copy(alpha = 0.25f)))
                 Text(template.substringAfter(mark, ""), style = style, color = ink)
             }
         }
@@ -1065,6 +1101,10 @@ private fun StatBadge(stat: ArtistStat, @androidx.annotation.StringRes words: In
 /** The newest release: its sleeve, the kind and when, and its title, on the shared card. */
 @Composable
 private fun RecentReleaseCard(album: Music, labelRes: Int, onClick: () -> Unit) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalReleaseCard(album.imageUrl, album.title, stringResource(labelRes), album.subtitle, onClick)
+        return
+    }
     MeloCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 14.dp),
         shape = RoundedCornerShape(MeloLayout.CornerSheet),
@@ -1103,6 +1143,19 @@ private fun ShelfCard(item: Music, round: Boolean, modifier: Modifier, onClick: 
     ) {
         SmartImage(model = item.imageUrl, contentDescription = null, shape = shape, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
+}
+
+/** A shelf of releases or artists as Neo-Brutalism's joined shelf, or [open] as its ruled grid. */
+@Composable
+private fun ArtistShelf(items: List<Music>, open: Boolean, round: Boolean, onClick: (Music) -> Unit, onLongPress: (Music) -> Unit) {
+    val click by androidx.compose.runtime.rememberUpdatedState(onClick)
+    val hold by androidx.compose.runtime.rememberUpdatedState(onLongPress)
+    val cards = remember(items, round) {
+        items.distinctBy(Music::id).map { item ->
+            `in`.melo.presentation.brutal.BrutalCard(item.id, item.title, if (round) "" else item.subtitle, item.imageUrl, round, onClick = { click(item) }, onLongClick = { hold(item) })
+        }
+    }
+    if (open) `in`.melo.presentation.brutal.BrutalCardGrid(cards) else `in`.melo.presentation.brutal.BrutalShelf(cards)
 }
 
 /** A shelf opened out into a grid, two to a row. */

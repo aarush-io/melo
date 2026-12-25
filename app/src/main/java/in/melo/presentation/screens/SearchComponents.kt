@@ -150,6 +150,10 @@ fun SearchResultSectionHeader(title: String, onOpen: (() -> Unit)? = null) {
         `in`.melo.presentation.material.GoogleSectionHeader(title, Modifier.padding(top = 12.dp), onOpen)
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalHeading(title, Modifier.padding(top = 10.dp), onOpen)
+        return
+    }
     `in`.melo.presentation.components.MeloSectionHeader(title, onOpen = onOpen, contentPadding = PaddingValues(horizontal = 4.dp))
 }
 
@@ -169,6 +173,10 @@ fun SearchTopResultCard(
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         `in`.melo.presentation.material.GoogleTopResult(title, subtitle, imageModel, round, onOpen, onPlay, onMenu)
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalTopResult(title, subtitle, imageModel, round, onOpen, onPlay, onMenu)
         return
     }
     `in`.melo.presentation.components.MeloCard(modifier = Modifier.fillMaxWidth()) {

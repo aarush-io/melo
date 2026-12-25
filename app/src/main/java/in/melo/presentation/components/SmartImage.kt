@@ -71,7 +71,11 @@ fun SmartImage(
     alpha: Float = 1f,
     placeholderModel: Any? = null,
     placeHolderBackgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    onState: ((AsyncImagePainter.State) -> Unit)? = null
+    onState: ((AsyncImagePainter.State) -> Unit)? = null,
+    /** Which part of a picture stays when it is cropped. */
+    alignment: Alignment = Alignment.Center,
+    /** Lighter than [onState], for a caller that only draws something else in place of a picture that failed. */
+    onError: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clippedModifier = modifier.clip(shape)
@@ -197,7 +201,9 @@ fun SmartImage(
                 contentScale = contentScale,
                 colorFilter = colorFilter,
                 alpha = alpha,
-                error = meloPainter(errorResId)
+                error = meloPainter(errorResId),
+                onError = onError?.let { failed -> { _ -> failed() } },
+                alignment = alignment,
             )
         }
     }

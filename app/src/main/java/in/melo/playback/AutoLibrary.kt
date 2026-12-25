@@ -348,7 +348,7 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
             key = seed.id, title = seed.title, artists = seed.subtitle, durationMs = seed.durationMs, album = seed.album,
         )) ?: return emptyList()
         return `in`.melo.data.youtube.YouTubeMusic.watchQueue("RDAMVM$videoId", videoId, limit = 50)
-            .filterNot { it.id == seed.id || it.youTubeVideoId == videoId }
+            .filterNot { it.youTubeVideoId == videoId || `in`.melo.data.AutoplayQueue.isSameRecording(it, seed) }
     }
 
     /** The car's play button with nothing loaded: what was playing when Melo last stopped. */
@@ -683,7 +683,7 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
                     id = row.optString("id"), title = row.optString("title"),
                     subtitle = `in`.melo.data.mendSavedSubtitle(row.optString("subtitle"), kind), kind = kind,
                     imageUrl = row.optString("image").takeIf(String::isNotBlank), durationMs = row.optInt("duration"),
-                    album = row.optString("album"), note = row.optString("note"),
+                    album = row.optString("album"), note = row.optString("note"), isVideo = row.optBoolean("isVideo"),
                 ).takeIf { it.id.isNotBlank() && it.title.isNotBlank() }
             }.take(HOME_SHELF_ITEMS)
             shelf.optString("title").takeIf { it.isNotBlank() && items.isNotEmpty() }?.let { it to items }

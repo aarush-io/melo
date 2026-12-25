@@ -74,6 +74,13 @@ fun MeloLargeTitle(
     contentPadding: PaddingValues = PaddingValues(horizontal = MeloLayout.PageGutter),
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        Row(modifier.fillMaxWidth().padding(contentPadding).padding(top = MeloLayout.LargeTitleTop), verticalAlignment = Alignment.CenterVertically) {
+            `in`.melo.presentation.brutal.StretchText(text, `in`.melo.ui.theme.BrutalNames.Page, Modifier.weight(1f), MaterialTheme.colorScheme.label, heading = true)
+            trailing()
+        }
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth().padding(contentPadding).padding(top = MeloLayout.LargeTitleTop),
         verticalAlignment = Alignment.CenterVertically,
@@ -109,6 +116,10 @@ fun MeloSectionHeader(
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         `in`.melo.presentation.material.GoogleSectionHeader(title, modifier, onOpen, subtitle, contentPadding, trailing)
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalHeading(title, modifier, onOpen, subtitle, contentPadding, trailing)
         return
     }
     val tappable = if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = title, onClick = onOpen) else Modifier
@@ -183,6 +194,10 @@ fun MeloChip(
                 )
             }) else null,
         )
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalChip(label, selected, onClick, modifier, enabled, leading)
         return
     }
     if (onWash) {

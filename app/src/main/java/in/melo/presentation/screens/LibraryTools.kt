@@ -8,6 +8,8 @@
  */
 package `in`.melo.presentation.screens
 
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -83,7 +85,10 @@ internal fun SourceFilterRows(
     selected: Set<LibrarySource>,
     onChange: (Set<LibrarySource>) -> Unit,
 ) {
-    Column(Modifier.clip(MeloLayout.PanelShape), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        Modifier.clip(MeloLayout.PanelShape),
+        verticalArrangement = Arrangement.spacedBy(if (`in`.melo.ui.theme.isBrutalDesign()) 0.dp else 4.dp),
+    ) {
         FilterRow(stringResource(R.string.library_filter_all), null, selected.isEmpty()) { onChange(emptySet()) }
         LibrarySource.entries.filter { (counts[it] ?: 0) > 0 || it in selected }.forEach { source ->
             FilterRow(source.label(), counts[source] ?: 0, source in selected) {
@@ -95,6 +100,17 @@ internal fun SourceFilterRows(
 
 @Composable
 private fun FilterRow(label: String, count: Int?, checked: Boolean, onToggle: () -> Unit) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalRow(
+            Modifier.semantics { toggleableState = androidx.compose.ui.state.ToggleableState(checked) },
+            onClick = onToggle, role = Role.Checkbox, minHeight = 54.dp, startPadding = 16.dp, endPadding = 16.dp, ruleOver = false,
+        ) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (count != null) Text(count.toString(), style = MaterialTheme.typography.bodyMedium)
+            `in`.melo.presentation.brutal.BrutalCheck(checked)
+        }
+        return
+    }
     Surface(
         color = if (checked) MaterialTheme.colorScheme.selectedFill else MaterialTheme.colorScheme.controlFill,
         modifier = Modifier.fillMaxWidth().clip(MeloLayout.ArtworkShape)
@@ -202,6 +218,25 @@ internal fun LibraryStatusLine(
     LaunchedEffect(result) { if (result != null) { delay(5_000); onResultShown() } }
     val busy = scanning || refreshing.isNotEmpty()
     val visible = busy || result != null
+    val text = when {
+        scanning -> stringResource(R.string.library_status_scanning)
+        refreshing.isNotEmpty() -> stringResource(R.string.library_status_refreshing, refreshing.joinToString(", "))
+        result != null -> buildList {
+            val report = result.report
+            add(
+                if (report.added == 0 && report.removed == 0) stringResource(R.string.library_status_done)
+                else stringResource(R.string.library_scan_changes, report.added, report.removed),
+            )
+            if (report.unavailableInPlaylists > 0) add(
+                pluralStringResource(R.plurals.library_scan_unavailable, report.unavailableInPlaylists, report.unavailableInPlaylists),
+            )
+        }.joinToString(" · ")
+        else -> ""
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        if (visible) `in`.melo.presentation.brutal.BrutalStatusRow(busy, text)
+        return
+    }
     AnimatedVisibility(visible, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 8.dp),
@@ -210,21 +245,6 @@ internal fun LibraryStatusLine(
             if (busy) MeloSpinner(Modifier.size(16.dp))
             else Icon(MeloIcons.CheckCircle, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
-            val text = when {
-                scanning -> stringResource(R.string.library_status_scanning)
-                refreshing.isNotEmpty() -> stringResource(R.string.library_status_refreshing, refreshing.joinToString(", "))
-                result != null -> buildList {
-                    val report = result.report
-                    add(
-                        if (report.added == 0 && report.removed == 0) stringResource(R.string.library_status_done)
-                        else stringResource(R.string.library_scan_changes, report.added, report.removed),
-                    )
-                    if (report.unavailableInPlaylists > 0) add(
-                        pluralStringResource(R.plurals.library_scan_unavailable, report.unavailableInPlaylists, report.unavailableInPlaylists),
-                    )
-                }.joinToString(" · ")
-                else -> ""
-            }
             Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -271,6 +291,10 @@ internal class BulkAction(val label: String, val icon: ImageVector, val destruct
 internal fun SelectionActionCapsule(visible: Boolean, enabled: Boolean, actions: List<BulkAction>, modifier: Modifier = Modifier) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         `in`.melo.presentation.material.GoogleSelectionToolbar(visible, enabled, actions, modifier)
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalPickingTools(visible, enabled, actions, modifier)
         return
     }
     AnimatedVisibility(

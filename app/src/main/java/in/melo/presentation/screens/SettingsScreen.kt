@@ -130,13 +130,16 @@ internal fun SettingsScaffold(
     navController: NavHostController,
     /** Held under the top bar while the rows scroll under it: a page's live preview. Not shown in a search. */
     pinned: (@Composable () -> Unit)? = null,
+    /** Neo-Brutalism: what stands in the page's band under its title. */
+    below: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // In a search every page lays out on the settings page itself, under its title, with only what matched.
     if (LocalSettingsFilter.current != null) {
         SettingsMatchScope(title) {
             SettingsHeaded(header = {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalHeading(title, Modifier.padding(bottom = MeloLayout.Space2), contentPadding = PaddingValues(0.dp))
+                else Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(start = MeloLayout.Space1, bottom = MeloLayout.Space3))
             }) {
                 Column { val scope = this; SettingsStack(MeloLayout.Space6) { scope.content() } }
@@ -148,7 +151,11 @@ internal fun SettingsScaffold(
         // A preview held under the bar keeps its place, so the bar does too.
         barScrollsAway = pinned == null,
         topBar = {
-            MeloTopBar(
+            if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalPageBand(
+                title,
+                navigation = { `in`.melo.presentation.brutal.BrutalIconKey(MeloIcons.ArrowBack, stringResource(R.string.common_back), { navController.popBackStack() }) },
+                below = below,
+            ) else MeloTopBar(
                 title = { `in`.melo.presentation.components.MeloBarTitle(title, start = 4.dp, style = MaterialTheme.typography.headlineSmall, fontFamily = null) },
                 navigationIcon = {
                     MeloIconButton(
@@ -174,7 +181,7 @@ internal fun SettingsScaffold(
                 .verticalScroll(rememberScrollState())
                 // Room for the mini player and the navigation bar under the last item.
                 .padding(PaddingValues(start = MeloLayout.PageGutter, end = MeloLayout.PageGutter,
-                    top = (if (pinned != null) 0.dp else inner.calculateTopPadding()) + MeloLayout.Space2,
+                    top = (if (pinned != null) 0.dp else inner.calculateTopPadding()) + if (`in`.melo.ui.theme.isBrutalDesign()) MeloLayout.Space4 else MeloLayout.Space2,
                     bottom = MeloLayout.Space8 + `in`.melo.presentation.components.MiniPlayerHeight +
                         androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -201,6 +208,26 @@ internal fun SettingsPreviewPane(caption: String, preview: @Composable (Modifier
     val reducedMotion = `in`.melo.presentation.utils.LocalReducedMotion.current
     val height = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * PREVIEW_SCREEN_SHARE).dp
     val shape = RoundedCornerShape(MeloLayout.CornerPanel)
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        Column(
+            Modifier.fillMaxWidth().animateContentSize(if (reducedMotion) snap() else tween(MeloMotion.Standard, easing = MeloMotion.Easing)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            `in`.melo.presentation.brutal.BrutalGroupStrip(
+                caption,
+                Modifier.clickable(source, indication = null, role = androidx.compose.ui.semantics.Role.Button,
+                    onClickLabel = stringResource(if (shown) R.string.settings_preview_hide else R.string.settings_preview_show)) { shown = !shown },
+            ) {
+                Icon(if (shown) MeloIcons.KeyboardArrowUp else MeloIcons.KeyboardArrowDown, contentDescription = null, Modifier.padding(end = MeloLayout.Space2))
+            }
+            if (shown) preview(
+                Modifier.padding(vertical = MeloLayout.Space3).height(height)
+                    .border(`in`.melo.ui.theme.BrutalTokens.Heavy, `in`.melo.presentation.brutal.Brutal.ink).padding(`in`.melo.ui.theme.BrutalTokens.Heavy).clipToBounds(),
+            )
+        }
+        return
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -268,8 +295,14 @@ private fun CategoryRow(title: String, subtitle: String, icon: ImageVector, onCl
 fun SettingsScreen(model: MeloModel, navController: NavHostController) {
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    SettingsScaffold(stringResource(R.string.common_settings), navController) {
-        `in`.melo.presentation.components.MeloSearchField(
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
+    SettingsScaffold(stringResource(R.string.common_settings), navController, below = if (brutal) ({
+        `in`.melo.presentation.brutal.BrutalField(
+            query, { query = it }, stringResource(R.string.settings_search_hint), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+            onSubmit = { focus.clearFocus() },
+        )
+    }) else null) {
+        if (!brutal) `in`.melo.presentation.components.MeloSearchField(
             query = query,
             onQueryChange = { query = it },
             onSubmit = { focus.clearFocus() },
@@ -839,11 +872,16 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
             if (PlayerRow.COVER_COLOURS in rows) SwitchSettingItem(
                 stringResource(R.string.settings_player_cover_colours_title),
                 stringResource(R.string.settings_player_cover_colours_subtitle),
-                s.materialPlayerSongColours,
-                { value -> update { it.copy(materialPlayerSongColours = value) } },
+                `in`.melo.data.preferences.PlayerLook.of(s).songColours,
+                { value ->
+                    update {
+                        if (it.designSystem == AppSettings.DESIGN_BRUTAL) it.copy(brutalPlayerSongColours = value)
+                        else it.copy(materialPlayerSongColours = value)
+                    }
+                },
                 leadingIcon = { Icon(MeloIcons.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
             )
-            if (PlayerRow.ALBUM_PALETTE in rows && (PlayerRow.COVER_COLOURS !in rows || s.materialPlayerSongColours)) ThemeSelectorItem(
+            if (PlayerRow.ALBUM_PALETTE in rows && (PlayerRow.COVER_COLOURS !in rows || `in`.melo.data.preferences.PlayerLook.of(s).songColours)) ThemeSelectorItem(
                 label = stringResource(R.string.settings_album_art_palette_title),
                 description = stringResource(R.string.settings_album_art_palette_subtitle),
                 options = AlbumArtPaletteStyle.entries.associate { it.storageKey to it.label },

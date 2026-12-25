@@ -36,17 +36,27 @@ class LosslessUpgradeTest {
         assertFalse(LosslessUpgrade.worthSwapping(StreamFormat(null, null, null, null), playingKbps = 160))
     }
 
-    @Test fun sameRecordingMeansSameLengthWithinTolerance() {
-        assertTrue(LosslessUpgrade.sameRecording(203, 200, slackSec = 5))
-        assertFalse(LosslessUpgrade.sameRecording(189, 163, slackSec = 5))
-        assertFalse(LosslessUpgrade.sameRecording(null, 200, slackSec = 5))
+    @Test fun aCopyMayHaveTheCatalogueLengthOrTheNearbyPlayingOne() {
+        assertEquals(262 to 275, LosslessUpgrade.targetLengths(catalogueSec = 262, playingSec = 275))
+        // A 3:29 video edit playing for a 5:02 album track: the album length is the one wanted.
+        assertEquals(302 to null, LosslessUpgrade.targetLengths(catalogueSec = 302, playingSec = 209))
+        assertEquals(200 to null, LosslessUpgrade.targetLengths(catalogueSec = 200, playingSec = null))
+        assertEquals(200 to null, LosslessUpgrade.targetLengths(catalogueSec = null, playingSec = 200))
     }
 
-    @Test fun theDecoderLengthWinsUnlessItIsAnotherCut() {
-        assertEquals(201, LosslessUpgrade.targetSec(catalogueSec = 200, playingSec = 201))
-        // A 3:29 video edit playing for a 5:02 album track: the album length is the one wanted.
-        assertEquals(302, LosslessUpgrade.targetSec(catalogueSec = 302, playingSec = 209))
-        assertEquals(200, LosslessUpgrade.targetSec(catalogueSec = 200, playingSec = null))
+    @Test fun theSameCutGoesOnFromTheSameSecond() {
+        assertEquals(LosslessUpgrade.Takeover.InPlace, LosslessUpgrade.takeover(262_400, 260_000, 262, positionMs = 90_000, slackSec = 5))
+        // The playing copy's own length is enough when the catalogue's differs a little.
+        assertEquals(LosslessUpgrade.Takeover.InPlace, LosslessUpgrade.takeover(275_000, 274_000, 262, positionMs = 90_000, slackSec = 5))
+    }
+
+    @Test fun theSongReplacesAPlayingVideoCutFromItsStart() {
+        // A video 13 seconds longer than the song used to make the song's own length the wrong one.
+        assertEquals(LosslessUpgrade.Takeover.FromStart, LosslessUpgrade.takeover(262_000, 275_000, 262, positionMs = 6_000, slackSec = 5))
+        assertEquals(LosslessUpgrade.Takeover.FromStart, LosslessUpgrade.takeover(262_000, 340_000, 262, positionMs = 6_000, slackSec = 5))
+        assertEquals(LosslessUpgrade.Takeover.NextPlay, LosslessUpgrade.takeover(262_000, 275_000, 262, positionMs = 90_000, slackSec = 5))
+        assertEquals(LosslessUpgrade.Takeover.Refused, LosslessUpgrade.takeover(240_000, 275_000, 262, positionMs = 6_000, slackSec = 5))
+        assertEquals(LosslessUpgrade.Takeover.Refused, LosslessUpgrade.takeover(262_000, 275_000, null, positionMs = 6_000, slackSec = 5))
     }
 
     @Test fun tooLittleLeftIsNotSwitched() {

@@ -86,10 +86,14 @@ internal fun FullPlayerProgressSection(
     isSheetDragGestureActive: Boolean,
     loadingTweaks: FullPlayerLoadingTweaks,
     onAudioMetaClick: (() -> Unit)? = null,
+    /** Whose room this phone listens in, shown between the times in the Neo-Brutalism theme; [onRoomClick] opens it. */
+    roomHost: String? = null,
+    onRoomClick: () -> Unit = {},
 ) {
     val google = `in`.melo.ui.theme.isMaterialDesign()
     // The cover is only read for the bar's colours when a style uses them.
-    val accents = if (progressStyle == AppSettings.PROGRESS_PLAIN || google) null
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
+    val accents = if (progressStyle == AppSettings.PROGRESS_PLAIN || google || brutal) null
         else rememberProgressAccents(song.albumArtUriString)
     PlayerProgressBarSection(
         songId = song.id,
@@ -114,6 +118,9 @@ internal fun FullPlayerProgressSection(
         progressStyle = progressStyle,
         progressAccents = accents,
         onAudioMetaClick = onAudioMetaClick,
+        roomHost = roomHost,
+        onRoomClick = onRoomClick,
+        modifier = if (brutal) Modifier.padding(horizontal = `in`.melo.presentation.brutal.Brutal.Edge) else Modifier,
     )
 }
 
@@ -141,6 +148,8 @@ internal fun PlayerProgressBarSection(
     progressStyle: String = AppSettings.PROGRESS_PLAIN,
     progressAccents: ProgressAccents? = null,
     onAudioMetaClick: (() -> Unit)? = null,
+    roomHost: String? = null,
+    onRoomClick: () -> Unit = {},
 ) {
     val progressSectionHorizontalInset = 0.dp
     val isVisible by remember(expansionFractionProvider) {
@@ -332,6 +341,8 @@ internal fun PlayerProgressBarSection(
                 horizontalTrackInset = progressSectionHorizontalInset,
                 onAudioMetaClick = onAudioMetaClick,
                 mixPulse = mixPulse,
+                roomHost = roomHost,
+                onRoomClick = onRoomClick,
             )
         }
     }
@@ -404,7 +415,7 @@ internal fun EfficientSlider(
         mixPulse = mixPulse,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp, horizontal = 0.dp)
+            .padding(vertical = if (`in`.melo.ui.theme.isBrutalDesign()) 0.dp else 4.dp)
     )
 }
 
@@ -490,6 +501,8 @@ internal fun EfficientTimeLabels(
     qualityUpgrading: Boolean = false,
     onAudioMetaClick: (() -> Unit)? = null,
     mixPulse: `in`.melo.presentation.components.MixPulse? = null,
+    roomHost: String? = null,
+    onRoomClick: () -> Unit = {},
 ) {
     val coarsePositionMs by remember(isVisible, positionState) {
         derivedStateOf {
@@ -502,6 +515,26 @@ internal fun EfficientTimeLabels(
     }
     val durStr = remember(isVisible, duration) {
         if (isVisible) formatDuration(duration.coerceAtLeast(0L)) else "--:--"
+    }
+
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        val mixing by remember(mixPulse) { derivedStateOf { (mixPulse?.cover ?: 0f) > 0.5f } }
+        `in`.melo.presentation.brutal.BrutalTimes(posStr, durStr) {
+            when {
+                roomHost != null -> `in`.melo.presentation.brutal.BrutalLabel(roomHost, onClick = onRoomClick)
+                mixing -> `in`.melo.presentation.brutal.BrutalLabel(stringResource(R.string.mixing), onClick = { MixViewRequest.open = true })
+                else -> PlaybackQualityBadge(audioMetaLabel, qualityUpgrading, textColor, onAudioMetaClick)
+            }
+            if (!audioMetaLabel.isNullOrBlank()) Text(
+                audioMetaLabel,
+                Modifier
+                    .then(if (onAudioMetaClick == null) Modifier else Modifier.clickable(onClick = onAudioMetaClick))
+                    .padding(top = 2.dp),
+                color = textColor, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        return
     }
 
     Box(

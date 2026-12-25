@@ -8,6 +8,9 @@
  */
 package `in`.melo.presentation.components
 
+import androidx.compose.foundation.layout.statusBarsPadding
+import `in`.melo.presentation.brutal.ruleBelow
+import `in`.melo.presentation.brutal.ruleBefore
 import `in`.melo.ui.theme.brutalShadow
 import androidx.compose.foundation.border
 
@@ -229,6 +232,7 @@ fun QueueBottomSheet(
 ) {
     val colors = MaterialTheme.colorScheme
     val google = `in`.melo.ui.theme.isMaterialDesign()
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     var showTimerOptions by rememberSaveable { mutableStateOf(false) }
     var showClearQueueDialog by remember { mutableStateOf(false) }
     // Hoist resource strings at composition time so they react to locale changes
@@ -308,6 +312,7 @@ fun QueueBottomSheet(
             enabled = settingsState.autoplaySimilarSongs,
             seedVideoId = queue.getOrNull(currentSongIndex)?.toMusic()?.youTubeVideoId,
             onStyle = viewModel::chooseAutoplayStyle,
+            onSwitch = { viewModel.updateSettings { it.copy(autoplaySimilarSongs = !it.autoplaySimilarSongs) } },
             modifier = headingModifier,
         )
     }
@@ -579,21 +584,26 @@ fun QueueBottomSheet(
         activeKeys?.getOrNull(index) ?: (queueIndexOffset + index).toLong()
 
     // The list's entries in order: a song by its place in displaySongs, or a heading by its key.
-    // The playing song has no row: the header above the list shows it. Google's list has it too, in its place.
+    // The playing song has no row: the header above the list shows it. Google's and Neo-Brutalism's
+    // lists have it too, in its place.
     val autoplayOn = settingsState.autoplaySimilarSongs
     val queuedHeadingAt = if (currentSongDisplayIndex >= 0 && queuedCountNow > 0) currentSongDisplayIndex + 1 else -1
     val autoplayHeadingAt = when {
         autoplayStart < displayEnd -> autoplayStart - queueIndexOffset
         // Autoplay is on and its songs are on their way: the heading waits at the foot of the list.
-        autoplayOn && displayEnd >= queue.size && currentSongIndex >= 0 -> displaySongCount
+        // Neo-Brutalism's heading has autoplay's switch, so it stands there while autoplay is off too.
+        (autoplayOn || brutal) && displayEnd >= queue.size && currentSongIndex >= 0 -> displaySongCount
         else -> -1
     }
-    val queueEntries = remember(displaySongCount, currentSongDisplayIndex, queuedHeadingAt, autoplayHeadingAt, google) {
+    // Neo-Brutalism names where the album or playlist goes on after the songs added by hand.
+    val contextHeadingAt = if (brutal && queuedCountNow > 0 && contextStart < autoplayStart && currentQueueSourceName.isNotBlank()) contextStart - queueIndexOffset else -1
+    val queueEntries = remember(displaySongCount, currentSongDisplayIndex, queuedHeadingAt, autoplayHeadingAt, google, brutal, contextHeadingAt) {
         buildList<Any> {
             for (i in 0 until displaySongCount) {
+                if (i == contextHeadingAt) add(QUEUE_KEY_CONTEXT_HEADING)
                 if (i == queuedHeadingAt) add(QUEUE_KEY_QUEUED_HEADING)
                 if (i == autoplayHeadingAt) add(QUEUE_KEY_AUTOPLAY_HEADING)
-                if (google || i != currentSongDisplayIndex) add(i)
+                if (google || brutal || i != currentSongDisplayIndex) add(i)
             }
             if (autoplayHeadingAt == displaySongCount) add(QUEUE_KEY_AUTOPLAY_HEADING)
         }
@@ -621,8 +631,8 @@ fun QueueBottomSheet(
         }
     }
     val queueListShape = remember(useLightweightQueueListShape, `in`.melo.ui.theme.MeloDesign.active) {
-        if (`in`.melo.ui.theme.MeloDesign.material) {
-            // The panel around the list has the corners.
+        if (`in`.melo.ui.theme.MeloDesign.material || `in`.melo.ui.theme.MeloDesign.brutal) {
+            // The panel around the list has the corners, or nothing has.
             androidx.compose.ui.graphics.RectangleShape
         } else if (useLightweightQueueListShape) {
             RoundedCornerShape(topStart = `in`.melo.ui.theme.meloCorner(26.dp), topEnd = `in`.melo.ui.theme.meloCorner(26.dp))
@@ -854,7 +864,7 @@ fun QueueBottomSheet(
                                     }
                                 ),
                             userScrollEnabled = !(isReordering || reorderHandleInUse),
-                            verticalArrangement = Arrangement.spacedBy(if (google) 0.dp else 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (google || brutal) 0.dp else 2.dp),
                             contentPadding = PaddingValues(
                                 start = 0.dp,
                                 end = 0.dp,
@@ -862,7 +872,7 @@ fun QueueBottomSheet(
                             )
                         ) {
                             item("queue_top_spacer") {
-                                Spacer(modifier = Modifier.height(MeloLayout.Space2))
+                                Spacer(modifier = Modifier.height(if (brutal) 0.dp else MeloLayout.Space2))
                             }
 
                             items(
@@ -885,6 +895,13 @@ fun QueueBottomSheet(
                                             for (row in (to - 1) downTo from) onRemoveSong(queue[row].id, row)
                                         })
                                     }
+                                    return@items
+                                }
+                                if (entry == QUEUE_KEY_CONTEXT_HEADING) {
+                                    QueueSectionHeading(
+                                        stringResource(R.string.queue_section_next_from, currentQueueSourceName),
+                                        modifier = if (reducedMotion) Modifier else Modifier.animateItem(),
+                                    )
                                     return@items
                                 }
                                 if (entry == QUEUE_KEY_AUTOPLAY_HEADING) {
@@ -917,7 +934,7 @@ fun QueueBottomSheet(
                                     }
                                 ) { isDragging ->
                                     val scale by animateFloatAsState(
-                                        targetValue = if (isDragging && !reducedMotion) 1.01f else 1f,
+                                        targetValue = if (isDragging && !reducedMotion && !brutal) 1.01f else 1f,
                                         animationSpec = spring(
                                             dampingRatio = Spring.DampingRatioNoBouncy,
                                             stiffness = Spring.StiffnessMediumLow
@@ -926,7 +943,7 @@ fun QueueBottomSheet(
                                     )
 
                                     // For screen readers, which cannot drag or swipe.
-                                    val moves = if (google && canReorder) Modifier.queueRowActions(
+                                    val moves = if ((google || brutal) && canReorder) Modifier.queueRowActions(
                                         onMoveUp = if (index - 1 > currentSongDisplayIndex) ({ onReorder(queueIndex, queueIndex - 1) }) else null,
                                         onMoveDown = if (index + 1 < displaySongCount) ({ onReorder(queueIndex, queueIndex + 1) }) else null,
                                         onRemove = { onRemoveSong(song.id, queueIndex) },
@@ -947,6 +964,8 @@ fun QueueBottomSheet(
                                             },
                                         onClick = { onPlaySong(song, queueIndex) },
                                         song = song,
+                                        number = queueIndex + 1,
+                                        played = index < currentSongDisplayIndex,
                                         isCurrentSong = index == currentSongDisplayIndex,
                                         isPlaying = isPlaying && isVisible,
                                         isDragging = isDragging,
@@ -982,13 +1001,13 @@ fun QueueBottomSheet(
                                                             )
                                                         }
                                                     )
-                                                    .size(if (google) 48.dp else 40.dp)
+                                                    .size(if (google || brutal) 48.dp else 40.dp)
                                             ) {
                                                 Icon(
-                                                    imageVector = if (google) MeloIcons.DragHandle else MeloIcons.DragIndicator,
+                                                    imageVector = if (google || brutal) MeloIcons.DragHandle else MeloIcons.DragIndicator,
                                                     contentDescription = stringResource(R.string.queue_cd_reorder_song),
-                                                    tint = queueInk(0.4f),
-                                                    modifier = Modifier.size(if (google) 24.dp else 20.dp)
+                                                    tint = if (brutal) colors.outline else queueInk(0.4f),
+                                                    modifier = Modifier.size(if (google || brutal) 24.dp else 20.dp)
                                                 )
                                             }
                                         }
@@ -1058,6 +1077,38 @@ fun QueueBottomSheet(
                                 tools()
                                 songList()
                             }
+                        }
+                    }
+                } else if (brutal) {
+                    val page = Modifier.background(colors.background)
+                    val tools: @Composable () -> Unit = {
+                        `in`.melo.presentation.brutal.BrutalQueueTools(
+                            canRefresh = canRefreshRecommendations,
+                            refreshing = isRefreshingRecommendations,
+                            timerOn = activeTimerValueDisplay.value != null,
+                            onRefresh = { viewModel.refreshRecommendations() },
+                            onTimer = { showTimerOptions = true },
+                            onClear = { showClearQueueDialog = true },
+                        )
+                    }
+                    val like = { nowPlaying?.let(viewModel::toggleFavoriteSpecificSong); Unit }
+                    val options = { nowPlaying?.let(onSongInfoClick); Unit }
+                    if (isLandscapeQueue()) Row(Modifier.fillMaxSize().then(page).windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        `in`.melo.presentation.brutal.BrutalQueueSide(
+                            nowPlaying, nowPlayingFavorite, onDismiss, like, options,
+                            Modifier.width(296.dp).then(directSheetDragModifier), tools,
+                        )
+                        Column(Modifier.weight(1f).fillMaxHeight().ruleBefore(colors.outline, `in`.melo.ui.theme.BrutalTokens.Heavy).padding(start = `in`.melo.ui.theme.BrutalTokens.Heavy).background(colors.surfaceContainer)) {
+                            `in`.melo.presentation.brutal.BrutalQueueBar(locate, directSheetDragModifier)
+                            songList()
+                        }
+                    } else Column(Modifier.fillMaxSize().then(page).statusBarsPadding()) {
+                        if (nowPlaying != null) `in`.melo.presentation.brutal.BrutalQueueNowPlaying(
+                            nowPlaying, nowPlayingFavorite, onDismiss, like, options, directSheetDragModifier,
+                        )
+                        Column(Modifier.weight(1f).fillMaxWidth().background(colors.surfaceContainer).ruleBelow(`in`.melo.ui.theme.BrutalTokens.Heavy)) {
+                            `in`.melo.presentation.brutal.BrutalQueueBar(locate, directSheetDragModifier, tools)
+                            songList()
                         }
                     }
                 } else {
@@ -1250,10 +1301,14 @@ internal fun queueInk(alpha: Float = 1f): Color {
 private fun QueueSectionHeading(
     title: String,
     modifier: Modifier = Modifier,
-    trailing: @Composable () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
 ) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalGroupStrip(title, modifier, trailing?.let { end -> { end() } })
+        return
+    }
     if (`in`.melo.ui.theme.isMaterialDesign()) {
-        `in`.melo.presentation.material.GoogleGroupLabel(title, modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp)) { trailing() }
+        `in`.melo.presentation.material.GoogleGroupLabel(title, modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp)) { trailing?.invoke() }
         return
     }
     Row(
@@ -1270,7 +1325,7 @@ private fun QueueSectionHeading(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        trailing()
+        trailing?.invoke()
     }
 }
 
@@ -1278,6 +1333,10 @@ private fun QueueSectionHeading(
 private fun QueueSectionClear(onClick: () -> Unit) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         androidx.compose.material3.TextButton(onClick) { Text(stringResource(R.string.common_clear)) }
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalTextKey(stringResource(R.string.common_clear), onClick)
         return
     }
     Text(
@@ -1923,6 +1982,9 @@ fun QueuePlaylistSongItem(
     song: Song,
     isCurrentSong: Boolean,
     isPlaying: Boolean? = null,
+    /** Its place in the queue, and whether it has been played. */
+    number: Int = 0,
+    played: Boolean = false,
     isDragging: Boolean,
     onRemoveClick: () -> Unit,
     dragHandle: @Composable () -> Unit,
@@ -2035,11 +2097,11 @@ fun QueuePlaylistSongItem(
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp)
+                    .padding(end = if (brutal) 0.dp else 12.dp)
                     .height(surfaceHeightDp)
                     .width(revealWidthDp)
-                    .clip(CircleShape)
-                    .background(dismissBackgroundColor),
+                    .clip(if (brutal) androidx.compose.ui.graphics.RectangleShape else CircleShape)
+                    .background(if (brutal) colors.error else dismissBackgroundColor),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Icon(
@@ -2052,7 +2114,7 @@ fun QueuePlaylistSongItem(
                             scaleX = dismissIconScale
                             scaleY = dismissIconScale
                         },
-                    tint = colors.onErrorContainer
+                    tint = if (brutal) colors.onError else colors.onErrorContainer
                 )
             }
         }
@@ -2075,6 +2137,24 @@ fun QueuePlaylistSongItem(
             song = song,
             isCurrentSong = isCurrentSong,
             isPlaying = isPlaying == true,
+            isDragging = isDragging,
+            enabled = currentOffsetPx == 0f,
+            onClick = onClick,
+            onMore = { onMoreOptionsClick(song) },
+            dragHandle = if (isDragHandleVisible) dragHandle else null,
+            modifier = Modifier
+                .graphicsLayer { translationX = currentOffsetPx }
+                .onGloballyPositioned { coordinates ->
+                    val h = coordinates.size.height.toFloat()
+                    if (h != surfaceHeightPx) surfaceHeightPx = h
+                },
+            gestures = dismissGestureModifier,
+        ) else if (brutal) `in`.melo.presentation.brutal.BrutalQueueRow(
+            song = song,
+            number = number,
+            isCurrentSong = isCurrentSong,
+            isPlaying = isPlaying == true,
+            played = played,
             isDragging = isDragging,
             enabled = currentOffsetPx == 0f,
             onClick = onClick,
@@ -2227,4 +2307,5 @@ private const val QUEUE_HISTORY_SHOWN = 25
 private const val QUEUE_CONTEXT_SHOWN = 25
 private const val QUEUE_AUTOPLAY_SHOWN = 10
 private const val QUEUE_KEY_QUEUED_HEADING = "queue_heading_queued"
+private const val QUEUE_KEY_CONTEXT_HEADING = "queue_heading_context"
 private const val QUEUE_KEY_AUTOPLAY_HEADING = "queue_heading_autoplay"

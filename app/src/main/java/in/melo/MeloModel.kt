@@ -204,7 +204,8 @@ private fun encodeYouTubeHomeFeed(cache: YouTubeHomeFeedCache): String = org.jso
                             .put("image", item.imageUrl)
                             .put("duration", item.durationMs)
                             .put("album", item.album)
-                            .put("note", item.note))
+                            .put("note", item.note)
+                            .put("isVideo", item.isVideo))
                     }
                 }))
         }
@@ -224,6 +225,7 @@ private fun decodeYouTubeHomeFeed(raw: String?): YouTubeHomeFeedCache? = runCatc
                 id = item.optString("id"), title = item.optString("title"), subtitle = `in`.melo.data.mendSavedSubtitle(item.optString("subtitle"), kind),
                 kind = kind, imageUrl = item.optString("image").takeIf(String::isNotBlank),
                 durationMs = item.optInt("duration"), album = item.optString("album"), note = item.optString("note"),
+                isVideo = item.optBoolean("isVideo"),
             ).takeIf { it.id.isNotBlank() && it.title.isNotBlank() }
         }
         `in`.melo.data.YouTubeHomeShelf(shelf.optString("title"), items).takeIf { it.title.isNotBlank() && items.isNotEmpty() }

@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.presentation.brutal.BrutalRowText
 import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.data.TourTarget
 import `in`.melo.presentation.components.onboarding.tourAnchor
@@ -191,6 +192,10 @@ fun HomeGradientTopBar(
     centerContent: (@Composable () -> Unit)? = null,
     /** Google's menu offers a refresh, for whoever does not pull the page. */
     onRefreshClick: (() -> Unit)? = null,
+    /** Neo-Brutalism: the tab this is the band of, whose colour it takes. */
+    tab: String? = null,
+    /** Neo-Brutalism: what stands under the title inside the band, such as a strip or a search field. */
+    below: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     var menuExpanded by remember { mutableStateOf(false) }
@@ -231,6 +236,41 @@ fun HomeGradientTopBar(
             onReorderPinsClick = onReorderPinsClick?.let { { dialSettingsExpanded = false; it() } },
             onCustomizeForYouClick = onCustomizeForYouClick?.let { { dialSettingsExpanded = false; it() } },
             onRefreshClick = onRefreshClick?.let { { dialSettingsExpanded = false; it() } },
+        )
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalTabBand(
+            title = title.orEmpty(), accent = `in`.melo.presentation.brutal.brutalTabColor(tab), showTitle = !markAsTitle,
+            mark = { MeloMark(refreshing, pullFraction, animateLogo, height = 38.dp) }, center = centerContent, below = below,
+            actions = {
+                if (!`in`.melo.BuildConfig.IS_TV) TogetherTopButton()
+                HistoryOrUpdateButton(onHistoryClick)
+                val direct = settingsButtonDirect || homeDialSettingsContent == null
+                Box(Modifier.tourAnchor(TourTarget.HOME_MENU)) {
+                    BarButton(onClick = { if (direct) onSettingsClick() else dialSettingsExpanded = true }) {
+                        if (direct) Icon(meloPainter(R.drawable.rounded_settings_24), stringResource(R.string.common_settings))
+                        else Icon(MeloIcons.MoreVert, stringResource(R.string.player_cd_more_options))
+                    }
+                    if (!direct && homeDialSettingsContent != null) `in`.melo.ui.glass.MeloMenuPopover(
+                        expanded = dialSettingsExpanded, onDismiss = { dialSettingsExpanded = false }, width = HomePanelWidth,
+                    ) {
+                        HomeDialSettingsPanel(
+                            content = homeDialSettingsContent,
+                            onReorderPinsClick = onReorderPinsClick?.let { { dialSettingsExpanded = false; it() } },
+                            onCustomizeForYouClick = onCustomizeForYouClick?.let { { dialSettingsExpanded = false; it() } },
+                            onRefreshClick = onRefreshClick?.let { { dialSettingsExpanded = false; it() } },
+                        )
+                    }
+                }
+                if (onProfileClick != null) Box(Modifier.tourAnchor(TourTarget.PROFILE)) {
+                    MeloProfileAccountButton(
+                        profileImageUrl = profileImageUrl, profileName = profileName, profileHandle = profileHandle,
+                        spotifyConnected = spotifyConnected, spotifyProfile = spotifyProfile,
+                        onProfileClick = onProfileClick, onSettingsClick = onSettingsClick,
+                    )
+                }
+            },
         )
         return
     }
@@ -447,7 +487,7 @@ fun MeloTopActionsCapsule(
 ) {
     `in`.melo.sharedui.theme.PageChromeTheme {
         Row(
-            modifier = if (plainUnderMaterial && `in`.melo.ui.theme.isMaterialDesign()) modifier else modifier.meloPageGlass(CircleShape),
+            modifier = if (plainUnderMaterial && (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign())) modifier else modifier.meloPageGlass(CircleShape),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
@@ -651,14 +691,24 @@ private fun HomeDialSettingsPanel(
     content: @Composable () -> Unit,
     onReorderPinsClick: (() -> Unit)?,
     onCustomizeForYouClick: (() -> Unit)?,
+    onRefreshClick: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     Column(Modifier.fillMaxWidth()) {
         content()
-        if (onReorderPinsClick != null || onCustomizeForYouClick != null) {
+        if (brutal) MeloMenuDivider()
+        else if (onReorderPinsClick != null || onCustomizeForYouClick != null) {
             HorizontalDivider(
                 Modifier.padding(horizontal = 16.dp, vertical = MeloLayout.Space1),
                 color = colors.onSurface.copy(alpha = MeloAlpha.Divider),
+            )
+        }
+        if (onRefreshClick != null) {
+            OverlayPanelAction(
+                label = stringResource(R.string.spotify_playlist_refresh),
+                icon = { Icon(MeloIcons.Refresh, contentDescription = null) },
+                onClick = onRefreshClick,
             )
         }
         if (onCustomizeForYouClick != null) {
@@ -690,8 +740,10 @@ private fun HomeAccountPanel(
     onSettingsClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     Column(Modifier.fillMaxWidth()) {
-        Text(
+        if (brutal) `in`.melo.presentation.brutal.BrutalGroupStrip(stringResource(R.string.settings_accounts_title))
+        else Text(
             text = stringResource(R.string.settings_accounts_title),
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp)
                 .semantics { heading() },
@@ -716,7 +768,8 @@ private fun HomeAccountPanel(
             leading = { AccountServiceMark(spotifyProfile?.imageUrl.takeIf { spotifyConnected }, R.drawable.ic_source_spotify) },
             onClick = onManageAccountsClick,
         )
-        HorizontalDivider(
+        if (brutal) MeloMenuDivider()
+        else HorizontalDivider(
             Modifier.padding(start = 20.dp, end = 20.dp, top = MeloLayout.Space1, bottom = MeloLayout.Space1),
             color = colors.onSurface.copy(alpha = MeloAlpha.Divider),
         )
@@ -819,6 +872,13 @@ private fun MaterialAccountMenuItem(title: String, leading: @Composable () -> Un
  */
 @Composable
 private fun AccountMenuRow(title: String, leading: @Composable () -> Unit, onClick: () -> Unit, detail: String? = null) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalRow(onClick = onClick, minHeight = 54.dp, startPadding = 14.dp, endPadding = 14.dp, ruleOver = false) {
+            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { leading() }
+            BrutalRowText(title, detail)
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().height(56.dp).clickable(onClick = onClick).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -854,6 +914,10 @@ private fun AccountServiceMark(imageUrl: String?, serviceIcon: Int) {
 
 @Composable
 private fun OverlayPanelAction(label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        MeloMenuItem(label, icon, onClick = onClick)
+        return
+    }
     TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp)) {
         Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { icon() }
         Text(

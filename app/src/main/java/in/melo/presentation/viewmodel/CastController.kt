@@ -40,8 +40,9 @@ import `in`.melo.data.addons.AddonUris
 import `in`.melo.data.addons.StreamTransport
 import `in`.melo.playback.LocalCastServer
 import `in`.melo.playback.Playback
+import `in`.melo.playback.SongFirst
 import `in`.melo.playback.YouTubeUris
-import `in`.melo.playback.addonTargetOf
+import `in`.melo.playback.addonTargetFor
 import `in`.melo.playback.playableItem
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -516,12 +517,12 @@ class CastController private constructor(
         }
         if (YouTubeUris.isYouTube(uri)) {
             if (track.id !in youTubeOnly && NetworkMonitor.online.value && AddonResolver.directStreamActive()) {
-                AddonResolver.directStream(item.mediaId, addonTargetOf(item), lossyFallback = true)
+                AddonResolver.directStream(item.mediaId, addonTargetFor(item), lossyFallback = true)
                     ?.let { found -> direct(found.stream)?.also { Log.i(TAG, "${track.id}: ${found.addonName} ${found.format.summary} (${it.second})") } }
                     ?.let { return it }
             }
             // YouTube Music's copy is read by the phone, which knows how to ask the CDN for it.
-            return files.publishYouTube(YouTubeUris.withCeiling(uri, null), null)
+            return files.publishYouTube(YouTubeUris.withCeiling(SongFirst.addressOf(uri), null), null)
                 .also { Log.i(TAG, "${track.id}: YouTube Music via the phone (${it.second})") }
         }
         // A podcast episode or an audiobook chapter: a plain address the receiver can open.

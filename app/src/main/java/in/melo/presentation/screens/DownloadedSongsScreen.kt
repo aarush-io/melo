@@ -159,7 +159,7 @@ internal fun DownloadedSongsScreen(model: MeloModel, navController: NavHostContr
             ) {
                 itemsIndexed(sorted, key = { _, row -> row.song.id }) { index, row ->
                     val current = stable.currentSong?.id == row.song.id
-                    `in`.melo.presentation.material.RowSlot(index, sorted.size, gutter = 0.dp) { EnhancedSongListItem(
+                    `in`.melo.presentation.components.RowSlot(index, sorted.size, gutter = 0.dp) { EnhancedSongListItem(
                         song = row.song,
                         isPlaying = current && stable.isPlaying,
                         isCurrentSong = current,

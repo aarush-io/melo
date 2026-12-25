@@ -39,10 +39,14 @@ val DotMatrixFamily = FontFamily(Font(
 ))
 
 /**
- * The app's sans: SF Pro in melo's design, Google Sans Flex in the Material design, so text
+ * The app's sans: SF Pro in melo's design, Google Sans Flex in the Material and Neo-Brutalism designs, so text
  * that names the family itself still follows the theme.
  */
-val MeloSans: FontFamily get() = if (MeloDesign.material) GoogleFlex else SfProDisplay
+val MeloSans: FontFamily get() = when {
+    MeloDesign.material -> GoogleFlex
+    MeloDesign.brutal -> BrutalFlex
+    else -> SfProDisplay
+}
 
 // Compatibility aliases keep existing screens on the same type system.
 val GoogleSansRounded: FontFamily get() = MeloSans
@@ -72,7 +76,7 @@ private fun sans(size: Int, height: Int, weight: FontWeight = FontWeight.Normal,
  */
 val Typography = sharedTypography(SfProDisplay)
 
-/** The Neo-Brutalism type scale: Melo's sizes, set heavier (see [brutalTypography]). */
+/** The Neo-Brutalism type scale (see [brutalTypography]). */
 val BrutalTypography = brutalTypography(Typography)
 
 /**

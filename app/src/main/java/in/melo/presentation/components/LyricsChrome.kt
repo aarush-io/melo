@@ -102,6 +102,10 @@ internal fun LyricsHeader(
     onShareClick: (() -> Unit)? = null,
     picking: Boolean = false,
 ) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalLyricsHeader(song, isPlaying, onOpenPlayer, onMoreClick, onShareClick, picking, modifier)
+        return
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -268,7 +272,8 @@ internal fun LyricsScrubber(
     artworkUrl: String? = null,
 ) {
     // The cover is only read for the bar's colours when a style uses them.
-    val accents = if (style == `in`.melo.data.preferences.AppSettings.PROGRESS_PLAIN) null
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
+    val accents = if (style == `in`.melo.data.preferences.AppSettings.PROGRESS_PLAIN || brutal) null
         else `in`.melo.presentation.components.player.rememberProgressAccents(artworkUrl)
     val haptics = LocalHapticFeedback.current
     val position by playbackPositionFlow.collectAsStateWithLifecycle()
@@ -295,8 +300,8 @@ internal fun LyricsScrubber(
     val shownMs = (shown * totalDuration.coerceAtLeast(0L)).roundToLong()
 
     val google = `in`.melo.ui.theme.isMaterialDesign()
-    val timeInk = if (google) ink else ink.copy(alpha = 0.55f)
-    Column(modifier = modifier.fillMaxWidth()) {
+    val timeInk = if (google || brutal) ink else ink.copy(alpha = 0.55f)
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = if (brutal) 16.dp else 0.dp)) {
         if (google) `in`.melo.presentation.components.player.EfficientSlider(
             valueState = shownState,
             onValueChange = { fraction ->
@@ -344,13 +349,13 @@ internal fun LyricsScrubber(
             semanticsLabel = stringResource(R.string.lyrics_playback_position),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(vertical = if (brutal) 0.dp else 6.dp),
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(bottom = if (brutal) 8.dp else 0.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val timeStyle = MaterialTheme.typography.labelSmall.copy(
+            val timeStyle = if (brutal) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall.copy(
                 fontSize = MeloTextSize.Caption,
                 fontWeight = FontWeight.Medium,
                 fontFeatureSettings = "tnum",
@@ -381,6 +386,18 @@ internal fun LyricsTransport(
     modifier: Modifier = Modifier,
 ) {
     val rhythm = `in`.melo.presentation.utils.rememberHaptics()
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalTransport(
+            showPause = showPause,
+            buffering = isBuffering,
+            onPrevious = { rhythm.play(`in`.melo.presentation.utils.Haptic.SkipPrevious); onPrevious() },
+            onPlayPause = { rhythm.play(if (showPause) `in`.melo.presentation.utils.Haptic.Pause else `in`.melo.presentation.utils.Haptic.Resume); onPlayPause() },
+            onNext = { rhythm.play(`in`.melo.presentation.utils.Haptic.SkipNext); onNext() },
+            modifier = modifier,
+            height = 72.dp,
+        )
+        return
+    }
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             `in`.melo.presentation.material.GoogleTransport(

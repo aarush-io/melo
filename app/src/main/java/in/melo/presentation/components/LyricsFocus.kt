@@ -510,7 +510,7 @@ fun SyncedLyricsList(
                         time = line.time,
                         color = ink.copy(alpha = 0.5f),
                         nextTime = lines.getOrNull(index + 1)?.time ?: Int.MAX_VALUE,
-                        modifier = stagger.fillMaxWidth().padding(vertical = 8.dp)
+                        modifier = stagger.fillMaxWidth().padding(vertical = 8.dp, horizontal = if (`in`.melo.ui.theme.isBrutalDesign()) 16.dp else 0.dp)
                     )
                 }
             }
@@ -570,6 +570,34 @@ private fun FocusedLyricRow(
     }
     val subStyle = remember(style) {
         style.copy(fontSize = MeloTextSize.Heading, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
+    }
+
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        // The sung line is a block across the page; the others are the page's ink, quieter. Nothing glows or shrinks.
+        val sung = isFocused && !picking
+        val quiet = `in`.melo.presentation.brutal.quietLyricInk()
+        val chosen = `in`.melo.presentation.brutal.Brutal.run { `in`.melo.presentation.brutal.LyricPaint(this.ink, page, page) }
+        val paint = when {
+            picked || pressed -> chosen
+            sung -> `in`.melo.presentation.brutal.sungLinePaint()
+            else -> `in`.melo.presentation.brutal.LyricPaint(Color.Transparent, quiet, quiet)
+        }
+        Column(
+            modifier
+                .background(paint.ground)
+                .combinedClickable(interaction, indication = null, onClick = onClick, onLongClick = onLongClick)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+            horizontalAlignment = horizontal,
+        ) {
+            if (sung && !pressed) SweptText(swept, clock, style, paint.words, textAlign, room = GlowRoom, waiting = paint.waiting, still = true)
+            else Text(swept.text, Modifier.fillMaxWidth().padding(GlowRoom), color = paint.words, style = style, textAlign = textAlign)
+            val under: @Composable (String) -> Unit = {
+                Text(it, Modifier.padding(start = GlowRoom, end = GlowRoom, bottom = GlowRoom), color = paint.waiting, style = subStyle, textAlign = textAlign)
+            }
+            line.romanization?.takeIf { it.isNotBlank() }?.let { under(it) }
+            line.translation?.takeIf { showTranslation && it.isNotBlank() }?.let { under(it) }
+        }
+        return
     }
 
     Column(
@@ -634,6 +662,9 @@ private fun SweptText(
     glowAlpha: Float = 0f,
     feather: Boolean = false,
     room: Dp = 0.dp,
+    /** The words not sung yet, and whether the sung ones stay where they are. */
+    waiting: Color = ink.copy(alpha = ink.alpha * UnsungAlpha),
+    still: Boolean = false,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
     val growth = remember { CharGrowth() }
@@ -656,7 +687,7 @@ private fun SweptText(
     }
     val roomed = if (room > 0.dp) Modifier.padding(room) else Modifier
     val riseAgainst: (Modifier) -> Modifier = { inner ->
-        if (lit) inner else Modifier
+        if (lit || still) inner else Modifier
             .drawWithContent {
                 val measured = layout
                 if (measured == null || !line.hasWords) drawContent()
@@ -681,7 +712,7 @@ private fun SweptText(
         Text(
             text = line.text,
             style = style,
-            color = ink.copy(alpha = ink.alpha * UnsungAlpha),
+            color = waiting,
             textAlign = textAlign,
             onTextLayout = { layout = it },
             modifier = Modifier.fillMaxWidth().then(riseAgainst(roomed)),

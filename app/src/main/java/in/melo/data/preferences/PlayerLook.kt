@@ -44,7 +44,7 @@ data class PlayerLook(
                     fullCover = settings.materialPlayerFullCover,
                 )
                 AppSettings.DESIGN_BRUTAL -> PlayerLook(
-                    songColours = settings.playerTheme == ThemePreference.ALBUM_ART,
+                    songColours = settings.brutalPlayerSongColours,
                     backdrop = PlayerBackdrop.NONE,
                     queueBackdrop = PlayerBackdrop.NONE,
                     forcedDark = false,

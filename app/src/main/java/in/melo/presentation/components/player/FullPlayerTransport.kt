@@ -144,6 +144,26 @@ internal fun FullPlayerControlsSection(
                     onAutoplay = onAutoplayToggle,
                 )
             }
+        } else if (`in`.melo.ui.theme.isBrutalDesign()) Column(Modifier.fillMaxWidth()) {
+            AnimatedPlaybackControls(
+                isPlayingProvider = isPlayingProvider,
+                isBufferingProvider = isBufferingProvider,
+                onPrevious = onPrevious,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                height = `in`.melo.presentation.brutal.LocalPlayerFit.current.transport,
+            )
+            `in`.melo.presentation.brutal.BrutalPlayerToggles(
+                shuffleOn = isShuffleEnabledProvider(),
+                shuffleBusy = shuffleTransitionInProgress,
+                repeatMode = repeatModeProvider(),
+                liked = isFavoriteProvider(),
+                autoplayOn = autoplayOnProvider(),
+                onShuffle = onShuffleToggle,
+                onRepeat = onRepeatToggle,
+                onLike = onFavoriteToggle,
+                onAutoplay = onAutoplayToggle,
+            )
         } else Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

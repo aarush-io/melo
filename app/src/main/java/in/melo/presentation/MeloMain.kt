@@ -205,7 +205,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     val playerConfig by playerViewModel.playerConfigSlice.collectAsStateWithLifecycle()
     // The Material design always draws Material's full-width navigation bar.
     val materialDesign = `in`.melo.ui.theme.isMaterialDesign()
-    val navBarStyle = if (materialDesign) NavBarStyle.FULL_WIDTH else playerConfig.navBarStyle
+    // Neo-Brutalism's bar runs from edge to edge too, with the mini player joined to it.
+    val brutalDesign = `in`.melo.ui.theme.isBrutalDesign()
+    val navBarStyle = if (materialDesign || brutalDesign) NavBarStyle.FULL_WIDTH else playerConfig.navBarStyle
     // A wide window keeps the player open in a pane at its side, the pages in a lane beside it.
     val window = `in`.melo.sharedui.adaptive.currentWindowLayout
     val sidePane = if (settings.sidePlayer) `in`.melo.sharedui.adaptive.sidePaneWidth(window) else null
@@ -249,7 +251,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     )
     val bottomBarPadding = animatedBottomBarPadding
     val navBarHeight = resolveNavBarSurfaceHeight(navBarStyle, systemNavBarInset, navBarCompactMode)
-    val navBarOccupiedHeight by remember(systemNavBarInset, navBarCompactMode) {
+    val navBarOccupiedHeight by remember(systemNavBarInset, navBarCompactMode, brutalDesign) {
         derivedStateOf { resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode) }
     }
     val navBarVisibilityProgressState = animateFloatAsState(
@@ -272,12 +274,18 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     // In landscape the bar keeps its tabs, narrowed to the start, and the mini player sits beside
     // it in the same row for as long as something is playing, rather than in a row of its own.
     // Material's navigation bar neither folds nor splits: the mini player rides above it.
-    val navSplit = isLandscape && !shouldHideNavigationBar && playingSongId != null && !materialDesign
+    // With the mini player's place taken there is nothing to share the row with.
+    val picking = `in`.melo.presentation.brutal.BrutalPicking.active
+    val navSplit = isLandscape && !picking && !shouldHideNavigationBar && playingSongId != null && !materialDesign
     val navFolded = navSplit ||
-        (!materialDesign && !isLandscape && !docked && navFoldRequested && settings.foldMiniPlayer && !shouldHideNavigationBar && playingSongId != null)
+        (!materialDesign && !picking && !isLandscape && !docked && navFoldRequested && settings.foldMiniPlayer && !shouldHideNavigationBar && playingSongId != null)
     val navFoldState = animateFloatAsState(
         targetValue = if (navFolded) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 420f),
+        animationSpec = when {
+            !brutalDesign -> androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 420f)
+            `in`.melo.presentation.utils.LocalReducedMotion.current -> androidx.compose.animation.core.snap()
+            else -> tween(180, easing = androidx.compose.animation.core.LinearEasing)
+        },
         label = "NavFold",
     )
     val navFoldProgress: () -> Float = remember(navFoldState) { { navFoldState.value } }
@@ -301,7 +309,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             }
         }
     }
-    val miniPlayerMarginAt: (Float) -> androidx.compose.ui.unit.Dp = remember(systemNavBarInset, visibleNavBarOccupiedHeight, navBarCompactMode, rail) {
+    val miniPlayerMarginAt: (Float) -> androidx.compose.ui.unit.Dp = remember(systemNavBarInset, visibleNavBarOccupiedHeight, navBarCompactMode, rail, brutalDesign) {
         { fold ->
             val open = if (!rail && visibleNavBarOccupiedHeight > systemNavBarInset) visibleNavBarOccupiedHeight else systemNavBarInset
             // Folded, the mini player sits on the bar's centre line.
@@ -487,7 +495,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                                 val fraction = playerViewModel.playerContentExpansionFraction.value
                                 val safeFraction = fraction.coerceIn(0f, 1f)
                                 val topDp = when {
-                                    materialDesign -> 0.dp
+                                    materialDesign || brutalDesign -> 0.dp
                                     navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
                                     navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(floatingNavBarCornerRadius, 26.dp, safeFraction)
                                     showPlayerContentArea -> if (fraction < 0.2f) {
@@ -549,7 +557,10 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             // the bar's own edge at the end. The floating bar's capsule sits inside the mini
             // player's margin; the full-width bar's lines up with it already.
             val barEdgeInset = if (navBarStyle == NavBarStyle.FULL_WIDTH) 0.dp else NavBarSideInset
-            val dockedBarFootprint = if (isLandscape) splitNavBarWidth(commonNavItems.size) + FoldedTabGap else FoldedTabFootprint
+            // Neo-Brutalism's cells begin after what the system takes at the side.
+            val barStart = if (brutalDesign) `in`.melo.presentation.brutal.consoleSides()
+                .calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current) else 0.dp
+            val dockedBarFootprint = barStart + if (isLandscape) splitNavBarWidth(commonNavItems.size) + FoldedTabGap else FoldedTabFootprint
             val foldStartPx = with(density) { (barEdgeInset + dockedBarFootprint).toPx() }
             val foldEndPx = with(density) { barEdgeInset.toPx() }
             // The mini player starts after the rail.
@@ -569,7 +580,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                     .fillMaxSize()
                     .graphicsLayer {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            if (disableBlurAllOver) {
+                            if (disableBlurAllOver || brutalDesign) {
                                 renderEffect = null
                             } else {
                                 val expansion = expansionFractionProvider()
@@ -624,8 +635,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
+                            // Neo-Brutalism's pages stay as they are while the player comes up over them.
                             MaterialTheme.colorScheme.surfaceContainerLowest.copy(
-                                alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.35f else 0.6f
+                                alpha = if (brutalDesign) 0f else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.35f else 0.6f
                             )
                         )
                         .pointerInput(Unit) {
@@ -638,7 +650,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 playerViewModel = playerViewModel,
                 sheetCollapsedTargetY = sheetCollapsedTargetY,
                 collapsedStateHorizontalPadding = horizontalPadding,
-                hideMiniPlayer = false,
+                // The tools for picked songs take the mini player's place; an open player stays open.
+                hideMiniPlayer = `in`.melo.presentation.brutal.BrutalPicking.active &&
+                    sharedSheetState != `in`.melo.presentation.viewmodel.PlayerSheetState.EXPANDED,
                 containerHeight = containerHeight,
                 navController = navController,
                 isNavBarHidden = isNavBarEffectivelyHidden || rail,
@@ -659,11 +673,11 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerBottomSpacer)
+                    .padding(bottom = if (brutalDesign) miniPlayerMarginAt(0f) else innerPadding.calculateBottomPadding() + MiniPlayerBottomSpacer)
                     .padding(start = horizontalPadding + railWidth, end = horizontalPadding)
             ) {
                 DismissUndoBar(
-                    modifier = Modifier.fillMaxWidth().height(MiniPlayerHeight).padding(horizontal = MeloLayout.Space4),
+                    modifier = Modifier.fillMaxWidth().height(MiniPlayerHeight).padding(horizontal = if (brutalDesign) 0.dp else MeloLayout.Space4),
                     onUndo = playerViewModel::undoDismissPlaylist,
                     onClose = playerViewModel::hideDismissUndoBar,
                     durationMillis = dismissUndoBarSlice.durationMillis

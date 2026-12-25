@@ -105,6 +105,25 @@ internal fun CollectionDetailLayout(
         }
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        val album = item.toAlbum()
+        `in`.melo.presentation.brutal.BrutalDetailPage(
+            title = album.title,
+            pair = `in`.melo.presentation.brutal.brutalCoverBand(palette.seed.takeIf { settings.detailPageTint }),
+            listState = lazyListState,
+            onBack = { navController.popBackStack() },
+            bottomPadding = if (hasSong) MiniPlayerHeight + 32.dp else 32.dp,
+            actions = { trailing() },
+            header = {
+                `in`.melo.presentation.brutal.BrutalCoverHeader(
+                    item.imageUrl, album.title, album.artist,
+                    listOfNotNull(album.year.takeIf { it > 0 }?.toString(), formatSongCount(count)).joinToString(" · "),
+                )
+            },
+            content = content,
+        )
+        return
+    }
     MaterialTheme(colorScheme = base) {
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val minTopBarHeight = 64.dp + statusBarHeight

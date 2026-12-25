@@ -34,8 +34,30 @@ class PlayerLookTest {
     }
 
     @Test fun neoBrutalismStaysOnPlainPaper() {
-        val look = PlayerLook.of(AppSettings(designSystem = AppSettings.DESIGN_BRUTAL, playerTheme = ThemePreference.ALBUM_ART))
-        assertEquals(PlayerLook(songColours = true, PlayerBackdrop.NONE, PlayerBackdrop.NONE, forcedDark = false, fullCover = true), look)
+        for (song in listOf(true, false)) for (full in listOf(true, false)) {
+            val look = PlayerLook.of(AppSettings(designSystem = AppSettings.DESIGN_BRUTAL, brutalPlayerSongColours = song, fullScreenCoverArt = full))
+            assertEquals(PlayerLook(song, PlayerBackdrop.NONE, PlayerBackdrop.NONE, forcedDark = false, fullCover = full), look)
+        }
+    }
+
+    @Test fun neoBrutalismAndTheOtherLooksDoNotReadEachOthersCoverColours() {
+        // A theme picked for the player in another look used to colour this one.
+        for (theme in listOf(ThemePreference.ALBUM_ART, ThemePreference.GLOBAL)) assertFalse(
+            PlayerLook.of(AppSettings(designSystem = AppSettings.DESIGN_BRUTAL, playerTheme = theme)).songColours,
+        )
+        for (design in designs - AppSettings.DESIGN_BRUTAL) assertEquals(
+            PlayerLook.of(AppSettings(designSystem = design)),
+            PlayerLook.of(AppSettings(designSystem = design, brutalPlayerSongColours = true)),
+        )
+    }
+
+    @Test fun neoBrutalismsCoverColoursStartAsTheyWereAndAreSaved() {
+        fun first(theme: String) = AppSettings.fromJson(JSONObject().put("playerTheme", theme)).brutalPlayerSongColours
+        assertTrue(first(ThemePreference.ALBUM_ART))
+        assertFalse(first(ThemePreference.GLOBAL))
+        assertFalse(AppSettings.fromJson(JSONObject()).brutalPlayerSongColours)
+        val saved = AppSettings(playerTheme = ThemePreference.ALBUM_ART, brutalPlayerSongColours = false)
+        assertFalse(AppSettings.fromJson(JSONObject(saved.toJson().toString())).brutalPlayerSongColours)
     }
 
     @Test fun googleReadsOnlyItsOwnSettings() {

@@ -40,6 +40,17 @@ fun LyricsSyncControls(
     onAccentColor: Color,
     onBackgroundColor: Color
 ) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalSyncRow(
+            offset = if (offsetMillis == 0) stringResource(R.string.lyrics_offset_zero)
+            else stringResource(R.string.lyrics_offset_seconds_fmt, offsetMillis / 1000f),
+            moved = offsetMillis != 0,
+            onMove = { onOffsetChange(offsetMillis + it) },
+            onReset = { onOffsetChange(0) },
+            modifier = modifier,
+        )
+        return
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()

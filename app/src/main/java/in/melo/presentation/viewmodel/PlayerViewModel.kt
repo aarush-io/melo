@@ -783,7 +783,7 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         mutableLyrics.value = LyricsState(song.id, loading = true, offset = offset)
         lyricsJob = scope.launch {
             val lyrics = lyricsRepository.cached(song.id)
-                ?: lyricsRepository.find(song, model.lyricsSource(), settings.value.lyricsProviderList()) { early ->
+                ?: lyricsRepository.find(`in`.melo.playback.SongFirst.describe(song), model.lyricsSource(), settings.value.lyricsProviderList()) { early ->
                     mutableLyrics.value = LyricsState(song.id, lyrics = early, loading = true, offset = offset)
                 }
             mutableLyrics.value = LyricsState(song.id, lyrics = lyrics, offset = offset)
@@ -797,7 +797,7 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         lyricsJob = scope.launch {
             // Asked for by hand, so LRCLIB is asked even when it is switched off for automatic lookups.
             val providers = (settings.value.lyricsProviderList() + `in`.melo.data.repository.LyricsProvider.LRCLIB).distinct()
-            val direct = if (forcePick) null else lyricsRepository.find(song, model.lyricsSource(), providers)
+            val direct = if (forcePick) null else lyricsRepository.find(`in`.melo.playback.SongFirst.describe(song), model.lyricsSource(), providers)
             if (direct != null) {
                 mutableLyrics.update { it.copy(songId = song.id, lyrics = direct, loading = false) }
                 mutableLyricsSearch.value = LyricsSearchUiState.Success(direct)

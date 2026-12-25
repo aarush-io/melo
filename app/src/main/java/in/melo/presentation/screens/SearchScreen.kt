@@ -114,6 +114,7 @@ fun SearchScreen(
 ) {
     val ui = model.ui
     val google = `in`.melo.ui.theme.isMaterialDesign()
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     val discovery by model.discovery.collectAsStateWithLifecycle()
     val history by ui.searchHistory.collectAsStateWithLifecycle()
     val visibleHistory = remember(history) { history.filterNot { it.isPodcastSearchContainer() } }
@@ -233,7 +234,18 @@ fun SearchScreen(
                         )
                     }
             }
-            if (google) `in`.melo.presentation.material.GoogleSearchField(
+            val chooseSource: (SearchSource) -> Unit = { model.setSearchSource(it) }
+            if (brutal) `in`.melo.presentation.brutal.BrutalSearchBand(
+                query = searchQuery, onQuery = typed, focus = searchFocus, onSubmit = submit, onSwitchSource = switchSource,
+                sourceLogo = { sourceLogo(24.dp) },
+                sources = if (searchQuery.isBlank() || !showSources) emptyList() else searchSources.map { source ->
+                    `in`.melo.presentation.brutal.BrutalChoice(stringResource(source.labelRes()), source == discovery.activeSource) { chooseSource(source) }
+                },
+                filters = if (searchQuery.isBlank()) emptyList() else filters.map { type ->
+                    `in`.melo.presentation.brutal.BrutalChoice(stringResource(type.labelRes()), type == filter) { model.setSearchFilter(type) }
+                },
+            )
+            else if (google) `in`.melo.presentation.material.GoogleSearchField(
                 query = searchQuery,
                 onQueryChange = typed,
                 placeholder = stringResource(R.string.search_placeholder),
@@ -271,17 +283,27 @@ fun SearchScreen(
                 }
             }
 
-            Column(Modifier.fillMaxSize().padding(horizontal = if (google) 0.dp else 16.dp)) {
+            Column(Modifier.fillMaxSize().padding(horizontal = if (google || brutal) 0.dp else 16.dp)) {
                 if (searchQuery.isBlank()) {
-                    if (google) {
+                    if (google || brutal) {
                         val explore by model.youTubeExplore.collectAsStateWithLifecycle()
                         LaunchedEffect(model) { model.refreshYouTubeExplore() }
                         val openExplore = { navController.navigateToTopLevelSafely(`in`.melo.presentation.navigation.Screen.Explore.route) }
-                        `in`.melo.presentation.material.GoogleSearchIdle(
+                        val browse = remember(explore.sections) {
+                            explore.sections.flatMap { it.categories }.distinctBy { it.key }.take(BROWSE_TILES)
+                        }
+                        if (brutal) `in`.melo.presentation.brutal.BrutalSearchIdle(
                             history = visibleHistory,
-                            browse = remember(explore.sections) {
-                                explore.sections.flatMap { it.categories }.distinctBy { it.key }.take(BROWSE_TILES)
-                            },
+                            browse = browse,
+                            onOpen = playFromHistory,
+                            onDelete = ui::forgetSearch,
+                            onClearAll = ui::clearSearchHistory,
+                            onBrowse = { category -> model.selectYouTubeExploreCategory(category); openExplore() },
+                            onBrowseAll = { openExplore() },
+                            bottomPadding = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp,
+                        ) else `in`.melo.presentation.material.GoogleSearchIdle(
+                            history = visibleHistory,
+                            browse = browse,
                             onOpen = playFromHistory,
                             onDelete = ui::forgetSearch,
                             onClearAll = ui::clearSearchHistory,
@@ -300,7 +322,7 @@ fun SearchScreen(
                     }
                 } else {
                     // All is the default; this optional row offers quick source switching.
-                    if (showSources) androidx.compose.foundation.layout.BoxWithConstraints(
+                    if (showSources && !brutal) androidx.compose.foundation.layout.BoxWithConstraints(
                         Modifier.fillMaxWidth().padding(top = 8.dp, start = if (google) 16.dp else 8.dp, end = if (google) 16.dp else 8.dp)
                     ) {
                         val fits = maxWidth >= SOURCE_SEGMENT_MIN_WIDTH * searchSources.size
@@ -325,7 +347,7 @@ fun SearchScreen(
                         modifier = Modifier.padding(top = 4.dp),
                     ) {
                         items(filters) { type -> SearchFilterChip(type, filter, model::setSearchFilter) }
-                    } else FlowRow(
+                    } else if (!brutal) FlowRow(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -341,11 +363,18 @@ fun SearchScreen(
                                 message = discovery.error, action = stringResource(R.string.melo_retry), isError = true,
                                 onAction = { model.search(searchQuery, false) },
                             )
+                            discovery.error != null && results.isEmpty() && brutal -> `in`.melo.presentation.brutal.BrutalStateView(
+                                MeloIcons.Search, stringResource(R.string.search_nothing_found), message = discovery.error,
+                                action = stringResource(R.string.melo_retry), actionIcon = MeloIcons.Refresh,
+                                accent = `in`.melo.presentation.brutal.brutalTabColor(`in`.melo.presentation.navigation.Screen.Search.route),
+                                onAction = { model.search(searchQuery, false) },
+                            )
                             discovery.error != null && results.isEmpty() -> Text(
                                 discovery.error.orEmpty(),
                                 Modifier.padding(24.dp),
                                 color = MaterialTheme.colorScheme.error,
                             )
+                            results.isEmpty() && discovery.loading && brutal -> `in`.melo.presentation.brutal.BrutalRowSkeleton(8)
                             results.isEmpty() && discovery.loading -> Box(Modifier.fillMaxSize().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
                                 MeloSpinner()
                             }
@@ -354,10 +383,10 @@ fun SearchScreen(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    top = 8.dp,
+                                    top = if (brutal) 0.dp else 8.dp,
                                     bottom = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp
                                 ),
-                                verticalArrangement = Arrangement.spacedBy(if (google) 0.dp else 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(if (google || brutal) 0.dp else 8.dp),
                             ) {
                                 // No keys: results of a search arrive from several sources and re-rank, and a list that is
                                 // at the top must stay there when they do, not follow the row it was showing.
@@ -430,12 +459,12 @@ fun SearchScreen(
                                             )
                                         }
                                         itemsIndexed(rows, contentType = { _, item -> item.kind }) { at, item ->
-                                            `in`.melo.presentation.material.RowSlot(at, rows.size) { row(item) }
+                                            `in`.melo.presentation.components.RowSlot(at, rows.size) { row(item) }
                                         }
                                     }
                                 } else {
                                     itemsIndexed(results, contentType = { _, item -> item.kind }) { at, item ->
-                                        `in`.melo.presentation.material.RowSlot(at, results.size) { row(item) }
+                                        `in`.melo.presentation.components.RowSlot(at, results.size) { row(item) }
                                     }
                                 }
                             }
@@ -444,7 +473,7 @@ fun SearchScreen(
                 }
             }
         }
-        if (!google && !`in`.melo.ui.glass.pagesUnderGlass()) Box(
+        if (!google && !`in`.melo.ui.theme.isBrutalDesign() && !`in`.melo.ui.glass.pagesUnderGlass()) Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)

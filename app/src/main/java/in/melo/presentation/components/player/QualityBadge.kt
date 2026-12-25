@@ -129,6 +129,10 @@ internal fun PlaybackQualityBadge(
         if (badge == null) delay(BadgeGoneGraceMs)
         shown = badge
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        shown?.let { QualityBadgeLabel(it, ink, modifier.then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))) }
+        return
+    }
     AnimatedContent(
         targetState = shown,
         modifier = modifier,
@@ -202,6 +206,13 @@ private fun BadgeLabel(
             Icon(if (wave) MeloIcons.GraphicEq else MeloIcons.Headphones, null, Modifier.size(14.dp), tint = player.onSurface)
             Text(text, style = MaterialTheme.typography.labelMedium, color = player.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalLabel(text, modifier, leading = {
+            if (pulsing) `in`.melo.presentation.brutal.BrutalSpinner(Modifier.size(12.dp))
+            else Icon(if (wave) MeloIcons.GraphicEq else MeloIcons.Headphones, null, Modifier.size(12.dp))
+        })
         return
     }
     val pulse = if (pulsing) {
@@ -307,7 +318,7 @@ private val AudioStatsCaptionMinHeight = 24.dp
 
 /**
  * The full stream line under the transport, "FLAC · 44.1 kHz · 943 kbps", small and quiet;
- * tapping it opens the audio pipeline, as the badge does.
+ * tapping it opens the audio pipeline, as the badge does. Neo-Brutalism has it between the times instead.
  *
  * When [reserveSpace] is true the slot keeps its height while [format] is briefly blank between
  * tracks; when file info is off the caller passes false and nothing is measured.
@@ -320,7 +331,7 @@ internal fun AudioStatsCaption(
     modifier: Modifier = Modifier,
     reserveSpace: Boolean = !format.isNullOrBlank(),
 ) {
-    if (!reserveSpace && format.isNullOrBlank()) return
+    if ((!reserveSpace && format.isNullOrBlank()) || `in`.melo.ui.theme.isBrutalDesign()) return
     val tap = if (onClick == null || format.isNullOrBlank()) Modifier else Modifier.clickable(
         interactionSource = remember { MutableInteractionSource() },
         indication = null,

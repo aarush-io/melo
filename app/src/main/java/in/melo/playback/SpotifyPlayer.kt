@@ -640,7 +640,7 @@ private fun currentAudioFormat(context: android.content.Context, player: Player,
     // stream's size, or the library entry's figure, describes another file and says nothing of it.
     val addon = id?.let { AddonPlayback.served[it] }
     val bitrate = stated ?: if (addon != null) addonBitrate(context, addon, player.duration) else {
-        id?.let { YouTubeServed.averageKbps(it, player.duration) }?.times(1000)
+        id?.let { YouTubeServed.averageKbps(SongFirst.heardId(it), player.duration) }?.times(1000)
             ?: track?.quality?.takeUnless { isLosslessMime(format.sampleMimeType) }
                 ?.let(STATED_KBPS::find)?.groupValues?.get(1)?.toIntOrNull()?.times(1000)
     }
@@ -868,6 +868,8 @@ private fun mediaItem(track: Music, queued: Boolean, ceiling: Long?, load: Strin
             .setExtras(Bundle().apply {
                 putInt("duration", track.durationMs); putInt("artwork", track.artwork)
                 putString("album", track.album); putString(SUBTITLE, track.subtitle); putString("mediaUri", track.mediaUri); putString("quality", track.quality)
+                if (track.isVideo) putBoolean(IS_VIDEO, true)
+                if (track.playAsVideo) putBoolean(PLAY_AS_VIDEO, true)
                 if (queued) putBoolean(QUEUED, true)
                 if (load != null) putString(AUTO_LOAD, load)
             }).build()).build()

@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.presentation.brutal.BrutalTile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -70,6 +71,13 @@ internal fun ActionRow(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalActionRow(
+            icon, label, value, red = icon == `in`.melo.presentation.icons.MeloIcons.Delete, enabled = enabled,
+            minHeight = if (LocalMenuRows.current) 48.dp else 52.dp, onClick = onClick,
+        )
+        return
+    }
     val alpha = if (enabled) 1f else 0.4f
     if (LocalMenuRows.current) {
         MenuRow(icon, label, value, tint, alpha, enabled, onClick)
@@ -144,6 +152,10 @@ private fun MenuRow(icon: ImageVector, label: String, value: String?, tint: Colo
 /** The tiles across the top of the popover: the actions reached for most, side by side. */
 @Composable
 internal fun MenuQuickTiles(content: @Composable RowScope.() -> Unit) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalTiles(content = content)
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -154,6 +166,10 @@ internal fun MenuQuickTiles(content: @Composable RowScope.() -> Unit) {
 /** One tile: the glyph over a short label. [dimmed] fades it where it leads nowhere; it still takes a tap. */
 @Composable
 internal fun RowScope.MenuQuickTile(icon: ImageVector, label: String, tint: Color? = null, dimmed: Boolean = false, onClick: () -> Unit) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        BrutalTile(icon, label, enabled = !dimmed, onClick = onClick)
+        return
+    }
     val colors = meloMenuColors()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -185,6 +201,10 @@ internal fun ActionGroup(content: @Composable () -> Unit) {
 /** The break between groups of rows. */
 @Composable
 internal fun ActionGroupSeparator() {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        MeloMenuDivider()
+        return
+    }
     if (`in`.melo.ui.theme.isMaterialDesign() && !LocalMenuRows.current) {
         Spacer(Modifier.height(12.dp))
         return
@@ -205,6 +225,10 @@ internal fun ActionGroupSeparator() {
 /** The track the sheet is about: its cover, title and credit, over a hairline. */
 @Composable
 internal fun SheetTrackHeader(artwork: String?, title: String, subtitle: String, modifier: Modifier = Modifier) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalSheetHeader(artwork, title, subtitle, liked = false, onLike = null, modifier = modifier)
+        return
+    }
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),

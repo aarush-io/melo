@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.presentation.brutal.brutalSheet
 import `in`.melo.ui.theme.brutalSurface
 import `in`.melo.ui.theme.brutalSurfaceFlat
 import `in`.melo.ui.glass.meloLightGlass
@@ -46,9 +47,11 @@ val LocalMeloGrouped = staticCompositionLocalOf { false }
  */
 @Composable
 fun MeloGroupedList(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalTable(modifier, content = content)
+        return
+    }
     val fill = pageCardColor(MaterialTheme.colorScheme.surfaceContainer)
-    // Neo-Brutalism: each row is its own outlined card, one ink border apart.
-    val brutalInk = if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.ui.theme.brutalInk() else null
     androidx.compose.ui.layout.SubcomposeLayout(modifier.fillMaxWidth()) { constraints ->
         val loose = constraints.copy(minWidth = constraints.maxWidth, minHeight = 0,
             maxHeight = androidx.compose.ui.unit.Constraints.Infinity)
@@ -61,10 +64,7 @@ fun MeloGroupedList(modifier: Modifier = Modifier, content: @Composable () -> Un
         val segments = subcompose("segments") {
             rows.forEachIndexed { index, _ ->
                 val segment = `in`.melo.sharedui.components.segmentShape(index, rows.size)
-                Box(
-                    if (brutalInk != null) Modifier.fillMaxSize().brutalSurfaceFlat(segment, fill, brutalInk)
-                    else Modifier.fillMaxSize().background(fill, segment)
-                )
+                Box(Modifier.fillMaxSize().background(fill, segment))
             }
         }.mapIndexed { index, it -> it.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, rows[index].height)) }
         val height = rows.sumOf { it.height } + gap * (rows.size - 1).coerceAtLeast(0)
@@ -108,7 +108,7 @@ fun Modifier.meloPanel(shape: Shape = MeloLayout.PanelShape, color: Color? = nul
  * band's value), the same in every screen: a faint wash of the ink under Melo and Apple,
  * Material's secondary container under Google, and a thin-ruled sticker under Neo-Brutalism.
  */
-fun Modifier.meloTagSurface(shape: Shape = androidx.compose.foundation.shape.CircleShape): Modifier = composed {
+fun Modifier.meloTagSurface(shape: Shape = MeloLayout.PillShape): Modifier = composed {
     val colors = MaterialTheme.colorScheme
     when {
         `in`.melo.ui.theme.isMaterialDesign() -> clip(shape).background(colors.secondaryContainer, shape)
@@ -169,6 +169,11 @@ fun MeloPageScaffold(
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         `in`.melo.presentation.material.GooglePageScaffold(topBar, modifier, collapsing = barScrollsAway, content = content)
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        // The band stays: the page passes under its line.
+        Scaffold(modifier.fillMaxSize(), topBar = topBar, containerColor = MaterialTheme.colorScheme.background, content = content)
         return
     }
     val scrolled = rememberScrolledUnder()
@@ -235,11 +240,10 @@ fun MeloBottomSheet(
         `in`.melo.ui.glass.LocalMeloSurface.current.style != `in`.melo.ui.glass.MeloSurfaceStyle.SOLID &&
         `in`.melo.ui.glass.isGlassSupported()
     val scrim = `in`.melo.ui.glass.menuScrimColor()
-    if (`in`.melo.ui.theme.isBrutalDesign() && containerColor == null) {
-        // Neo-Brutalism: a solid paper sheet with the ink border along its top and sides.
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        // Neo-Brutalism: a solid sheet under one heavy line, right to the screen's edges.
         val insets = contentWindowInsets()
-        val ink = `in`.melo.ui.theme.brutalInk()
-        val fill = sheetColor()
+        val fill = containerColor ?: sheetColor()
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             modifier = modifier,
@@ -254,12 +258,15 @@ fun MeloBottomSheet(
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .brutalSurface(shape, fill, ink, shadow = 0.dp)
+                    .brutalSheet(fill)
                     .windowInsetsPadding(insets),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
             ) {
                 dragHandle?.invoke()
-                androidx.compose.runtime.CompositionLocalProvider(LocalMeloGrouped provides false, LocalAmbientBackground provides false) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalMeloGrouped provides false, LocalAmbientBackground provides false,
+                    `in`.melo.presentation.brutal.LocalBrutalOnPage provides false,
+                ) {
                     Column(Modifier.fillMaxWidth(), content = content)
                 }
             }
@@ -324,8 +331,8 @@ fun MeloBottomSheet(
 fun sheetColor(): Color =
     // Material: the sheet's own container role.
     if (`in`.melo.ui.theme.isMaterialDesign()) MaterialTheme.colorScheme.surfaceContainerLow
-    // Neo-Brutalism: the page's own paper, so a sheet reads as another sheet of it.
-    else if (`in`.melo.ui.theme.isBrutalDesign()) MaterialTheme.colorScheme.background
+    // Neo-Brutalism: the cells its rows are made of.
+    else if (`in`.melo.ui.theme.isBrutalDesign()) MaterialTheme.colorScheme.surfaceContainer
     else if (`in`.melo.ui.theme.LocalMeloDarkTheme.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
 
 /** The small grey bar at the top of a sheet that says it can be dragged down. */
@@ -338,13 +345,7 @@ fun MeloSheetGrabber(color: Color = MaterialTheme.colorScheme.onSurface.copy(alp
         return
     }
     if (`in`.melo.ui.theme.isBrutalDesign()) {
-        // A chunky ink tab rather than a faint line.
-        Box(
-            Modifier.padding(top = MeloLayout.Space3, bottom = MeloLayout.Space3)
-                .size(width = 44.dp, height = 6.dp)
-                .clip(MeloLayout.PillShape)
-                .background(`in`.melo.ui.theme.brutalInk()),
-        )
+        `in`.melo.presentation.brutal.BrutalGrabber()
         return
     }
     Box(

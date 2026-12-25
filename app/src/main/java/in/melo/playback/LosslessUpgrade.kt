@@ -43,8 +43,8 @@ import kotlin.math.abs
  * Playback never waits for this: a track starts on whatever answers fast, and the
  * better copy is looked for while it plays. The switch costs a short break in the
  * audio, so every check here leans towards not switching: the copy has to be the
- * same recording (its length within the listener's tolerance, measured against the
- * length the decoder reports), genuinely better (lossless, or a much higher
+ * same recording (its length within the listener's tolerance of the length the
+ * decoder reports, or of the catalogue's when another cut is playing), genuinely better (lossless, or a much higher
  * bitrate), and proved playable by a silent player before it is heard.
  *
  * How the switch reaches the player: the queue item is replaced by the same item
@@ -63,6 +63,8 @@ internal object LosslessUpgrade {
     const val YOUTUBE_KBPS = 160
     /** A playing length this far from the catalogue's is another cut (a video edit), not the track. */
     const val SEVERE_DRIFT_SEC = 20
+    /** Past this much of a wrong cut, the right one waits for the next play instead of starting over. */
+    const val START_OVER_WITHIN_MS = 30_000L
 
     private val mutableSearching = MutableStateFlow<String?>(null)
     /** The track a better copy is being looked for, while that runs. */
@@ -95,17 +97,39 @@ internal object LosslessUpgrade {
         return gain >= MIN_GAIN_KBPS
     }
 
-    fun sameRecording(candidateSec: Int?, playingSec: Int?, slackSec: Int): Boolean =
-        candidateSec != null && playingSec != null && abs(candidateSec - playingSec) <= slackSec
-
     /**
-     * The length to match a copy against. The decoder's is measured rather than
-     * claimed, so it wins, except when it is far from the catalogue's: then YouTube
-     * served another cut, and the catalogue's length is the recording wanted.
+     * The lengths a copy may have, in seconds: the catalogue's, and the playing one's when that is
+     * near enough to be the same track. A playing length far from the catalogue's is another cut
+     * (a video edit), and then only the catalogue's names the recording wanted.
      */
-    fun targetSec(catalogueSec: Int?, playingSec: Int?): Int? = when {
-        catalogueSec != null && playingSec != null && abs(catalogueSec - playingSec) > SEVERE_DRIFT_SEC -> catalogueSec
-        else -> playingSec ?: catalogueSec
+    fun targetLengths(catalogueSec: Int?, playingSec: Int?): Pair<Int?, Int?> = when {
+        catalogueSec == null -> playingSec to null
+        playingSec == null || abs(catalogueSec - playingSec) > SEVERE_DRIFT_SEC -> catalogueSec to null
+        else -> catalogueSec to playingSec
+    }
+
+    /** How a copy takes over from what plays. */
+    enum class Takeover {
+        /** The same cut: it goes on from the same second. */
+        InPlace,
+        /** The right recording while another cut plays: the seconds do not line up, so it starts over. */
+        FromStart,
+        /** The right recording, but too far into the other cut to start over: it waits for the next play. */
+        NextPlay,
+        /** Neither length agrees: another recording. */
+        Refused,
+    }
+
+    fun takeover(copyMs: Long, playingMs: Long, catalogueSec: Int?, positionMs: Long, slackSec: Int): Takeover {
+        val slackMs = slackSec * 1000L
+        return when {
+            playingMs <= 0 && catalogueSec == null -> Takeover.InPlace
+            playingMs > 0 && abs(copyMs - playingMs) <= slackMs -> Takeover.InPlace
+            catalogueSec == null || abs(copyMs / 1000 - catalogueSec) > slackSec -> Takeover.Refused
+            playingMs <= 0 -> Takeover.InPlace
+            positionMs <= START_OVER_WITHIN_MS -> Takeover.FromStart
+            else -> Takeover.NextPlay
+        }
     }
 
     fun enoughLeft(positionMs: Long, durationMs: Long): Boolean =
@@ -267,10 +291,13 @@ internal class LosslessUpgrader(
             }
             val playingSec = playingMs?.let { ((it + 500) / 1000).toInt() }
             val slack = AddonResolver.lengthToleranceSec()
-            val target = addonTargetOf(item).let { it.copy(durationSec = LosslessUpgrade.targetSec(it.durationSec, playingSec)) }
+            val target = addonTargetOf(item).let {
+                val (wanted, also) = LosslessUpgrade.targetLengths(it.durationSec, playingSec)
+                it.copy(durationSec = wanted, playingSec = also)
+            }
             val playingKbps = audioFormat()?.bitrate?.takeIf { it > 0 }?.let { it / 1000 }
 
-            val found = shelved.remove(id) ?: withContext(Dispatchers.IO) { AddonResolver.directStream(id, target, lossyFallback = true) }
+            val found = shelved.remove(id) ?: withContext(Dispatchers.IO) { AddonResolver.directStream(id, target, lossyFallback = true, lengthCheckedLater = true) }
             answered = true
             if (found == null) {
                 Log.d(TAG, "no add-on copy of '${target.title}' to switch to")
@@ -280,16 +307,22 @@ internal class LosslessUpgrader(
                 Log.d(TAG, "'${target.title}': ${found.format.summary} is not worth a switch over ${playingKbps ?: "~${LosslessUpgrade.YOUTUBE_KBPS}"} kbps")
                 return
             }
-            if (found.durationSec != null && !LosslessUpgrade.sameRecording(found.durationSec, target.durationSec, slack)) {
-                Log.d(TAG, "'${target.title}': copy runs ${found.durationSec}s against ${target.durationSec}s, outside ±${slack}s")
-                return
-            }
             val at = player.currentPosition
+            // What the row states decides early; the audition measures the file itself.
+            when (found.durationSec?.let { LosslessUpgrade.takeover(it * 1000L, playingMs ?: 0L, target.durationSec, at, slack) }) {
+                LosslessUpgrade.Takeover.Refused -> {
+                    Log.d(TAG, "'${target.title}': copy runs ${found.durationSec}s against ${target.durationSec}s, outside ±${slack}s")
+                    return
+                }
+                LosslessUpgrade.Takeover.NextPlay -> { keepForNextPlay(id, found, target.title); return }
+                else -> Unit
+            }
             if (!LosslessUpgrade.enoughLeft(at, player.duration)) {
                 Log.d(TAG, "'${target.title}': too little of the track left to switch")
                 return
             }
-            val proved = audition(item, found, at, playingMs ?: 0L, slack) ?: return
+            val proved = audition(item, found, at, playingMs ?: 0L, target.durationSec, slack) ?: return
+            if (proved.takeover == LosslessUpgrade.Takeover.NextPlay) { keepForNextPlay(id, found, target.title); return }
             // The switch seeks, and a blend reads a seek as the listener's own: the tail of the
             // track being left would be cut off mid-fade. It waits for the blend to finish.
             if (blending()) {
@@ -305,7 +338,11 @@ internal class LosslessUpgrader(
                 return
             }
             if (!LosslessUpgrade.enoughLeft(player.currentPosition, player.duration)) return
-            switch(now, found, playingMs ?: 0L, slack, proved)
+            if (proved.takeover == LosslessUpgrade.Takeover.FromStart && player.currentPosition > LosslessUpgrade.START_OVER_WITHIN_MS) {
+                keepForNextPlay(id, found, target.title)
+                return
+            }
+            switch(now, found, slack, proved)
         } finally {
             // A look cut short by the queue moving on learned nothing; only an answer counts.
             if (answered) asked += id
@@ -314,12 +351,22 @@ internal class LosslessUpgrader(
         }
     }
 
+    /** The right recording found while another cut plays, too late to start it over: used at once next time. */
+    private fun keepForNextPlay(id: String, found: ResolvedStream, title: String) {
+        shelved[id] = found
+        Log.d(TAG, "'$title': another cut is playing and is too far in to start over; the copy is kept for the next play")
+    }
+
+    /** A copy that proved itself: its measured length, how it takes over and how far it is buffered. */
+    private class Proof(val lengthMs: Long, val takeover: LosslessUpgrade.Takeover, val bufferedTo: Long)
+
     /**
      * Plays the copy silently from [at] until it has proved itself: it opens, its
      * length agrees, a lossless promise decodes as lossless, and it buffers ahead.
-     * Returns how far it buffered, or null when it failed any of that.
+     * Null when it failed any of that.
      */
-    private suspend fun audition(item: MediaItem, stream: ResolvedStream, at: Long, playingMs: Long, slackSec: Int): Long? {
+    private suspend fun audition(item: MediaItem, stream: ResolvedStream, at: Long, playingMs: Long, catalogueSec: Int?, slackSec: Int): Proof? {
+        var startsOver = false
         val started = android.os.SystemClock.elapsedRealtime()
         val audition = ExoPlayer.Builder(context).build().apply {
             volume = 0f
@@ -338,19 +385,28 @@ internal class LosslessUpgrader(
                     if (audition.playbackState == Player.STATE_ENDED) return@withTimeoutOrNull null
                     val length = audition.duration
                     if (audition.playbackState == Player.STATE_READY && length > 0) {
-                        if (playingMs > 0 && abs(length - playingMs) > slackSec * 1000L) {
+                        val takeover = if (startsOver) LosslessUpgrade.Takeover.FromStart
+                            else LosslessUpgrade.takeover(length, playingMs, catalogueSec, player.currentPosition, slackSec)
+                        if (takeover == LosslessUpgrade.Takeover.Refused) {
                             Log.w(TAG, "copy from ${stream.addonName} runs ${length}ms against ${playingMs}ms; refused")
                             return@withTimeoutOrNull null
+                        }
+                        if (takeover == LosslessUpgrade.Takeover.NextPlay) return@withTimeoutOrNull Proof(length, takeover, 0L)
+                        if (takeover == LosslessUpgrade.Takeover.FromStart && !startsOver) {
+                            startsOver = true
+                            audition.seekTo(0L)
+                            delay(STEP_MS)
+                            continue
                         }
                         val mime = audition.audioFormat?.sampleMimeType
                         if (mime != null && stream.format.isLossless == true && !isLosslessMime(mime)) {
                             Log.w(TAG, "copy from ${stream.addonName} promised lossless and decoded $mime; refused")
                             return@withTimeoutOrNull null
                         }
-                        val wanted = player.currentPosition + PREBUFFER_MS
+                        val wanted = (if (startsOver) 0L else player.currentPosition) + PREBUFFER_MS
                         if (audition.bufferedPosition >= wanted || audition.bufferedPercentage >= 100) {
                             Log.d(TAG, "copy from ${stream.addonName} proved in ${android.os.SystemClock.elapsedRealtime() - started}ms")
-                            return@withTimeoutOrNull audition.bufferedPosition
+                            return@withTimeoutOrNull Proof(length, takeover, audition.bufferedPosition)
                         }
                     }
                     delay(STEP_MS)
@@ -362,22 +418,22 @@ internal class LosslessUpgrader(
         }
     }
 
-    private fun switch(item: MediaItem, stream: ResolvedStream, playingMs: Long, slackSec: Int, provedTo: Long) {
+    private fun switch(item: MediaItem, stream: ResolvedStream, slackSec: Int, proof: Proof) {
         val index = player.currentMediaItemIndex
         val original = item.localConfiguration?.uri?.toString() ?: return
-        val position = player.currentPosition
+        val heardTo = player.currentPosition
+        val position = if (proof.takeover == LosslessUpgrade.Takeover.FromStart) 0L else heardTo
         LosslessUpgrade.switchTo(item.mediaId, stream)
         player.replaceMediaItem(index, item.buildUpon().setUri(LosslessUpgrade.markedUri(original)).build())
         player.seekTo(index, position)
         player.prepare()
         Log.i(TAG, "switched '${item.mediaMetadata.title}' to ${stream.addonName} at ${stream.format.summary}, " +
-            "at ${position}ms (proved through ${provedTo}ms)")
-        watchSwitch(item.mediaId, position, playingMs, slackSec)
+            "at ${position}ms (proved through ${proof.bufferedTo}ms)")
+        watchSwitch(item.mediaId, heardTo, proof.lengthMs, slackSec)
     }
 
-    /** The switched copy has to report the same length once it plays; otherwise it is put back. */
-    private fun watchSwitch(mediaId: String, position: Long, playingMs: Long, slackSec: Int) {
-        if (playingMs <= 0) return
+    /** The switched copy has to report the length it proved once it plays; otherwise what played before is put back. */
+    private fun watchSwitch(mediaId: String, position: Long, provedMs: Long, slackSec: Int) {
         watch?.cancel()
         watch = scope.launch {
             val agreed = withTimeoutOrNull(PROVE_MS) {
@@ -385,7 +441,7 @@ internal class LosslessUpgrader(
                     if (player.currentMediaItem?.mediaId != mediaId) return@withTimeoutOrNull true
                     val now = player.duration
                     if (player.playbackState == Player.STATE_READY && now > 0) {
-                        return@withTimeoutOrNull abs(now - playingMs) <= slackSec * 1000L
+                        return@withTimeoutOrNull abs(now - provedMs) <= slackSec * 1000L
                     }
                     if (player.playbackState == Player.STATE_ENDED) return@withTimeoutOrNull false
                     delay(STEP_MS)
@@ -394,7 +450,7 @@ internal class LosslessUpgrader(
             }
             if (agreed == true) return@launch
             val item = player.currentMediaItem?.takeIf { it.mediaId == mediaId } ?: return@launch
-            Log.w(TAG, "switched copy of $mediaId reports ${player.duration}ms against ${playingMs}ms; put back")
+            Log.w(TAG, "switched copy of $mediaId reports ${player.duration}ms against ${provedMs}ms; put back")
             revert(item, position)
         }
     }

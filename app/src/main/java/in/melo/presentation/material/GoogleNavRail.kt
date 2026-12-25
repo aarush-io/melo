@@ -36,8 +36,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import `in`.melo.BottomNavItem
-import `in`.melo.presentation.components.materialTabGestures
-import `in`.melo.presentation.components.openMaterialTab
+import `in`.melo.presentation.components.tabGestures
+import `in`.melo.presentation.components.openTab
 import `in`.melo.presentation.icons.meloPainter
 
 /** The tabs beside the pages of a wide window. It scrolls where the window is shorter than its tabs. */
@@ -68,10 +68,10 @@ internal fun GoogleNavRail(
                 NavigationRailItem(
                     selected = selected,
                     enabled = currentRoute != null,
-                    onClick = { openMaterialTab(navController, item, selected) },
+                    onClick = { openTab(navController, item, selected) },
                     icon = { Icon(meloPainter(id = icon), contentDescription = if (compact) label else null) },
                     label = if (compact) null else ({ Text(label, maxLines = 1) }),
-                    modifier = Modifier.materialTabGestures(navController, item, currentRoute),
+                    modifier = Modifier.tabGestures(navController, item, currentRoute),
                 )
             }
         }

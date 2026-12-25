@@ -189,18 +189,17 @@ fun MeloScrubber(
     }
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // Neo-Brutalism draws its own bar: a chunky pill outlined in ink on a small hard shadow, the
-    // accent up to the playhead and a round paper knob that grows under the finger. The glow and
-    // wave styles aren't offered there, so it is always this one.
+    // Neo-Brutalism draws its own bar, a square one with a block to hold. The glow and wave styles
+    // aren't offered there, so it is always this one.
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
     val brutalScheme = MaterialTheme.colorScheme
     val brutalInk = brutalScheme.outline
     val brutalGround = brutalScheme.surfaceContainer
-    val brutalFill = brutalScheme.primary
+    val hostOnly = brutal && `in`.melo.presentation.components.player.LocalHostHoldsControls.current
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(ScrubberTouchHeight)
+            .height(if (brutal) `in`.melo.presentation.brutal.Brutal.Target else ScrubberTouchHeight)
             .clearAndSetSemantics {
                 if (!semanticsLabel.isNullOrBlank()) contentDescription = semanticsLabel
                 progressBarRangeInfo = ProgressBarRangeInfo(semanticValue.value, 0f..1f, steps = 0)
@@ -273,15 +272,19 @@ fun MeloScrubber(
                 inset = inset,
                 width = width,
                 position = position,
-                swell = swell,
+                held = touching,
+                hatched = hostOnly,
                 rtl = rtl,
                 ink = brutalInk,
                 ground = brutalGround,
-                fill = if (touching) brutalFill
-                else mixPulse?.let { brutalFill.copy(alpha = it.alpha(brutalFill.alpha)) } ?: brutalFill,
+                fill = if (touching) brutalInk else mixPulse?.let { brutalInk.copy(alpha = it.alpha(1f)) } ?: brutalInk,
             ) { top, height ->
                 mark?.let {
-                    drawTransitionWindow(it, windowAlpha, brutalFill.copy(alpha = 0.5f), inset, width, top, height, mirrored = rtl)
+                    val from = if (rtl) 1f - it.end else it.start
+                    drawRect(
+                        brutalInk.copy(alpha = 0.4f * windowAlpha),
+                        Offset(inset + width * from.coerceIn(0f, 1f), top), Size(width * (it.end - it.start).coerceIn(0f, 1f), height),
+                    )
                 }
             }
             return@Canvas
@@ -322,15 +325,16 @@ fun MeloScrubber(
 }
 
 /**
- * Neo-Brutalism's bar, drawn by [MeloScrubber]: a [BrutalBarHeight] pill on a hard shadow, the
- * [ground] behind the [fill] up to [position], outlined in [ink], and a knob at the playhead that
- * grows by [swell]. [underFill] draws between the ground and the fill (the AutoMix window).
+ * Neo-Brutalism's bar, drawn by [MeloScrubber]: a square track with a heavy line round it, [fill]
+ * up to [position] and a block for a handle, which turns over while it is [held]. A bar only the
+ * host of a room may move is [hatched] past the position. [underFill] draws the AutoMix window.
  */
 private fun DrawScope.drawBrutalBar(
     inset: Float,
     width: Float,
     position: Float,
-    swell: Float,
+    held: Boolean,
+    hatched: Boolean,
     rtl: Boolean,
     ink: Color,
     ground: Color,
@@ -338,39 +342,36 @@ private fun DrawScope.drawBrutalBar(
     underFill: DrawScope.(top: Float, height: Float) -> Unit,
 ) {
     if (width <= 0f) return
+    val line = `in`.melo.ui.theme.BrutalTokens.Heavy.toPx()
     val height = BrutalBarHeight.toPx()
     val top = (size.height - height) / 2f
-    val radius = CornerRadius(height / 2f)
-    val border = `in`.melo.ui.theme.BrutalTokens.Border.toPx()
-    val shadow = `in`.melo.ui.theme.BrutalTokens.ShadowSmall.toPx()
-    drawRoundRect(ink, Offset(inset + shadow, top + shadow), Size(width, height), radius)
-    drawRoundRect(ground, Offset(inset, top), Size(width, height), radius)
-    underFill(top, height)
-    val filled = width * position.coerceIn(0f, 1f)
-    if (filled > 0f) {
-        val left = if (rtl) inset + width - filled else inset
-        clipRect(left = left, right = left + filled) {
-            drawRoundRect(fill, Offset(inset, top), Size(width, height), radius)
+    drawRect(ground, Offset(inset, top), Size(width, height))
+    if (hatched) clipRect(inset, top, inset + width, top + height) {
+        val step = 11.dp.toPx()
+        var x = inset - height
+        while (x < inset + width) {
+            drawLine(ink.copy(alpha = 0.27f), Offset(x, top + height), Offset(x + height, top), 2.dp.toPx())
+            x += step
         }
     }
-    drawRoundRect(
-        ink,
-        Offset(inset + border / 2f, top + border / 2f),
-        Size(width - border, height - border),
-        CornerRadius((height - border) / 2f),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(border),
+    underFill(top, height)
+    val filled = width * position.coerceIn(0f, 1f)
+    drawRect(fill, Offset(if (rtl) inset + width - filled else inset, top), Size(filled, height))
+    drawRect(
+        ink, Offset(inset + line / 2f, top + line / 2f), Size(width - line, height - line),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(line),
     )
-    val knob = (BrutalKnobRadius + (BrutalKnobHeldRadius - BrutalKnobRadius) * swell).toPx()
-    val playhead = if (rtl) inset + width - filled else inset + filled
-    val centre = Offset(playhead.coerceIn(inset + knob, (inset + width - knob).coerceAtLeast(inset + knob)), size.height / 2f)
-    drawCircle(ink, knob, centre + Offset(shadow, shadow))
-    drawCircle(ground, knob, centre)
-    drawCircle(ink, knob - border / 2f, centre, style = androidx.compose.ui.graphics.drawscope.Stroke(border))
+    val handle = Size(BrutalHandleWidth.toPx(), BrutalHandleHeight.toPx())
+    val centre = if (rtl) inset + width - filled else inset + filled
+    val left = (centre - handle.width / 2f).coerceIn(inset, (inset + width - handle.width).coerceAtLeast(inset))
+    val at = Offset(left, (size.height - handle.height) / 2f)
+    drawRect(ink, at, handle)
+    if (!held) drawRect(ground, at + Offset(line, line), Size(handle.width - line * 2f, handle.height - line * 2f))
 }
 
-private val BrutalBarHeight = 12.dp
-private val BrutalKnobRadius = 10.dp
-private val BrutalKnobHeldRadius = 13.dp
+private val BrutalBarHeight = 22.dp
+private val BrutalHandleWidth = 12.dp
+private val BrutalHandleHeight = 34.dp
 
 /**
  * What the Glow and Wave styles animate, read only in draw. [flare] is the glow's light

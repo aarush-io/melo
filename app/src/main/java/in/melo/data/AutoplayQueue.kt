@@ -8,6 +8,7 @@
  */
 package `in`.melo.data
 
+import `in`.melo.data.youtube.TrackMatcher
 import `in`.melo.data.youtube.youTubeVideoId
 import java.util.Locale
 
@@ -65,6 +66,8 @@ internal object AutoplayQueue {
         if (a.id == b.id) return true
         val left = a.youTubeVideoId
         if (left != null && left == b.youTubeVideoId) return true
+        // A video whose song is known is that song, however differently the two are titled.
+        if (a.isVideo && TrackMatcher.knownSong(a.id)?.id == b.id || b.isVideo && TrackMatcher.knownSong(b.id)?.id == a.id) return true
         val title = normalisedTitle(a.title)
         if (title.isEmpty() || title != normalisedTitle(b.title)) return false
         val first = artistSet(a.subtitle)

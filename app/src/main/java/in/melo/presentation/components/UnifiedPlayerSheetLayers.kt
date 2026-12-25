@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.presentation.brutal.brutalMiniProgress
 import androidx.compose.material3.MaterialTheme
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
@@ -85,9 +86,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
             CompositionLocalProvider(
                 LocalMaterialTheme provides readyScheme
             ) {
-                // On Neo-Brutalism's yellow bar the progress line is the ink, the one colour that shows on it.
                 val googleBar = `in`.melo.ui.theme.isMaterialDesign()
-                val progressColor = if (googleBar) readyScheme.primary else if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.ui.theme.BrutalPalette.Ink else progressTint(pageAccent())
+                val progressColor = if (googleBar) readyScheme.primary else progressTint(pageAccent())
                 val miniPlayerZIndex by remember {
                     derivedStateOf {
                         if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
@@ -124,12 +124,15 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         .zIndex(miniPlayerZIndex)
                         // A thin line along the bottom in the song's colour, brightening
                         // towards the playhead. The card around it clips it to its rounded shape.
-                        .miniPlayerProgress(
-                            positionMs = currentPositionProvider,
-                            durationMs = { infrequentPlayerState.totalDuration },
-                            color = progressColor,
-                            glow = false,
-                            flat = googleBar,
+                        .then(
+                            if (`in`.melo.ui.theme.isBrutalDesign()) Modifier.brutalMiniProgress(currentPositionProvider) { infrequentPlayerState.totalDuration }
+                            else Modifier.miniPlayerProgress(
+                                positionMs = currentPositionProvider,
+                                durationMs = { infrequentPlayerState.totalDuration },
+                                color = progressColor,
+                                glow = false,
+                                flat = googleBar,
+                            )
                         )
                 ) {
                     val isMiniPlayerVisible by remember {
@@ -386,7 +389,7 @@ internal fun UnifiedPlayerPrewarmLayer(
     }
 }
 
-/** The colours everything on the player reads. Google's whole player, its sheets included, wears them. */
+/** The colours everything on the player reads. Google's and Neo-Brutalism's whole player, sheets included, wears them. */
 @Composable
 internal fun PlayerThemeProvider(
     look: `in`.melo.data.preferences.PlayerLook,
@@ -400,7 +403,7 @@ internal fun PlayerThemeProvider(
         `in`.melo.presentation.components.player.LocalPlayerArtAccent provides
             (`in`.melo.presentation.components.player.rememberMeshPalette(artwork).accent ?: albumColorScheme.primary),
     ) {
-        if (`in`.melo.ui.theme.isMaterialDesign()) androidx.compose.material3.MaterialTheme(colorScheme = scheme, content = content)
+        if (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()) androidx.compose.material3.MaterialTheme(colorScheme = scheme, content = content)
         else content()
     }
 }

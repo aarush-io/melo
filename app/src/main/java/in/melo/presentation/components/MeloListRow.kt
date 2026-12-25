@@ -89,6 +89,13 @@ fun MeloListRow(
         }
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalArtworkRow(
+            title, subtitle, imageModel, if (isSelectionMode) onSelectionToggle else onClick, modifier, onLongClick, round = artist,
+            picked = isSelected.takeIf { isSelectionMode }, selectionIndex = selectionIndex,
+        ) { `in`.melo.presentation.brutal.BareKey(MeloIcons.PlayArrow, playContentDescription, onPlayClick) }
+        return
+    }
     val reducedMotion = LocalReducedMotion.current
     val selectionScale by animateFloatAsState(
         targetValue = if (!reducedMotion && isSelected) 0.98f else 1f,

@@ -23,6 +23,7 @@ import `in`.melo.data.AudioIndex
 import `in`.melo.data.Music
 import `in`.melo.data.audioFileHex
 import `in`.melo.data.preferences.SettingsStore
+import `in`.melo.data.youtube.TrackMatcher
 import java.io.File
 import java.util.TreeSet
 
@@ -83,12 +84,20 @@ object AudioCache {
     /** True when the whole file can be read back without the service. */
     fun isAvailableOffline(context: Context, trackId: String): Boolean {
         // A finished download counts whatever quality it was kept at; a capped one has no index file.
-        val downloaded = runCatching {
-            DownloadCenter.manager(context).downloadIndex.getDownload(trackId)?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED
-        }.getOrDefault(false)
-        if (downloaded) return true
+        if (DownloadCenter.finished(context, trackId) != null) return true
         val file = AudioIndex.get(context).record(trackId)?.file ?: return false
         return isFileComplete(context, file.hex, file.expectedBytes)
+    }
+
+    /** True when what [item] plays, a video's song included, can be read back without the service. */
+    internal fun isAvailableOffline(context: Context, item: androidx.media3.common.MediaItem): Boolean {
+        val uri = item.localConfiguration?.uri
+        if (!SongFirst.isWanted(uri) || DownloadCenter.finished(context, item.mediaId) != null) return isAvailableOffline(context, item.mediaId)
+        val song = SongFirst.known(uri)
+        if (song != null && isAvailableOffline(context, song.id)) return true
+        // Offline the video's own copy still plays; online its song is fetched instead.
+        val playsVideo = !`in`.melo.data.NetworkMonitor.online.value || TrackMatcher.hasNoSong(item.mediaId)
+        return playsVideo && isAvailableOffline(context, item.mediaId)
     }
 
     /** Check contiguous coverage, not just an aggregate byte count that might hide a hole. */

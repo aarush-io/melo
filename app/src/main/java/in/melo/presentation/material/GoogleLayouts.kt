@@ -10,6 +10,10 @@ package `in`.melo.presentation.material
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import `in`.melo.presentation.components.DIAL_SLOT_BLANK
+import `in`.melo.presentation.components.DIAL_SLOT_HISTORY
+import `in`.melo.presentation.components.DIAL_SLOT_LUCKY
+import `in`.melo.presentation.components.dialSlots
 import `in`.melo.sharedui.adaptive.PagesLaneMinWidth
 import `in`.melo.sharedui.components.SegmentPlace
 import `in`.melo.sharedui.components.segmentPlace
@@ -65,17 +69,11 @@ fun googleDialPageSize(rows: Int): Int = GOOGLE_DIAL_LEAD + googleDialPillRows(r
 /** Suggestions stop at this many pages; pins add as many as they need. */
 const val GOOGLE_DIAL_MAX_PAGES = 4
 
-const val GOOGLE_SLOT_BLANK = -1
-const val GOOGLE_SLOT_LUCKY = -2
-const val GOOGLE_SLOT_HISTORY = -3
+const val GOOGLE_SLOT_BLANK = DIAL_SLOT_BLANK
+const val GOOGLE_SLOT_LUCKY = DIAL_SLOT_LUCKY
+const val GOOGLE_SLOT_HISTORY = DIAL_SLOT_HISTORY
 
-/**
- * What is in each place of the Google Speed Dial, page after page: an entry's index, or one of the
- * GOOGLE_SLOT_ values. Entries keep their order. The dice take the first page's last place and
- * History the last page's (just before the dice on a one-page dial). A last page that would be
- * partly empty is left off with the suggestions on it, unless that would drop a pin or leave
- * nothing. A one-page dial ends where its tiles do, with no gaps before the actions.
- */
+/** What is in each place of the Google Speed Dial: [dialSlots] on its pages, always ending on a full one where it can. */
 fun googleDialSlots(
     count: Int,
     lucky: Boolean,
@@ -85,38 +83,7 @@ fun googleDialSlots(
 ): IntArray {
     val page = googleDialPageSize(rows)
     val actions = (if (lucky) 1 else 0) + (if (history) 1 else 0)
-    val lastPin = (count - 1 downTo 0).firstOrNull(isPinned) ?: -1
-    var items = count.coerceAtMost(maxOf(page * GOOGLE_DIAL_MAX_PAGES - actions, lastPin + 1)).coerceAtLeast(0)
-    var needed = items + actions
-    if (needed == 0) return IntArray(0)
-    val spill = needed % page
-    if (needed > page && spill != 0) {
-        val trimmed = items - spill
-        if (trimmed > 0 && trimmed > lastPin) {
-            items = trimmed
-            needed = items + actions
-        }
-    }
-    if (needed <= page) {
-        // One page: the entries, then History, then the dice, with nothing between.
-        return IntArray(needed) { at ->
-            when {
-                at < items -> at
-                history && at == items -> GOOGLE_SLOT_HISTORY
-                else -> GOOGLE_SLOT_LUCKY
-            }
-        }
-    }
-    val pages = (needed + page - 1) / page
-    val slots = IntArray(pages * page) { GOOGLE_SLOT_BLANK }
-    if (lucky) slots[page - 1] = GOOGLE_SLOT_LUCKY
-    if (history) slots[slots.lastIndex] = GOOGLE_SLOT_HISTORY
-    var next = 0
-    for (slot in slots.indices) {
-        if (next >= items) break
-        if (slots[slot] == GOOGLE_SLOT_BLANK) slots[slot] = next++
-    }
-    return slots
+    return dialSlots(count, lucky, history, page, most = page * GOOGLE_DIAL_MAX_PAGES - actions, trim = true, isPinned)
 }
 
 /**

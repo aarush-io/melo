@@ -151,6 +151,7 @@ private fun PreviewPlayer(
                             onCast = {},
                             onQueue = {},
                             onMenu = if (settings.showPlayerMenuButton) ({}) else null,
+                            overCover = fullBleed,
                         )
                     },
                 ) { padding ->

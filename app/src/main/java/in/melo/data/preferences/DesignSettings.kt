@@ -37,7 +37,7 @@ enum class PlayerRow {
     /** Album art or the app's theme. */
     PLAYER_THEME,
 
-    /** Google's one switch for the same choice. */
+    /** One switch for the same choice, in the looks whose player is one flat page. */
     COVER_COLOURS,
     ALBUM_PALETTE,
     ARTWORK_GRADIENT,
@@ -63,18 +63,20 @@ object DesignSettings {
 
     /**
      * Whether the player's own colour settings show: the album-art player theme, its palette, and
-     * the blurred artwork backdrop. Neo-Brutalism keeps the player on its own paper and yellow
-     * bar, so it hides them (their saved values are kept, as for every hidden row).
+     * the blurred artwork backdrop. Neo-Brutalism has one switch of its own
+     * instead ([PlayerRow.COVER_COLOURS]), so it hides them (their saved values are kept, as for
+     * every hidden row).
      */
     fun showsPlayerColours(designSystem: String): Boolean = !brutal(designSystem)
 
     /**
      * The player's look rows shown under [designSystem]. Google's player is one solid page, so the
      * gradient and its backdrop go, and a single switch says whether the cover colours it.
+     * Neo-Brutalism's is the same, and takes one colour, so it has no palette to choose.
      */
     fun playerRows(designSystem: String): Set<PlayerRow> = when {
         material(designSystem) -> setOf(PlayerRow.COVER_COLOURS, PlayerRow.ALBUM_PALETTE, PlayerRow.FULL_COVER)
-        brutal(designSystem) -> setOf(PlayerRow.FULL_COVER)
+        brutal(designSystem) -> setOf(PlayerRow.COVER_COLOURS, PlayerRow.FULL_COVER)
         else -> setOf(PlayerRow.PLAYER_THEME, PlayerRow.ALBUM_PALETTE, PlayerRow.ARTWORK_GRADIENT, PlayerRow.BACKDROP, PlayerRow.FULL_COVER)
     }
 

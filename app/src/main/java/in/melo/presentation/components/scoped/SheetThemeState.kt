@@ -76,7 +76,9 @@ internal fun brutalPlayerTargetScheme(
         !isAlbumArtTheme || !hasAlbumArt -> null
         else -> currentSongActiveScheme ?: lastAlbumScheme
     }
-    return cover?.let { `in`.melo.ui.theme.brutalAlbumPlayerScheme(it, isDarkTheme) }
+    // A black and white cover has no colour to give, so the page keeps its own.
+    return cover?.takeUnless { `in`.melo.presentation.brutal.isGreyCover(it.primaryContainer) }
+        ?.let { `in`.melo.ui.theme.brutalAlbumPlayerScheme(it, isDarkTheme) }
         ?: `in`.melo.ui.theme.brutalPlayerScheme(isDarkTheme)
 }
 

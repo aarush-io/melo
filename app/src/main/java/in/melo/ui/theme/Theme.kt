@@ -249,9 +249,8 @@ private fun lerpScheme(from: ColorScheme, to: ColorScheme, t: Float): ColorSchem
  * the colours the same way, and everything that reads [LocalMeloDesign] or [MeloDesign.active]
  * swaps with it, with no restart.
  *
- * In the Neo-Brutalism [design] the app keeps melo's components and layout, drawn in
- * [brutalColorScheme] (off-white paper or warm black, ink, and yellow, cobalt, lime and coral),
- * [BrutalTypography] and [BrutalTokens]' slightly rounded corners. Light and dark follow the theme
+ * In the Neo-Brutalism [design] the app has layouts of its own, drawn in [brutalColorScheme]
+ * (off-white paper or warm black, with ink and yellow), [BrutalTypography] and square corners. Light and dark follow the theme
  * setting; Vibrant gives the dark variant, since the theme's colours are its own.
  */
 @Composable
@@ -348,9 +347,11 @@ fun MeloTheme(
                         reducedMotion = reducedMotion,
                     )
                 },
-                // Google's placeholders are still, solid blocks.
+                // Google's and Neo-Brutalism's placeholders are still, solid blocks.
                 `in`.melo.sharedui.components.LocalSkeletonTones provides if (material) {
                     finalColorScheme.surfaceContainerHigh to finalColorScheme.surfaceContainerHigh
+                } else if (brutal) {
+                    finalColorScheme.surfaceVariant to finalColorScheme.surfaceVariant
                 } else null,
                 content = content,
             )

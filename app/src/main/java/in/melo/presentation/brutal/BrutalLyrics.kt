@@ -1,0 +1,129 @@
+/*
+ * Copyright (C) 2026 Melo Project
+ *
+ * Licensed under the GNU General Public License, version 3 or later.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.gnu.org/licenses/gpl-3.0.html
+ */
+package `in`.melo.presentation.brutal
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import `in`.melo.R
+import `in`.melo.data.model.Song
+import `in`.melo.presentation.components.player.MorphPart
+import `in`.melo.presentation.components.player.lyricsMorphHeader
+import `in`.melo.presentation.icons.MeloIcons
+import `in`.melo.ui.theme.BrutalNames
+import `in`.melo.ui.theme.BrutalPalette
+import `in`.melo.ui.theme.BrutalTokens
+import `in`.melo.ui.theme.brutalQuietInk
+
+/** The colours of a line of lyrics: the block it stands on, its words, and the words still to come. */
+internal data class LyricPaint(val ground: Color, val words: Color, val waiting: Color)
+
+/** The line being sung: black with its words turning yellow by day, yellow with its words turning black at night. */
+@Composable
+@ReadOnlyComposable
+internal fun sungLinePaint(): LyricPaint =
+    if (Brutal.night) LyricPaint(BrutalPalette.Yellow, BrutalPalette.Ink, BrutalPalette.Ink.copy(alpha = 0.6f))
+    else LyricPaint(BrutalPalette.Ink, BrutalPalette.Yellow, BrutalPalette.Paper.copy(alpha = 0.67f))
+
+/** Every other line: the page's ink, quieter, but never fainter than large text may be on a cover's colour. */
+@Composable
+internal fun quietLyricInk(): Color {
+    val page = Brutal.page
+    val ink = Brutal.ink
+    return remember(page, ink) { brutalQuietInk(page, ink) }
+}
+
+/** The song over its lyrics, with sharing and the lyrics' options. */
+@Composable
+internal fun BrutalLyricsHeader(
+    song: Song?,
+    isPlaying: Boolean,
+    onOpenPlayer: () -> Unit,
+    onMore: () -> Unit,
+    onShare: (() -> Unit)?,
+    picking: Boolean,
+    modifier: Modifier = Modifier,
+) = BrutalSongHeader(
+    onOpenPlayer,
+    cover = { BrutalCover(song?.albumArtUriString, Modifier.lyricsMorphHeader(MorphPart.ART).fillMaxSize(), size = HeaderCover) },
+    names = {
+        StretchText(song?.title.orEmpty(), BrutalNames.Header, Modifier.lyricsMorphHeader(MorphPart.TITLE).fillMaxWidth(), Brutal.ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                song?.displayArtist.orEmpty(), Modifier.weight(1f, fill = false).lyricsMorphHeader(MorphPart.ARTIST),
+                style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            BrutalBars(isPlaying, Modifier.size(14.dp, 12.dp))
+        }
+    },
+    modifier = modifier,
+) {
+    if (onShare != null) BrutalIconKey(
+        if (picking) MeloIcons.Close else MeloIcons.Share,
+        stringResource(if (picking) R.string.common_cancel else R.string.lyrics_share_button), onShare,
+        fill = if (picking) BrutalFill.CHOSEN else BrutalFill.CELL,
+    )
+    BrutalIconKey(MeloIcons.MoreVert, stringResource(R.string.lyrics_options), onMore)
+}
+
+/** Back to the player, and between the lyrics that follow the song and the ones that stand still. */
+@Composable
+internal fun BrutalLyricsKeys(onBack: () -> Unit, synced: Boolean?, hasSynced: Boolean, onChoose: (synced: Boolean) -> Unit, modifier: Modifier = Modifier) = BrutalToggleRow(modifier) {
+    BrutalCell(Modifier.weight(0.6f).fillMaxHeight(), onClick = onBack, description = stringResource(R.string.common_back)) {
+        Icon(MeloIcons.ArrowBack, null, Modifier.size(24.dp))
+    }
+    if (synced == null) return@BrutalToggleRow
+    listOf(true to R.string.lyrics_mode_synced, false to R.string.lyrics_mode_static).forEach { (mode, name) ->
+        BrutalCell(
+            Modifier.weight(1f).fillMaxHeight(), if (synced == mode) BrutalFill.CHOSEN else BrutalFill.CELL, { onChoose(mode) },
+            enabled = !mode || hasSynced, role = Role.RadioButton, chosen = synced == mode,
+        ) {
+            Box(Modifier.fillMaxSize().padding(horizontal = 6.dp).padding(bottom = 5.dp).chosenMark(synced == mode, androidx.compose.material3.LocalContentColor.current), contentAlignment = Alignment.Center) {
+                NarrowingText(stringResource(name), MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+/** Moves the lyrics against the song by half or a tenth of a second; the middle shows how far, and puts them back. */
+@Composable
+internal fun BrutalSyncRow(offset: String, moved: Boolean, onMove: (Int) -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) = RuledRow(
+    modifier.fillMaxWidth().height(Brutal.Target + BrutalTokens.Border).background(Brutal.ink).padding(bottom = BrutalTokens.Border),
+) {
+    val key: @Composable (Int, Int) -> Unit = { label, by ->
+        BrutalCell(Modifier.weight(1f).fillMaxHeight(), onClick = { onMove(by) }) { Text(stringResource(label), style = MaterialTheme.typography.titleSmall, maxLines = 1) }
+    }
+    key(R.string.lyrics_offset_minus_half, -500)
+    key(R.string.lyrics_offset_minus_point_one, -100)
+    BrutalCell(Modifier.weight(1.3f).fillMaxHeight(), if (moved) BrutalFill.CHOSEN else BrutalFill.SUNK, onReset, enabled = moved) {
+        Text(offset, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+    }
+    key(R.string.lyrics_offset_plus_point_one, 100)
+    key(R.string.lyrics_offset_plus_half, 500)
+}

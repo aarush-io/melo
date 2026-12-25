@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.Dp
  * A page's list runs up under its title bar and fades out there, so no hard edge shows beneath the
  * logo and the buttons. [bar] is the height of the bar the list starts below.
  */
-fun Modifier.fadeUnderBar(bar: Dp): Modifier = if (`in`.melo.ui.theme.MeloDesign.material) drawWithContent {
-    // Google's bar is solid: the list ends at its edge.
+fun Modifier.fadeUnderBar(bar: Dp): Modifier = if (`in`.melo.ui.theme.MeloDesign.material || `in`.melo.ui.theme.MeloDesign.brutal) drawWithContent {
+    // Google's bar and Neo-Brutalism's band are solid: the list ends at their edge.
     val content = this
     clipRect(top = bar.toPx()) { content.drawContent() }
 } else this

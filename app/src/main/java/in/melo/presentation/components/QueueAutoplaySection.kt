@@ -54,6 +54,7 @@ internal fun QueueAutoplaySection(
     enabled: Boolean,
     seedVideoId: String?,
     onStyle: (String?) -> Unit,
+    onSwitch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val offer by AutoplayStyles.offer.collectAsStateWithLifecycle()
@@ -64,6 +65,18 @@ internal fun QueueAutoplaySection(
     val styles = offer?.takeIf { it.songId == seedVideoId }?.styles.orEmpty()
     val showChips = enabled && styles.size > 1
     val reduced = `in`.melo.presentation.utils.LocalReducedMotion.current
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        val shown = AutoplayStyles.shownId(styles) ?: styles.firstOrNull { it.isDefault }?.id
+        `in`.melo.presentation.brutal.BrutalQueueAutoplay(
+            on = enabled,
+            onSwitch = onSwitch,
+            styles = if (!showChips) emptyList() else styles.map { style ->
+                `in`.melo.presentation.brutal.BrutalChoice(style.label, style.id == shown) { onStyle(style.id) }
+            },
+            modifier = modifier,
+        )
+        return
+    }
     val google = `in`.melo.ui.theme.isMaterialDesign()
     Column(modifier.fillMaxWidth()) {
     // Google names the group whether or not it has styles to choose from.

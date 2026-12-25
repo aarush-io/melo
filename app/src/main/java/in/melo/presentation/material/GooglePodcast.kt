@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.material
 
+import `in`.melo.presentation.screens.episodeLine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -71,11 +72,6 @@ internal fun GooglePodcastCard(item: Music, episode: Boolean, onClick: () -> Uni
         }
     }
 }
-
-/** An episode's show and length on one line. Either can arrive with a separator of its own at its end. */
-internal fun episodeLine(item: Music): String =
-    listOf(item.subtitle, item.note).map { part -> part.trim { it.isWhitespace() || it == '•' || it == '·' } }
-        .filter(String::isNotEmpty).joinToString(" · ")
 
 /** A row on its own that opens another page. */
 @Composable

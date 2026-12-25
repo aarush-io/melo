@@ -69,6 +69,8 @@ fun MeloSearchField(
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleSearchField(
         query, onQueryChange, placeholder, modifier, focusRequester, onSubmit, trailing,
+    ) else if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalField(
+        query, onQueryChange, placeholder, modifier, focusRequester, onSubmit, trailing,
     ) else `in`.melo.sharedui.components.SearchField(
         query = query, onQueryChange = onQueryChange, onSubmit = onSubmit, focusRequester = focusRequester,
         placeholder = placeholder, modifier = modifier, shape = MeloLayout.PillShape, height = SearchFieldHeight, surface = searchFieldSurface(),
@@ -93,27 +95,17 @@ fun MeloMessageState(
         `in`.melo.presentation.material.GoogleStateView(icon ?: androidx.compose.material.icons.Icons.Rounded.Info, title, modifier, message, action, onAction = onAction ?: {})
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalStateView(icon ?: `in`.melo.presentation.icons.MeloIcons.MusicNote, title, modifier, message, action.takeIf { onAction != null }, onAction = onAction ?: {})
+        return
+    }
     val colors = MaterialTheme.colorScheme
-    // Neo-Brutalism: the glyph sits on a yellow sticker and the way out is an outlined yellow key.
-    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     Column(
         modifier.fillMaxWidth().padding(horizontal = MeloLayout.Space8, vertical = MeloLayout.Space8),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MeloLayout.Space2),
     ) {
-        if (icon != null && brutal) Box(
-            Modifier
-                .padding(bottom = MeloLayout.Space3)
-                .size(BrutalMessageTile)
-                .brutalSurface(
-                    androidx.compose.foundation.shape.RoundedCornerShape(`in`.melo.ui.theme.BrutalTokens.CornerLarge),
-                    colors.primaryContainer,
-                    colors.outline,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, Modifier.size(MessageIconSize - 8.dp), tint = colors.onPrimaryContainer)
-        } else if (icon != null) Icon(
+        if (icon != null) Icon(
             icon, null, Modifier.padding(bottom = MeloLayout.Space2).size(MessageIconSize), tint = colors.secondaryLabel,
         )
         Text(
@@ -126,19 +118,14 @@ fun MeloMessageState(
         )
         if (action != null && onAction != null) TextButton(
             onClick = onAction,
-            modifier = if (brutal) Modifier
-                .padding(top = MeloLayout.Space2)
-                .brutalSurface(androidx.compose.foundation.shape.CircleShape, colors.primaryContainer, colors.outline)
-            else Modifier,
         ) {
             Text(
                 action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                color = if (brutal) colors.onPrimaryContainer else colors.primary,
+                color = colors.primary,
             )
         }
     }
 }
 
 private val MessageIconSize = 48.dp
-private val BrutalMessageTile = 76.dp
 private val MessageMaxWidth = 320.dp

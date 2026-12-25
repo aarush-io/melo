@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.material
 
+import `in`.melo.presentation.screens.episodeLine
 import `in`.melo.data.Music
 import `in`.melo.data.MusicKind
 import org.junit.Assert.assertEquals

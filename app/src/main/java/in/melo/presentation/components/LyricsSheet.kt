@@ -8,6 +8,14 @@
  */
 package `in`.melo.presentation.components
 
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.CompositionLocalProvider
+import `in`.melo.presentation.brutal.ruleBefore
+import `in`.melo.presentation.brutal.ruleAbove
 import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.sharedui.adaptive.readableWidth
 import `in`.melo.ui.glass.MeloAlertDialog
@@ -325,6 +333,7 @@ fun LyricsSheet(
     val lyricHighlightColor = if (onArtwork) artInk else sheetColors.lyricHighlight
     val playPauseColor = if (onArtwork) artInk else sheetColors.playPauseContainer
     val onPlayPauseColor = if (onArtwork) Color(0xFF101010) else sheetColors.playPauseContent
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     val chromeDark = onArtwork || containerColor.luminance() < 0.5f
 
     val isLoadingLyrics by remember(stablePlayerState) { derivedStateOf { stablePlayerState.isLoadingLyrics } }
@@ -567,13 +576,15 @@ fun LyricsSheet(
     )
     
     // Large, heavy lines: the lyrics are the screen, not a caption on it.
-    val syncedTextStyle = lyricsTextStyle.copy(
+    val brutalLine = MaterialTheme.typography.headlineMedium
+    val syncedTextStyle = if (brutal) lyricsTextStyle.copy(fontSize = brutalLine.fontSize * fontScale, lineHeight = 36.sp * fontScale)
+    else lyricsTextStyle.copy(
         fontSize = MeloTextSize.Display * fontScale,
         lineHeight = 41.sp * fontScale,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = (-0.3).sp,
     )
-    val plainTextStyle = lyricsTextStyle.copy(
+    val plainTextStyle = if (brutal) lyricsTextStyle.copy(fontSize = brutalLine.fontSize, lineHeight = 36.sp) else lyricsTextStyle.copy(
         fontSize = MeloTextSize.LyricLine,
         lineHeight = 38.sp,
         fontWeight = FontWeight.ExtraBold,
@@ -789,6 +800,25 @@ fun LyricsSheet(
                 ) {
                     resetImmersiveTimer()
                 }
+            // On its side Neo-Brutalism's header stands over the controls, which leaves the lines the whole height.
+            val wideLyrics = `in`.melo.sharedui.adaptive.currentWindowLayout.isWide
+            val header: @Composable (Modifier) -> Unit = { headerModifier ->
+                LyricsHeader(
+                    song = currentSong,
+                    ink = contentColor,
+                    dark = chromeDark,
+                    isPlaying = isPlaying,
+                    onOpenPlayer = onBackClick,
+                    onMoreClick = { showMoreSheet = true },
+                    modifier = headerModifier,
+                    onShareClick = if (pickableLines.isEmpty() || showSyncedLyrics == null) null else {
+                        { if (picker.picking) picker.cancel() else picker.beginPicking() }
+                    },
+                    picking = picker.picking,
+                )
+            }
+            val headerInPanel = brutal && wideLyrics
+            val linesTop = if (headerInPanel) 0.dp else if (brutal) 60.dp else 66.dp
             val lyricsPane: @Composable (Modifier) -> Unit = { paneModifier ->
             Box(
                 modifier = paneModifier
@@ -800,21 +830,7 @@ fun LyricsSheet(
                     }
             ) {
                 // Now-playing header, fixed at the top
-                LyricsHeader(
-                    song = currentSong,
-                    ink = contentColor,
-                    dark = chromeDark,
-                    isPlaying = isPlaying,
-                    onOpenPlayer = onBackClick,
-                    onMoreClick = { showMoreSheet = true },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .zIndex(2f),
-                    onShareClick = if (pickableLines.isEmpty() || showSyncedLyrics == null) null else {
-                        { if (picker.picking) picker.cancel() else picker.beginPicking() }
-                    },
-                    picking = picker.picking,
-                )
+                if (!headerInPanel) header(Modifier.align(Alignment.TopCenter).zIndex(2f))
 
                 when (showSyncedLyrics) {
                     null -> {
@@ -852,11 +868,11 @@ fun LyricsSheet(
                             SyncedLyricsList(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(top = 66.dp)
+                                    .padding(top = linesTop)
                                     .clipToBounds()
-                                    .lyricsEdgeFade(top = 72.dp, bottom = 80.dp)
-                                    .padding(horizontal = 14.dp),
-                                contentPadding = PaddingValues(top = 72.dp, bottom = 100.dp),
+                                    // The page's lines end at hard edges here, and the sung one runs from side to side.
+                                    .then(if (brutal) Modifier else Modifier.lyricsEdgeFade(top = 72.dp, bottom = 80.dp).padding(horizontal = 14.dp)),
+                                contentPadding = PaddingValues(top = if (brutal) 16.dp else 72.dp, bottom = 100.dp),
                                 lines = synced,
                                 listState = syncedListState,
                                 playbackPositionFlow = playbackPositionFlow,
@@ -906,12 +922,13 @@ fun LyricsSheet(
                     false -> {
                         shownLyrics?.plain?.let { plain ->
                             LazyColumn(
-                                modifier = Modifier.fillMaxSize().padding(top = 66.dp).clipToBounds().lyricsEdgeFade(top = 56.dp, bottom = 80.dp),
+                                modifier = Modifier.fillMaxSize().padding(top = linesTop).clipToBounds()
+                                    .then(if (brutal) Modifier else Modifier.lyricsEdgeFade(top = 56.dp, bottom = 80.dp)),
                                 state = staticListState,
                                 contentPadding = PaddingValues(
-                                    start = 24.dp,
-                                    end = 24.dp,
-                                    top = 56.dp,
+                                    start = if (brutal) 0.dp else 24.dp,
+                                    end = if (brutal) 0.dp else 24.dp,
+                                    top = if (brutal) 16.dp else 56.dp,
                                     bottom = 24.dp
                                 )
                             ) {
@@ -920,7 +937,10 @@ fun LyricsSheet(
                                     key = { index, line -> "$index-$line" }
                                 ) { index, line ->
                                     val picked = picker.picking && index in picker.picks
-                                    PlainLyricsLine(
+                                    CompositionLocalProvider(
+                                        androidx.compose.material3.LocalContentColor provides
+                                            if (brutal && picked) containerColor else androidx.compose.material3.LocalContentColor.current,
+                                    ) { PlainLyricsLine(
                                         line = line,
                                         translation = shownLyrics.plainTranslations?.getOrNull(index),
                                         latin = shownLyrics.plainLatin?.getOrNull(index),
@@ -930,14 +950,15 @@ fun LyricsSheet(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(MeloLayout.CornerControl))
-                                            .background(contentColor.copy(alpha = if (picked) 0.14f else 0f))
+                                            .background(contentColor.copy(alpha = if (!picked) 0f else if (brutal) 1f else 0.14f))
                                             .combinedClickable(
                                                 onClick = { if (picker.picking) picker.toggle(index) },
                                                 onLongClick = { picker.pick(index) },
                                             )
-                                            .graphicsLayer { alpha = if (picker.picking && !picked) 0.45f else 1f }
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
+                                            .graphicsLayer { alpha = if (!picker.picking || picked) 1f else if (brutal) 0.62f else 0.45f }
+                                            .padding(horizontal = if (brutal) 16.dp else 0.dp, vertical = if (brutal) 8.dp else 0.dp)
+                                    ) }
+                                    if (!brutal) Spacer(modifier = Modifier.height(16.dp))
                                 }
                             }
                         }
@@ -966,7 +987,11 @@ fun LyricsSheet(
                 Column(
                     modifier = columnModifier
                         .then(if (onArtwork) Modifier else Modifier.background(containerColor))
-                        .padding(bottom = paddingValues.calculateBottomPadding() + 10.dp, end = 16.dp, start = 16.dp)
+                        .then(
+                            if (brutal) (if (headerInPanel) Modifier else Modifier.ruleAbove(`in`.melo.ui.theme.BrutalTokens.Heavy, contentColor).padding(top = `in`.melo.ui.theme.BrutalTokens.Heavy))
+                                .padding(bottom = paddingValues.calculateBottomPadding())
+                            else Modifier.padding(bottom = paddingValues.calculateBottomPadding() + 10.dp, end = 16.dp, start = 16.dp)
+                        )
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {
@@ -987,7 +1012,7 @@ fun LyricsSheet(
                     LyricsSyncControls(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 8.dp),
+                            .padding(bottom = if (brutal) 0.dp else 8.dp),
                         offsetMillis = lyricsSyncOffset,
                         onOffsetChange = onLyricsSyncOffsetChange,
                         backgroundColor = backgroundColor,
@@ -1006,7 +1031,7 @@ fun LyricsSheet(
                     artworkUrl = currentSong?.albumArtUriString,
                     onSeekTo = onSeekTo,
                     onSeekPreviewChange = { previewSeekPositionMs = it },
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = if (brutal) Modifier.padding(top = 8.dp) else Modifier.padding(horizontal = 8.dp),
                 )
 
                 LyricsTransport(
@@ -1025,8 +1050,22 @@ fun LyricsSheet(
                         resetImmersiveTimer()
                         onNext()
                     },
-                    modifier = Modifier.padding(vertical = 6.dp),
+                    modifier = if (brutal) Modifier else Modifier.padding(vertical = 6.dp),
                 )
+
+                if (brutal) {
+                    `in`.melo.presentation.brutal.BrutalLyricsKeys(
+                        onBack = onBackClick,
+                        synced = showSyncedLyrics,
+                        hasSynced = hasSyncedLyrics,
+                        onChoose = { synced ->
+                            resetImmersiveTimer()
+                            showSyncedLyrics = synced
+                            onLyricsModeChanged(synced)
+                        },
+                    )
+                    return@Column
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -1088,9 +1127,8 @@ fun LyricsSheet(
             }
             // Landscape has the height for a few lines only, so the lyrics take the start side and
             // the controls stand in a panel at the end, which immersive mode folds away.
-            val wideLyrics = `in`.melo.sharedui.adaptive.currentWindowLayout.isWide
             if (wideLyrics) {
-                Row(lyricsTapModifier) {
+                Row(if (brutal) lyricsTapModifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else lyricsTapModifier) {
                     lyricsPane(Modifier.weight(1f).fillMaxHeight())
                     AnimatedVisibility(
                         visible = !immersiveMode,
@@ -1101,7 +1139,13 @@ fun LyricsSheet(
                             Modifier.width(LandscapeLyricsControlsWidth).fillMaxHeight(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            controlsPane(Modifier.fillMaxWidth())
+                            if (headerInPanel) Column(
+                                Modifier.fillMaxSize().ruleBefore(contentColor, `in`.melo.ui.theme.BrutalTokens.Heavy).padding(start = `in`.melo.ui.theme.BrutalTokens.Heavy),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                header(Modifier)
+                                controlsPane(Modifier.fillMaxWidth())
+                            } else controlsPane(Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -1253,7 +1297,7 @@ fun LyricsSheet(
                    }
                    .background(
                         color = accentColor, // No alpha modulation
-                        shape = RoundedCornerShape(
+                        shape = if (brutal) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(
                             topStart = if(isNext) 360.dp else 8.dp,
                             bottomStart = if(isNext) 360.dp else 8.dp,
                             topEnd = if(isNext) 8.dp else 360.dp,

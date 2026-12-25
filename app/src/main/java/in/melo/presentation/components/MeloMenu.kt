@@ -67,6 +67,10 @@ fun MeloMenuItem(label: String, icon: @Composable () -> Unit, enabled: Boolean =
         )
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalMenuRow(label, icon, enabled, destructive, onClick)
+        return
+    }
     val colors = meloMenuColors()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -103,6 +107,11 @@ fun MeloMenuItem(label: String, icon: @Composable () -> Unit, enabled: Boolean =
 fun MeloMenuDivider() {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = MeloLayout.Space2))
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        // Under the line the row above already has: a break twice as heavy again.
+        Box(Modifier.fillMaxWidth().height(3.dp).background(`in`.melo.ui.theme.brutalInk()))
         return
     }
     Box(

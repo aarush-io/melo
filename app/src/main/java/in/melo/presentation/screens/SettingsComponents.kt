@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.brutal.ruleAbove
 import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.ui.glass.MeloAlertDialog
 import `in`.melo.ui.glass.MeloSlider
@@ -220,21 +221,21 @@ fun SettingsSection(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = MeloLayout.Space2, bottom = MeloLayout.Space2)
                         .semantics { heading() },
-                ) else if (title != null) Text(
+                ) else if (title != null && !`in`.melo.ui.theme.isBrutalDesign()) Text(
                     text = title.uppercase(),
                     style = MaterialTheme.typography.labelMedium,
-                    // Neo-Brutalism sets the group heading in bold ink.
-                    fontWeight = if (`in`.melo.ui.theme.isBrutalDesign()) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = FontWeight.Medium,
                     letterSpacing = 0.6.sp,
-                    color = if (`in`.melo.ui.theme.isBrutalDesign()) MaterialTheme.colorScheme.onSurface
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = MeloLayout.PageGutter, top = MeloLayout.Space2, bottom = MeloLayout.Space2),
                 )
             },
         ) {
             Column {
                 androidx.compose.runtime.CompositionLocalProvider(LocalSettingsTone provides tone) {
-                    `in`.melo.presentation.components.MeloGroupedList { content() }
+                    // Neo-Brutalism's table carries its own name, on a strip along its top.
+                    if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalTable(title = title) { content() }
+                    else `in`.melo.presentation.components.MeloGroupedList { content() }
                 }
                 if (showFooter) SettingsFootnote(footer!!, Modifier.padding(top = MeloLayout.Space1))
             }
@@ -281,11 +282,12 @@ internal fun SettingsRow(
 ) {
     val dim = if (enabled) 1f else MeloAlpha.Disabled
     val google = `in`.melo.ui.theme.isMaterialDesign()
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = if (google) `in`.melo.presentation.material.GoogleTokens.RowMinHeight else SettingsRowMinHeight)
-            .padding(horizontal = if (google) MeloLayout.Space3 else MeloLayout.PageGutter, vertical = 10.dp),
+            .heightIn(min = if (google) `in`.melo.presentation.material.GoogleTokens.RowMinHeight else if (brutal) 58.dp else SettingsRowMinHeight)
+            .padding(horizontal = if (google) MeloLayout.Space3 else if (brutal) 10.dp else MeloLayout.PageGutter, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
     ) {
@@ -297,13 +299,19 @@ internal fun SettingsRow(
                     val colors = MaterialTheme.colorScheme
                     MaterialTheme(colors.copy(onSurface = ink, onSurfaceVariant = ink, primary = ink, secondary = ink), content = leadingIcon)
                 }
+                else if (brutal) SettingsIconTile {
+                    // One ink for every icon, whatever a row gave its own.
+                    val ink = MaterialTheme.colorScheme.onSurface
+                    val colors = MaterialTheme.colorScheme
+                    MaterialTheme(colors.copy(onSurfaceVariant = ink, primary = ink, secondary = ink, tertiary = ink), content = leadingIcon)
+                }
                 else SettingsIconTile { leadingIcon() }
             }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.run { if (brutal) titleMedium else bodyLarge },
                 fontWeight = if (google) FontWeight.Medium else null,
                 color = titleColor.copy(alpha = titleColor.alpha * dim),
             )
@@ -323,8 +331,8 @@ internal fun SettingsRow(
 /** The grey chevron that ends a row which opens something. */
 @Composable
 fun SettingsChevron() {
-    // Material lists open their pages without a trailing chevron.
-    if (`in`.melo.ui.theme.isMaterialDesign()) return
+    // Material and Neo-Brutalism lists open their pages without a trailing chevron.
+    if (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()) return
     Icon(
         imageVector = MeloIcons.KeyboardArrowRight,
         contentDescription = null,
@@ -502,8 +510,8 @@ fun ThemeSelectorItem(
             onClick = { showSheet = true },
     ) {
         // Title and value only; the description is the note under the options in the sheet.
-        // Google sets the value under the title, where a long one has room.
-        val google = `in`.melo.ui.theme.isMaterialDesign()
+        // Google and Neo-Brutalism set the value under the title, where a long one has room.
+        val google = `in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()
         SettingsRow(title = label, subtitle = if (google) selectedOption else null, leadingIcon = leadingIcon) {
             if (!google) Text(
                 text = selectedOption,
@@ -546,6 +554,17 @@ fun SettingsOptionsSheet(
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         MaterialOptionsSheet(title, options, selectedKey, onSelect, onDismiss, note, details)
+        return
+    }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.components.MeloBottomSheet(onDismissRequest = onDismiss) {
+            `in`.melo.presentation.brutal.BrutalSheetTitle(title, note = note)
+            Column(Modifier.heightIn(max = 480.dp).ruleAbove().verticalScroll(rememberScrollState()).selectableGroup()) {
+                options.forEach { (key, optionLabel) ->
+                    `in`.melo.presentation.brutal.BrutalChoiceRow(optionLabel, key == selectedKey, { onSelect(key) }, details[key])
+                }
+            }
+        }
         return
     }
     `in`.melo.presentation.components.MeloBottomSheet(
@@ -645,7 +664,7 @@ private fun MaterialOptionsSheet(
             ) {
                 options.entries.forEachIndexed { index, (key, optionLabel) ->
                     val isSelected = key == selectedKey
-                    `in`.melo.presentation.material.RowSlot(index, options.size) {
+                    `in`.melo.presentation.components.RowSlot(index, options.size) {
                         `in`.melo.presentation.material.GoogleRow(
                             active = isSelected, chosen = isSelected, role = Role.RadioButton, onClick = { onSelect(key) },
                             minHeight = 56.dp, endPadding = MeloLayout.Space4,
@@ -685,7 +704,7 @@ fun SliderSettingsItem(
                 Text(
                         text = label,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.run { if (`in`.melo.ui.theme.isBrutalDesign()) titleMedium else bodyLarge },
                         color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = MeloAlpha.Disabled)
                 )
                 Spacer(modifier = Modifier.width(MeloLayout.Space2))

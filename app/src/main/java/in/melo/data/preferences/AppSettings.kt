@@ -40,6 +40,8 @@ data class AppSettings(
     val materialPlayerSongColours: Boolean = true,
     /** The Google theme's portrait player runs the cover to its edges instead of a rounded card. */
     val materialPlayerFullCover: Boolean = false,
+    /** Neo-Brutalism's player page takes the cover's colour instead of its own yellow or night page. Its own setting too. */
+    val brutalPlayerSongColours: Boolean = false,
     /** The next cover dissolves in over the last when the track changes, instead of sliding in. */
     val albumCoverMix: Boolean = true,
     /** Album and playlist pages show the whole cover as a full-width square instead of a cropped banner. */
@@ -258,6 +260,7 @@ data class AppSettings(
         .put("detailPageTint", detailPageTint)
         .put("fullScreenCoverArt", fullScreenCoverArt).put("albumCoverMix", albumCoverMix)
         .put("materialPlayerSongColours", materialPlayerSongColours).put("materialPlayerFullCover", materialPlayerFullCover)
+        .put("brutalPlayerSongColours", brutalPlayerSongColours)
         .put("directSourceStream", directSourceStream).put("addonLengthToleranceSec", addonLengthToleranceSec)
         .put("losslessUpgrade", losslessUpgrade).put("jioSaavn", jioSaavn)
         .put("playerBackdropStyle", playerBackdropStyle).put("playerProgressStyle", playerProgressStyle)
@@ -268,7 +271,7 @@ data class AppSettings(
         .put("foldMiniPlayer", foldMiniPlayer)
         .put("sidePlayer", sidePlayer).put("sidePlayerFullScreen", sidePlayerFullScreen)
         .put("immersiveLyrics", immersiveLyrics)
-        .put("immersiveLyricsTimeoutMs", immersiveLyricsTimeoutMs).put("lyricsProviders", lyricsProviders)
+        .put("immersiveLyricsTimeoutMs", immersiveLyricsTimeoutMs).put("lyricsProviders", lyricsProviders).put("lyricsProvidersKnown", LYRICS_PROVIDERS_KNOWN)
         .put("defaultTab", defaultTab)
         .put("navTabOrder", navTabOrder).put("hiddenNavTabs", hiddenNavTabs)
         .put("podcastsEnabled", podcastsEnabled).put("audiobooksEnabled", audiobooksEnabled).put("keepPlayingInBackground", keepPlayingInBackground)
@@ -389,6 +392,11 @@ data class AppSettings(
                         json.optString("playerTheme", d.playerTheme) == ThemePreference.ALBUM_ART,
                 ),
                 materialPlayerFullCover = json.optBoolean("materialPlayerFullCover", d.materialPlayerFullCover),
+                // Never saved: what this look's player did until now, which followed the other looks' choice.
+                brutalPlayerSongColours = json.optBoolean(
+                    "brutalPlayerSongColours",
+                    json.optString("playerTheme", d.playerTheme) == ThemePreference.ALBUM_ART,
+                ),
                 albumCoverMix = json.optBoolean("albumCoverMix", d.albumCoverMix),
                 directSourceStream = json.optBoolean("directSourceStream", d.directSourceStream),
                 addonLengthToleranceSec = json.optInt("addonLengthToleranceSec", d.addonLengthToleranceSec).coerceIn(1, 15),
@@ -414,7 +422,10 @@ data class AppSettings(
                 immersiveLyrics = json.optBoolean("immersiveLyrics", d.immersiveLyrics),
                 immersiveLyricsTimeoutMs = json.optLong("immersiveLyricsTimeoutMs", d.immersiveLyricsTimeoutMs),
                 // Before there were several providers, one switch turned LRCLIB off; keep that choice as "none".
-                lyricsProviders = if (json.has("lyricsProviders")) json.optString("lyricsProviders")
+                // Someone who left all six of the first providers on also gets the ones added since; any other choice stays as it is.
+                lyricsProviders = if (json.has("lyricsProviders")) json.optString("lyricsProviders").let { saved ->
+                        if (json.optInt("lyricsProvidersKnown") < LYRICS_PROVIDERS_KNOWN && saved.split(',').containsAll(FIRST_LYRICS_PROVIDERS)) d.lyricsProviders else saved
+                    }
                     else if (json.optBoolean("lyricsFallback", true)) d.lyricsProviders else "",
                 defaultTab = json.optString("defaultTab", d.defaultTab),
                 navTabOrder = json.optString("navTabOrder", d.navTabOrder),
@@ -552,6 +563,10 @@ class SettingsStore private constructor(context: Context) {
         }
     }
 }
+
+/** Raised when lyrics providers are added, so that settings saved before can take them on once. */
+private const val LYRICS_PROVIDERS_KNOWN = 2
+private val FIRST_LYRICS_PROVIDERS = listOf("lrcred", "betterlyrics", "lyricsplus", "unison", "lrclib", "kugou")
 
 /** The enabled lyrics providers, in their default order. */
 fun AppSettings.lyricsProviderList(): List<`in`.melo.data.repository.LyricsProvider> {

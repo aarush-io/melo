@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import androidx.compose.foundation.layout.Box
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -255,6 +256,25 @@ internal fun LyricsPickBar(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        Box(modifier) {
+            `in`.melo.presentation.brutal.BrutalAnswers(
+                dismiss = {
+                    `in`.melo.presentation.brutal.BrutalAnswer(stringResource(R.string.common_cancel), {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onCancel()
+                    })
+                },
+                confirm = {
+                    `in`.melo.presentation.brutal.BrutalAnswer(stringResource(R.string.detail_share), {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onShare()
+                    }, enabled = shareEnabled)
+                },
+            )
+        }
+        return
+    }
     Row(
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 12.dp)

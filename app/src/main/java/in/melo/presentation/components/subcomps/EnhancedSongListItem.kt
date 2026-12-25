@@ -144,6 +144,16 @@ fun EnhancedSongListItem(
         )
         return
     }
+    if (`in`.melo.ui.theme.isBrutalDesign()) {
+        `in`.melo.presentation.brutal.BrutalSongRow(
+            song = song, isPlaying = isPlaying, isCurrentSong = isCurrentSong, isLoading = isLoading, showAlbumArt = showAlbumArt,
+            isSelected = isSelected, selectionIndex = selectionIndex, isSelectionMode = isSelectionMode,
+            showMoreOptionsButton = showMoreOptionsButton, showSourceBadge = showSourceBadge, onSwipeRemove = onSwipeRemove,
+            swipeEnabled = swipeEnabled, supportingText = supportingText, trackNumber = trackNumber, tag = tag,
+            onLongPress = longPress, onMoreOptionsClick = { onMoreOptionsClick(song) }, onClick = onClick, modifier = modifier,
+        )
+        return
+    }
     val compact = `in`.melo.presentation.components.LocalCompactLists.current
     val albumArtSize = if (compact && albumArtSize == 50.dp) 38.dp else albumArtSize
     val rowPadding = if (compact) 6.dp else 8.dp

@@ -34,7 +34,7 @@ val LocalSourceBadges = staticCompositionLocalOf { true }
 @Composable
 fun listSpacing(): Dp = when {
     // Google's rows bring the hairline between them, so a heading or a button needs no more.
-    `in`.melo.ui.theme.isMaterialDesign() -> 0.dp
+    `in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign() -> 0.dp
     LocalCompactLists.current -> 3.dp
     else -> 8.dp
 }

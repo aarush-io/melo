@@ -46,7 +46,7 @@ fun CollectionDownloadProgress(ui: PlayerViewModel, item: Music) {
     val collections by ui.downloadCollections.collectAsStateWithLifecycle()
     val preparations by ui.downloadPreparations.collectAsStateWithLifecycle()
     // Google's page has no margin of its own around its header.
-    val edge = if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleTokens.Edge else 0.dp
+    val edge = if (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()) MeloLayout.PageGutter else 0.dp
     if (item.id in preparations) {
         Column(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(MeloLayout.Space2)) {
             Text(stringResource(R.string.download_preparing), style = MaterialTheme.typography.labelMedium)

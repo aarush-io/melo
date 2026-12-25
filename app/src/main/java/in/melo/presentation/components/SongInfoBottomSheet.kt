@@ -143,9 +143,11 @@ fun SongInfoBottomSheet(
 ) {
     val context = LocalContext.current
     // Both the player's popover and a held tile draw the rows as a menu.
-    // Google opens a sheet from the player too; only a held tile lifts into a menu there.
-    val google = `in`.melo.ui.theme.isMaterialDesign() && held == null
-    val menu = (asMenu && !google) || held != null
+    // Google and Neo-Brutalism open a sheet from the player too, its first actions side by side
+    // under the header; only a held tile lifts into a menu there.
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
+    val firstRow = (`in`.melo.ui.theme.isMaterialDesign() || brutal) && held == null
+    val menu = (asMenu && !firstRow) || held != null
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val infoShape = MeloLayout.PanelShape
     val discovery by playerViewModel.model.discovery.collectAsStateWithLifecycle()
@@ -180,27 +182,44 @@ fun SongInfoBottomSheet(
                     MenuQuickTile(MeloIcons.Album, stringResource(R.string.song_menu_tile_album), dimmed = !catalogPages) { if (catalogPages) onNavigateToAlbum() }
                 }
                 ActionGroupSeparator()
-            } else if (!google) SheetTrackHeader(
+            } else if (!firstRow) SheetTrackHeader(
                 artwork = song.albumArtUriString,
                 title = song.title,
                 subtitle = listOf(song.displayArtist, formatDuration(song.duration)).filter { it.isNotBlank() }.joinToString(" · "),
             )
             val item = song.toMusic()
-            if (google) {
-                `in`.melo.presentation.material.GoogleSheetHeader(
-                    artwork = song.albumArtUriString,
-                    title = song.title,
-                    subtitle = listOf(song.displayArtist, formatDuration(song.duration)).filter { it.isNotBlank() }.joinToString(" · "),
-                    liked = isFavorite,
-                    onLike = if (canFavorite) onToggleFavorite else null,
-                )
-                `in`.melo.presentation.material.GoogleQuickActions(buildList {
-                    // Opened from the player, the song is already playing.
-                    if (!asMenu) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() })
-                    add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { onAddNextToQueue() })
-                    add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() })
-                    if (!song.isLocal) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) })
-                })
+            if (firstRow) {
+                if (brutal) {
+                    `in`.melo.presentation.brutal.BrutalSheetHeader(
+                        artwork = song.albumArtUriString,
+                        title = song.title,
+                        subtitle = listOf(song.displayArtist, formatDuration(song.duration)).filter { it.isNotBlank() }.joinToString(" · "),
+                        liked = isFavorite,
+                        onLike = if (canFavorite) onToggleFavorite else null,
+                    )
+                    `in`.melo.presentation.brutal.BrutalQuickActions(buildList {
+                        // Opened from the player, the song is already playing.
+                        if (!asMenu) add(`in`.melo.presentation.brutal.BrutalQuickAction(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play), `in`.melo.presentation.brutal.BrutalFill.PLAY) { onPlaySong(); onDismiss() })
+                        add(`in`.melo.presentation.brutal.BrutalQuickAction(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { onAddNextToQueue() })
+                        add(`in`.melo.presentation.brutal.BrutalQuickAction(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() })
+                        if (!song.isLocal) add(`in`.melo.presentation.brutal.BrutalQuickAction(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) })
+                    })
+                } else {
+                    `in`.melo.presentation.material.GoogleSheetHeader(
+                        artwork = song.albumArtUriString,
+                        title = song.title,
+                        subtitle = listOf(song.displayArtist, formatDuration(song.duration)).filter { it.isNotBlank() }.joinToString(" · "),
+                        liked = isFavorite,
+                        onLike = if (canFavorite) onToggleFavorite else null,
+                    )
+                    `in`.melo.presentation.material.GoogleQuickActions(buildList {
+                        // Opened from the player, the song is already playing.
+                        if (!asMenu) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() })
+                        add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { onAddNextToQueue() })
+                        add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() })
+                        if (!song.isLocal) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) })
+                    })
+                }
                 ActionGroupSeparator()
             }
             val offerable by `in`.melo.playback.LosslessUpgrade.offerable.collectAsStateWithLifecycle()
@@ -218,7 +237,7 @@ fun SongInfoBottomSheet(
             if (addingToPlaylist) AddToLocalPlaylistSheet(item, playerViewModel) { addingToPlaylist = false }
             // The account actions lead, as what the menu is opened for; the queue rows follow.
             ActionGroup {
-            if (!menu && !google && canFavorite) {
+            if (!menu && !firstRow && canFavorite) {
                 ActionRow(
                     icon = if (isFavorite) MeloIcons.Favorite else MeloIcons.FavoriteBorder,
                     label = stringResource(if (isFavorite) R.string.song_info_cd_remove_from_favorites else R.string.song_info_cd_add_to_favorites),
@@ -264,9 +283,9 @@ fun SongInfoBottomSheet(
                 radioRow()
             }
             // The player's own popover is on the track already playing, so it has nothing to play.
-            if (!asMenu && !google) ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() }
-            if (!google) ActionRow(MeloIcons.PlaylistPlay, stringResource(if (menu) R.string.swipe_action_next else R.string.song_info_cd_queue_next)) { onAddNextToQueue() }
-            if (!google) ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() }
+            if (!asMenu && !firstRow) ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { onPlaySong(); onDismiss() }
+            if (!firstRow) ActionRow(MeloIcons.PlaylistPlay, stringResource(if (menu) R.string.swipe_action_next else R.string.song_info_cd_queue_next)) { onAddNextToQueue() }
+            if (!firstRow) ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { onAddToQueue() }
             if (!menu) radioRow()
             val pins by playerViewModel.model.pins.collectAsStateWithLifecycle()
             val isPinned = pins.any { it.id == item.id }
@@ -289,10 +308,10 @@ fun SongInfoBottomSheet(
             ActionGroup {
             if (catalogPages && !menu) {
                 ActionRow(MeloIcons.Album, stringResource(R.string.open_album), value = song.album.takeIf { it.isNotBlank() }, onClick = onNavigateToAlbum)
-                ActionRow(MeloIcons.Person, stringResource(R.string.open_artist), value = song.displayArtist.takeIf { google && it.isNotBlank() }, onClick = onNavigateToArtist)
+                ActionRow(MeloIcons.Person, stringResource(R.string.open_artist), value = song.displayArtist.takeIf { firstRow && it.isNotBlank() }, onClick = onNavigateToArtist)
             }
             if (menu) dislikeRow()
-            if (!song.isLocal && !google) ActionRow(MeloIcons.Share, stringResource(if (menu) R.string.detail_share else R.string.song_info_cd_share_song_file)) { context.shareMusic(item) }
+            if (!song.isLocal && !firstRow) ActionRow(MeloIcons.Share, stringResource(if (menu) R.string.detail_share else R.string.song_info_cd_share_song_file)) { context.shareMusic(item) }
             onAutomixOverview?.let { open -> ActionRow(MeloIcons.GraphicEq, stringResource(R.string.automix_overview)) { onDismiss(); open() } }
             automixEnabled?.let { on ->
                 ActionRow(
@@ -373,7 +392,7 @@ fun SongInfoBottomSheet(
             // A tap on the lifted tile plays it, as a tap on the tile itself would have.
             `in`.melo.ui.glass.MeloHeldMenu(held, onDismiss = onDismiss, onPreviewClick = onPlaySong) { body() }
         }
-    } else if (asMenu && !google) {
+    } else if (asMenu && !firstRow) {
         CompositionLocalProvider(LocalMenuRows provides true) {
             `in`.melo.ui.glass.MeloMenuPopover(expanded = true, onDismiss = onDismiss) { body() }
         }
@@ -1111,31 +1130,49 @@ private fun ColumnScope.EntityMenuRows(
             },
         ) { onDismiss(); onOpen() }
     }
-    // On Google's sheet the first actions stand side by side under the header, which has the like.
-    val google = `in`.melo.ui.theme.isMaterialDesign() && !LocalMenuRows.current
-    if (google) {
-        `in`.melo.presentation.material.GoogleSheetHeader(
-            artwork = item.imageUrl,
-            title = item.title,
-            subtitle = item.subtitle.ifBlank { item.kind.label },
-            liked = isSaved,
-            onLike = if (canSave) ({ playerViewModel.model.toggleFavorite(item) }) else null,
-            shape = if (item.kind == MusicKind.Artist) CircleShape else `in`.melo.presentation.material.GoogleTokens.Tile,
-        )
-        `in`.melo.presentation.material.GoogleQuickActions(buildList {
-            add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { playerViewModel.playItem(item); onDismiss() })
-            add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { playerViewModel.addItemNext(item); onDismiss() })
-            add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { playerViewModel.addItemToQueue(item); onDismiss() })
-            if (canShare) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) })
-        })
+    // On Google's and Neo-Brutalism's sheets the first actions stand side by side under the header, which has the like.
+    val brutal = `in`.melo.ui.theme.isBrutalDesign()
+    val firstRow = (`in`.melo.ui.theme.isMaterialDesign() || brutal) && !LocalMenuRows.current
+    if (firstRow) {
+        if (brutal) {
+            `in`.melo.presentation.brutal.BrutalSheetHeader(
+                artwork = item.imageUrl,
+                title = item.title,
+                subtitle = item.subtitle.ifBlank { item.kind.label },
+                liked = isSaved,
+                onLike = if (canSave) ({ playerViewModel.model.toggleFavorite(item) }) else null,
+                circle = item.kind == MusicKind.Artist,
+            )
+            `in`.melo.presentation.brutal.BrutalQuickActions(buildList {
+                add(`in`.melo.presentation.brutal.BrutalQuickAction(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play), `in`.melo.presentation.brutal.BrutalFill.PLAY) { playerViewModel.playItem(item); onDismiss() })
+                add(`in`.melo.presentation.brutal.BrutalQuickAction(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { playerViewModel.addItemNext(item); onDismiss() })
+                add(`in`.melo.presentation.brutal.BrutalQuickAction(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { playerViewModel.addItemToQueue(item); onDismiss() })
+                if (canShare) add(`in`.melo.presentation.brutal.BrutalQuickAction(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) })
+            })
+        } else {
+            `in`.melo.presentation.material.GoogleSheetHeader(
+                artwork = item.imageUrl,
+                title = item.title,
+                subtitle = item.subtitle.ifBlank { item.kind.label },
+                liked = isSaved,
+                onLike = if (canSave) ({ playerViewModel.model.toggleFavorite(item) }) else null,
+                shape = if (item.kind == MusicKind.Artist) CircleShape else `in`.melo.presentation.material.GoogleTokens.Tile,
+            )
+            `in`.melo.presentation.material.GoogleQuickActions(buildList {
+                add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { playerViewModel.playItem(item); onDismiss() })
+                add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { playerViewModel.addItemNext(item); onDismiss() })
+                add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { playerViewModel.addItemToQueue(item); onDismiss() })
+                if (canShare) add(`in`.melo.presentation.material.GoogleQuickAction(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) })
+            })
+        }
         ActionGroupSeparator()
     }
     ActionGroup {
-    if (!google) ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { playerViewModel.playItem(item); onDismiss() }
+    if (!firstRow) ActionRow(MeloIcons.PlayArrow, stringResource(R.string.song_info_action_play)) { playerViewModel.playItem(item); onDismiss() }
     ActionRow(MeloIcons.Shuffle, stringResource(R.string.common_shuffle)) { playerViewModel.shuffleItem(item); onDismiss() }
     if (hasRadio) ActionRow(MeloIcons.Radio, stringResource(R.string.menu_start_radio), onClick = onStartRadio)
-    if (!google) ActionRow(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { playerViewModel.addItemNext(item); onDismiss() }
-    if (!google) ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { playerViewModel.addItemToQueue(item); onDismiss() }
+    if (!firstRow) ActionRow(MeloIcons.PlaylistPlay, stringResource(R.string.swipe_action_next)) { playerViewModel.addItemNext(item); onDismiss() }
+    if (!firstRow) ActionRow(MeloIcons.QueueMusic, stringResource(R.string.song_info_cd_add_to_queue)) { playerViewModel.addItemToQueue(item); onDismiss() }
     if (!isLocal) {
         val downloads by playerViewModel.downloadCollections.collectAsStateWithLifecycle()
         val preparations by playerViewModel.downloadPreparations.collectAsStateWithLifecycle()
@@ -1152,7 +1189,7 @@ private fun ColumnScope.EntityMenuRows(
         ) { playerViewModel.toggleDownloadItem(item) }
     }
     open()
-    if (canShare && !google) ActionRow(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) }
+    if (canShare && !firstRow) ActionRow(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) }
     val pins by playerViewModel.model.pins.collectAsStateWithLifecycle()
     val isPinned = pins.any { it.id == item.id }
     ActionRow(
@@ -1163,7 +1200,7 @@ private fun ColumnScope.EntityMenuRows(
     }
     ActionGroupSeparator()
     ActionGroup {
-    if (canSave && !google) {
+    if (canSave && !firstRow) {
         ActionRow(
             icon = if (isSaved) MeloIcons.Favorite else MeloIcons.FavoriteBorder,
             label = stringResource(if (isSaved) R.string.song_menu_tile_unlike else R.string.song_menu_tile_like),

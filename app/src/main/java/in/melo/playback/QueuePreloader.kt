@@ -91,7 +91,11 @@ internal class QueuePreloader(
         if (describedId == item.mediaId || !player.isPlaying) return
         describedId = item.mediaId
         val track = musicOf(item).takeUnless(Music::isLocalTrack) ?: return
-        scope.launch(Dispatchers.IO) { index.describe(track, played = true) }
+        scope.launch(Dispatchers.IO) {
+            index.describe(track, played = true)
+            // The file kept is the song's, so the cache list shows it under the song.
+            SongFirst.heardInstead(track.id)?.let { index.describe(it, played = true) }
+        }
     }
 
     /** A queue change reprioritizes the next file; it never abandons the one being completed. */
@@ -124,10 +128,17 @@ internal class QueuePreloader(
     private suspend fun fillYouTube(items: List<MediaItem>, s: `in`.melo.data.preferences.AppSettings) {
         for (item in items) {
             if (!NetworkMonitor.online.value || (!s.preloadOnMobile && connectivity.isActiveNetworkMetered)) return
-            val uri = item.localConfiguration?.uri ?: continue
-            val available = withContext(Dispatchers.IO) { AudioCache.isAvailableOffline(app, item.mediaId) }
+            val address = item.localConfiguration?.uri ?: continue
+            // A video plays as its song, so the song's file is the one to read ahead.
+            val song = SongFirst.find(address)
+            val available = withContext(Dispatchers.IO) {
+                song?.let(index::describeIfUnnamed)
+                AudioCache.isAvailableOffline(app, item)
+            }
             if (available) continue
-            val key = item.localConfiguration?.customCacheKey ?: YouTubeUris.cacheKey(item.mediaId)
+            val playing = song?.let { SongFirst.itemOf(item, it) } ?: item
+            val uri = playing.localConfiguration?.uri ?: continue
+            val key = playing.localConfiguration?.customCacheKey ?: YouTubeUris.cacheKey(item.mediaId)
             val spec = DataSpec.Builder().setUri(uri).setKey(key).build()
             val writer = CacheWriter(youtubeSources.createDataSourceForDownloading(), spec, null, null)
             try { withContext(Dispatchers.IO) { runInterruptible { writer.cache() } } }
@@ -186,6 +197,12 @@ internal class PlaybackRecovery(
         // stopped, apart from the network retries, and never handed to another source for it.
         stuckRecovery(error, stuckReopens)?.let { action -> if (player.playWhenReady) { recoverStuck(action); return } }
         if (player.playWhenReady && rescueElsewhere(error)) return
+        // The song in a video's place cannot be played (a region lock, say): the video still can.
+        if (player.playWhenReady && permanentYouTubeFailure(error) != null &&
+            player.currentMediaItem?.let { SongFirst.giveUpSong(it.mediaId) } == true) {
+            retry = scope.launch { if (player.playerError != null) player.prepare() }
+            return
+        }
         permanentYouTubeFailure(error)?.let { failure -> if (player.playWhenReady) { skipUnplayable(failure); return } }
         // A file that has gone is not a network fault: waiting and asking again cannot bring it back.
         if (player.playWhenReady && isMissingLocalFile(error.errorCode, player.currentMediaItem?.localConfiguration?.uri?.scheme)) {
@@ -299,7 +316,7 @@ internal class PlaybackRecovery(
             for ((position, item) in targets) {
                 if (player.currentMediaItemIndex != current || NetworkMonitor.online.value) return@launch
                 if (YouTubeUris.isYouTube(item.localConfiguration?.uri) &&
-                    !withContext(Dispatchers.IO) { AudioCache.isAvailableOffline(app, item.mediaId) }) continue
+                    !withContext(Dispatchers.IO) { AudioCache.isAvailableOffline(app, item) }) continue
                 if (player.currentMediaItemIndex != current || player.playerError == null || !player.playWhenReady) return@launch
                 player.seekToDefaultPosition(position)
                 player.prepare()
@@ -359,12 +376,16 @@ internal fun permanentYouTubeFailure(error: Throwable): `in`.melo.data.youtube.Y
 
 /** The extra holding a track's full subtitle; the artist field carries only its artist credit. */
 internal const val SUBTITLE = "subtitle"
+/** The extras holding [Music.isVideo] and [Music.playAsVideo]. */
+internal const val IS_VIDEO = "isVideo"
+internal const val PLAY_AS_VIDEO = "playAsVideo"
 
 internal fun musicOf(item: MediaItem) = Music(item.mediaId, item.mediaMetadata.title?.toString().orEmpty(),
     item.mediaMetadata.extras?.getString(SUBTITLE) ?: item.mediaMetadata.artist?.toString().orEmpty(), MusicKind.Track, imageUrl = `in`.melo.playback.CarArtworkProvider.sourceOf(item.mediaMetadata.artworkUri),
     durationMs = item.mediaMetadata.extras?.getInt("duration") ?: 0, artwork = item.mediaMetadata.extras?.getInt("artwork") ?: 0,
     album = item.mediaMetadata.extras?.getString("album").orEmpty(), mediaUri = item.mediaMetadata.extras?.getString("mediaUri"),
-    quality = item.mediaMetadata.extras?.getString("quality").orEmpty())
+    quality = item.mediaMetadata.extras?.getString("quality").orEmpty(),
+    isVideo = item.mediaMetadata.extras?.getBoolean(IS_VIDEO) == true, playAsVideo = item.mediaMetadata.extras?.getBoolean(PLAY_AS_VIDEO) == true)
 
 /** The queue length never expands the prefetch window beyond twenty following tracks. */
 internal fun preloadRange(current: Int, count: Int, following: Int): IntRange =
