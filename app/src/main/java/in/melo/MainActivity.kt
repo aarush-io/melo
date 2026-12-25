@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.content.ContextCompat
+import `in`.melo.ui.keepStatusBarSpace
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
             `in`.melo.widget.PlayerDeepLink.handle(intent)
         }
         enableEdgeToEdge()
+        findViewById<android.view.View>(android.R.id.content).keepStatusBarSpace()
         openSplashIntoApp()
         setContent {
             val model: MeloModel = viewModel()

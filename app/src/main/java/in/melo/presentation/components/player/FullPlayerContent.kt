@@ -697,6 +697,12 @@ fun FullPlayerContent(
         }
         }
     }
+    // The Apple look's player fills the screen: no clock or battery over the cover, its lyrics or its
+    // queue. The icons a swipe brings back are white, since one dark shade lies behind all three.
+    if (look.backdrop == PlayerBackdrop.CALM) {
+        `in`.melo.ui.HideStatusBar { expansionFractionProvider() > 0.9f }
+        LightStatusIcons { expansionFractionProvider() > 0.9f }
+    }
     if (google && fullBleedCover) LightStatusIcons { expansionFractionProvider() > 0.9f && lyricsMorph.progress.value < 0.5f && `in`.melo.presentation.components.QueueDeck.shown < 0.5f }
 
     // The artwork backdrop is recorded as it draws, so the player's buttons can be clear glass over it.
