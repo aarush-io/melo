@@ -93,7 +93,8 @@ internal fun FullPlayerProgressSection(
     val google = `in`.melo.ui.theme.isMaterialDesign()
     // The cover is only read for the bar's colours when a style uses them.
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
-    val accents = if (progressStyle == AppSettings.PROGRESS_PLAIN || google || brutal) null
+    // The Apple look's bar wears the player's white ink in either style.
+    val accents = if (progressStyle == AppSettings.PROGRESS_PLAIN || google || brutal || `in`.melo.ui.theme.isAppleDesign()) null
         else rememberProgressAccents(song.albumArtUriString)
     PlayerProgressBarSection(
         songId = song.id,

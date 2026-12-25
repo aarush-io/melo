@@ -366,7 +366,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     // so the bars pick the colour up too. The selected tab takes the same colour.
     // Material pages are plain Material surfaces, so the colour background stays off there.
     // Neo-Brutalism is flat paper: no soft colour wash behind it either.
-    val ambientOn = settings.ambientBackground && !materialDesign && !`in`.melo.ui.theme.isBrutalDesign()
+    // The Apple look keeps its pages plain.
+    val ambientOn = settings.ambientBackground && !materialDesign && !`in`.melo.ui.theme.isBrutalDesign() &&
+        !`in`.melo.ui.theme.isAppleDesign()
     val playingArt by remember {
         playerViewModel.stablePlayerState.map { it.currentSong?.albumArtUriString }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)

@@ -20,7 +20,8 @@ import org.json.JSONObject
 data class AppSettings(
     val themeMode: String = THEME_DARK,
     /**
-     * The design language: [DESIGN_MELO] (melo's own look), [DESIGN_MATERIAL] (Material 3 /
+     * The design language: [DESIGN_MELO] (melo's own look), [DESIGN_APPLE] (Melo's layouts without
+     * its gradients, which the Apple Quick Theme turns on), [DESIGN_MATERIAL] (Material 3 /
      * Material You, which the Google Quick Theme turns on) or [DESIGN_BRUTAL] (Neo-Brutalism, which
      * the Neo-Brutalism Quick Theme turns on). See [`in`.melo.ui.theme.MeloDesign].
      */
@@ -326,6 +327,8 @@ data class AppSettings(
         .put("discordButton1Text", discordButton1Text).put("discordButton1Visible", discordButton1Visible)
         .put("discordButton2Text", discordButton2Text).put("discordButton2Visible", discordButton2Visible)
         .put("discordInfoDismissed", discordInfoDismissed)
+        // Saved since the Apple look became a design of its own; see QuickThemes.withAppleDesign.
+        .put(APPLE_DESIGN_KNOWN, true)
 
     companion object {
         const val THEME_SYSTEM = "system"
@@ -335,12 +338,15 @@ data class AppSettings(
         const val THEME_VIBRANT = "vibrant"
         /** melo's own look. */
         const val DESIGN_MELO = "melo"
+        /** Melo's layouts on plain pages, with one muted shade of the cover behind the player. */
+        const val DESIGN_APPLE = "apple"
         /** Material 3 / Material You. */
         const val DESIGN_MATERIAL = "material"
         /** Neo-Brutalism: thick ink borders, hard shadows, loud accents on off-white paper. */
         const val DESIGN_BRUTAL = "brutal"
         /** Every design a saved setting may name; anything else reads as [DESIGN_MELO]. */
-        val DESIGNS = setOf(DESIGN_MELO, DESIGN_MATERIAL, DESIGN_BRUTAL)
+        val DESIGNS = setOf(DESIGN_MELO, DESIGN_APPLE, DESIGN_MATERIAL, DESIGN_BRUTAL)
+        private const val APPLE_DESIGN_KNOWN = "appleDesignKnown"
         const val LANGUAGE_SYSTEM = "system"
         const val TAB_HOME = "home"
         const val TAB_EXPLORE = "explore"
@@ -374,7 +380,7 @@ data class AppSettings(
             val d = AppSettings()
             val savedPreloadTracks = if (json.optBoolean("preloadEntireQueue", false)) 10
                 else json.optInt("preloadTracks", d.preloadTracks)
-            return AppSettings(
+            val read = AppSettings(
                 themeMode = json.optString("themeMode", d.themeMode),
                 designSystem = json.optString("designSystem", d.designSystem)
                     .takeIf { it in DESIGNS } ?: d.designSystem,
@@ -536,6 +542,7 @@ data class AppSettings(
                 discordButton2Visible = json.optBoolean("discordButton2Visible", d.discordButton2Visible),
                 discordInfoDismissed = json.optBoolean("discordInfoDismissed", d.discordInfoDismissed),
             )
+            return if (json.optBoolean(APPLE_DESIGN_KNOWN, false)) read else QuickThemes.withAppleDesign(read)
         }
     }
 }

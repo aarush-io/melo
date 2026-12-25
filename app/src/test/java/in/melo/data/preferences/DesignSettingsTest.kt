@@ -23,11 +23,19 @@ class DesignSettingsTest {
         }
     }
 
-    @Test fun meloAndAppleShowEverySetting() {
-        for (theme in listOf(QuickTheme.MELO, QuickTheme.APPLE)) {
-            for (setting in DesignOnlySetting.entries) {
-                assertTrue("$theme ${setting.name}", DesignSettings.shows(setting, under(theme)))
-            }
+    @Test fun meloShowsEverySettingAndAppleAllButTheColourWash() {
+        for (setting in DesignOnlySetting.entries) {
+            assertTrue(setting.name, DesignSettings.shows(setting, under(QuickTheme.MELO)))
+            assertEquals(setting.name, setting != DesignOnlySetting.AMBIENT_BACKGROUND, DesignSettings.shows(setting, under(QuickTheme.APPLE)))
+        }
+    }
+
+    @Test fun appleDrawsASavedGlowFlatAndTheOthersDrawWhatIsSaved() {
+        assertEquals(listOf(AppSettings.PROGRESS_PLAIN, AppSettings.PROGRESS_WAVE), DesignSettings.progressStyles(AppSettings.DESIGN_APPLE))
+        assertEquals(AppSettings.PROGRESS_PLAIN, DesignSettings.drawnProgressStyle(AppSettings.PROGRESS_GLOW, AppSettings.DESIGN_APPLE))
+        assertEquals(AppSettings.PROGRESS_WAVE, DesignSettings.drawnProgressStyle(AppSettings.PROGRESS_WAVE, AppSettings.DESIGN_APPLE))
+        for (design in AppSettings.DESIGNS - AppSettings.DESIGN_APPLE) {
+            assertEquals(AppSettings.PROGRESS_GLOW, DesignSettings.drawnProgressStyle(AppSettings.PROGRESS_GLOW, design))
         }
     }
 
@@ -102,7 +110,8 @@ class DesignSettingsTest {
         assertEquals(AppSettings.DIAL_TILE_STYLE_PLAIN, DesignSettings.drawnDialTileStyle(AppSettings.DIAL_TILE_STYLE_GLASS, AppSettings.DESIGN_BRUTAL))
     }
 
-    @Test fun onlyNeoBrutalismHidesThePlayerColours() {
+    @Test fun neoBrutalismAndAppleHideThePlayerColours() {
+        assertFalse(DesignSettings.showsPlayerColours(AppSettings.DESIGN_APPLE))
         assertFalse(DesignSettings.showsPlayerColours(AppSettings.DESIGN_BRUTAL))
         assertTrue(DesignSettings.showsPlayerColours(AppSettings.DESIGN_MELO))
         assertTrue(DesignSettings.showsPlayerColours(AppSettings.DESIGN_MATERIAL))
@@ -117,7 +126,7 @@ class DesignSettingsTest {
     @Test fun eachLookShowsItsOwnPlayerRows() {
         val today = setOf(PlayerRow.PLAYER_THEME, PlayerRow.ALBUM_PALETTE, PlayerRow.ARTWORK_GRADIENT, PlayerRow.BACKDROP, PlayerRow.FULL_COVER)
         assertEquals(today, DesignSettings.playerRows(under(QuickTheme.MELO)))
-        assertEquals(today, DesignSettings.playerRows(under(QuickTheme.APPLE)))
+        assertEquals(setOf(PlayerRow.FULL_COVER), DesignSettings.playerRows(under(QuickTheme.APPLE)))
         assertEquals(setOf(PlayerRow.COVER_COLOURS, PlayerRow.FULL_COVER), DesignSettings.playerRows(under(QuickTheme.NEO_BRUTALISM)))
         assertEquals(
             setOf(PlayerRow.COVER_COLOURS, PlayerRow.ALBUM_PALETTE, PlayerRow.FULL_COVER),

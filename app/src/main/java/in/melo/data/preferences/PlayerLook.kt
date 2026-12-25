@@ -8,8 +8,11 @@
  */
 package `in`.melo.data.preferences
 
-/** What is drawn behind the player: nothing but its own colour, the blurred cover, or the cover's colours as a mesh. */
-enum class PlayerBackdrop { NONE, BLEND, MESH }
+/**
+ * What is drawn behind the player: nothing but its own colour, the blurred cover, the cover's
+ * colours as a mesh, or one muted shade of the cover.
+ */
+enum class PlayerBackdrop { NONE, BLEND, MESH, CALM }
 
 /**
  * How the player looks, worked out once from the settings and the design, so the mini player,
@@ -21,7 +24,7 @@ data class PlayerLook(
     /** Behind the player and the lyrics. */
     val backdrop: PlayerBackdrop,
     /**
-     * Behind the queue. Melo and Apple draw the cover there even with the player's own
+     * Behind the queue. Melo draws the cover there even with the player's own
      * backdrop off, so it is a choice of its own.
      */
     val queueBackdrop: PlayerBackdrop,
@@ -48,6 +51,15 @@ data class PlayerLook(
                     backdrop = PlayerBackdrop.NONE,
                     queueBackdrop = PlayerBackdrop.NONE,
                     forcedDark = false,
+                    fullCover = settings.fullScreenCoverArt,
+                )
+                // Gradients are Melo's: this look has one quiet shade under the player, its lyrics
+                // and its queue, and the controls on it are plain white.
+                AppSettings.DESIGN_APPLE -> PlayerLook(
+                    songColours = false,
+                    backdrop = PlayerBackdrop.CALM,
+                    queueBackdrop = PlayerBackdrop.CALM,
+                    forcedDark = true,
                     fullCover = settings.fullScreenCoverArt,
                 )
                 else -> PlayerLook(

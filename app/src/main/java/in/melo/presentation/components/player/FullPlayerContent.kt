@@ -230,6 +230,7 @@ fun FullPlayerContent(
     val isImmersiveTemporarilyDisabled by playerViewModel.isImmersiveTemporarilyDisabled.collectAsStateWithLifecycle()
     val appSettings by playerViewModel.settings.collectAsStateWithLifecycle()
     val look = PlayerLook.of(appSettings)
+    val progressStyle = `in`.melo.data.preferences.DesignSettings.drawnProgressStyle(appSettings.playerProgressStyle, appSettings.designSystem)
     val google = `in`.melo.ui.theme.isMaterialDesign()
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
     // Google and Neo-Brutalism draw the player on one flat colour, with no artwork behind it.
@@ -508,7 +509,7 @@ fun FullPlayerContent(
             currentSheetState = currentSheetState,
             progressActiveColor = progressActiveColor,
             playerOnBaseColor = playerOnBaseColor,
-            progressStyle = appSettings.playerProgressStyle,
+            progressStyle = progressStyle,
             allowRealtimeUpdates = allowRealtimeUpdates,
             isSheetDragGestureActive = isSheetDragGestureActive,
             loadingTweaks = loadingTweaks,
@@ -709,11 +710,7 @@ fun FullPlayerContent(
             val slide = `in`.melo.presentation.components.scoped.LocalFullPlayerSlide.current
             val pinned = Modifier.matchParentSize().graphicsLayer { translationY = -slide() }
                 .layerBackdrop(playerGlass)
-            if (look.backdrop == PlayerBackdrop.MESH) {
-                PlayerMeshBackdrop(song.albumArtUriString, pinned)
-            } else {
-                PlayerArtworkBackdrop(song.albumArtUriString, pinned)
-            }
+            PlayerBackdropLayer(look.backdrop, song.albumArtUriString, pinned)
         }
     Scaffold(
         containerColor = Color.Transparent,
@@ -887,18 +884,15 @@ fun FullPlayerContent(
             lyricsSyncOffset = lyricsSyncOffset,
             onLyricsSyncOffsetChange = { playerViewModel.setLyricsSyncOffset(song.id, it) },
             lyricsTextStyle = MaterialTheme.typography.titleLarge.let { if (google || brutal) it else it.copy(fontFamily = null) },
-            progressStyle = appSettings.playerProgressStyle,
+            progressStyle = progressStyle,
             // The lyrics take the player's artwork backdrop with them, a shade deeper so white
             // lines read on any cover.
             backdrop = if (artworkGradient) {
                 { m ->
                     Box(m) {
-                        if (look.backdrop == PlayerBackdrop.MESH) {
-                            PlayerMeshBackdrop(song.albumArtUriString, Modifier.matchParentSize())
-                        } else {
-                            PlayerArtworkBackdrop(song.albumArtUriString, Modifier.matchParentSize())
-                        }
-                        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.24f)))
+                        PlayerBackdropLayer(look.backdrop, song.albumArtUriString, Modifier.matchParentSize())
+                        // The one-shade backdrop is dark enough as it is, and stays the player's own.
+                        if (look.backdrop != PlayerBackdrop.CALM) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.24f)))
                     }
                 }
             } else null,

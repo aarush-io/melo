@@ -400,8 +400,9 @@ internal fun PlayerThemeProvider(
     val scheme = if (look.forcedDark) DarkColorScheme else albumColorScheme
     CompositionLocalProvider(
         LocalMaterialTheme provides scheme,
+        // Null keeps the ink plain white: on one quiet shade it takes no cast from the cover.
         `in`.melo.presentation.components.player.LocalPlayerArtAccent provides
-            (`in`.melo.presentation.components.player.rememberMeshPalette(artwork).accent ?: albumColorScheme.primary),
+            if (look.backdrop == `in`.melo.data.preferences.PlayerBackdrop.CALM) null else (`in`.melo.presentation.components.player.rememberMeshPalette(artwork).accent ?: albumColorScheme.primary),
     ) {
         if (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()) androidx.compose.material3.MaterialTheme(colorScheme = scheme, content = content)
         else content()

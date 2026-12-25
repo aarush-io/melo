@@ -292,6 +292,7 @@ internal fun Modifier.playerDockGlass(shape: Shape, dark: Boolean, veil: Color =
         }
         MeloSurfaceStyle.GLASS -> Unit
     }
+    if (`in`.melo.ui.theme.isAppleDesign()) return applePlayerContainer(shape, dark, overCover = veil.alpha > 0f, backdrop)
     if (backdrop != null && shape is CornerBasedShape && isClearGlassSupported()) {
         return this
             .clearLiquidGlass(shape = shape, backdrop = backdrop,
@@ -311,6 +312,39 @@ internal fun Modifier.playerDockGlass(shape: Shape, dark: Boolean, veil: Color =
         .background(fill)
         .background(sheen)
         .border(BorderStroke(0.75.dp, rim), shape)
+}
+
+/** The Apple look's button on the player's one shade: a pale, even film. */
+private const val APPLE_BUTTON_FILM = 0.14f
+
+/** The same button over the cover: dark enough that its white icon reads on a white sleeve. */
+private const val APPLE_COVER_FILM = 0.44f
+
+/**
+ * The Apple look's player buttons and dock: a flat see-through film with no lit rim, so no colour
+ * gathers along its edge. [overCover] frosts what is under it and darkens it instead.
+ */
+@Composable
+private fun Modifier.applePlayerContainer(shape: Shape, dark: Boolean, overCover: Boolean, backdrop: Backdrop?): Modifier {
+    if (!overCover) {
+        val film = if (dark) Color.White.copy(alpha = APPLE_BUTTON_FILM) else Color.Black.copy(alpha = APPLE_BUTTON_FILM / 2f)
+        return this.clip(shape).background(film, shape)
+    }
+    val film = Color.Black.copy(alpha = APPLE_COVER_FILM)
+    if (backdrop == null || !`in`.melo.ui.glass.isGlassSupported() || `in`.melo.ui.glass.LocalMeloSurface.current.blurOff) {
+        return this.clip(shape).background(film, shape)
+    }
+    val blurPx = with(LocalDensity.current) { PLAYER_FROST_BLUR_DP.dp.toPx() }
+    return this
+        .drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = { blur(blurPx) },
+            highlight = null,
+            shadow = null,
+            onDrawSurface = { drawRect(film) },
+        )
+        .clip(shape)
 }
 
 /**

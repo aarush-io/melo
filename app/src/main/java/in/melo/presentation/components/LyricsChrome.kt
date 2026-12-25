@@ -273,7 +273,7 @@ internal fun LyricsScrubber(
 ) {
     // The cover is only read for the bar's colours when a style uses them.
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
-    val accents = if (style == `in`.melo.data.preferences.AppSettings.PROGRESS_PLAIN || brutal) null
+    val accents = if (style == `in`.melo.data.preferences.AppSettings.PROGRESS_PLAIN || brutal || `in`.melo.ui.theme.isAppleDesign()) null
         else `in`.melo.presentation.components.player.rememberProgressAccents(artworkUrl)
     val haptics = LocalHapticFeedback.current
     val position by playbackPositionFlow.collectAsStateWithLifecycle()

@@ -126,8 +126,7 @@ private fun PreviewPlayer(
         Box(Modifier.fillMaxSize().background(theme.playerAreaBackground)) {
             if (artworkGradient) {
                 val backdrop = Modifier.matchParentSize().layerBackdrop(playerGlass)
-                if (look.backdrop == `in`.melo.data.preferences.PlayerBackdrop.MESH) PlayerMeshBackdrop(art, backdrop)
-                else PlayerArtworkBackdrop(art, backdrop)
+                PlayerBackdropLayer(look.backdrop, art, backdrop)
             }
             CompositionLocalProvider(LocalPlayerGlassBackdrop provides playerAndCover.takeIf { artworkGradient }) {
                 val palette = playerPalette(artworkGradient)
@@ -236,7 +235,7 @@ private fun PreviewPlayer(
                                 currentSheetState = PlayerSheetState.EXPANDED,
                                 progressActiveColor = if (`in`.melo.ui.theme.isMaterialDesign()) LocalMaterialTheme.current.primary else palette.onBase,
                                 playerOnBaseColor = palette.onBase,
-                                progressStyle = settings.playerProgressStyle,
+                                progressStyle = `in`.melo.data.preferences.DesignSettings.drawnProgressStyle(settings.playerProgressStyle, settings.designSystem),
                                 allowRealtimeUpdates = true,
                                 isSheetDragGestureActive = false,
                                 loadingTweaks = tweaks,

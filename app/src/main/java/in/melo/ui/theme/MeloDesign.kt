@@ -30,8 +30,10 @@ import androidx.compose.ui.unit.dp
 /**
  * Which design language the app is drawn in.
  *
- * - [MELO]: melo's own look (the Melo and Apple Quick Themes): monochrome, glass, iOS-like type,
- *   the soft press wash and iOS timings.
+ * - [MELO]: melo's own look (the Melo Quick Theme): monochrome, glass, iOS-like type, the soft
+ *   press wash and iOS timings, with the playing song's colours behind the pages and the player.
+ * - [APPLE]: Melo's layouts, type, glass and song accent without its gradients (the Apple Quick
+ *   Theme): plain pages, one muted shade of the cover behind the player and neutral player controls.
  * - [MATERIAL]: Material 3 / Material You (the Google Quick Theme): the wallpaper's colours,
  *   Material's type and shape scales, the ripple, Material Expressive motion and the real
  *   Material components in place of melo's own.
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
  */
 enum class MeloDesign(val key: String) {
     MELO("melo"),
+    APPLE("apple"),
     MATERIAL("material"),
     BRUTAL("brutal"),
     ;
@@ -71,6 +74,11 @@ enum class MeloDesign(val key: String) {
 
 /** The design the content below is drawn in; see [MeloDesign]. */
 val LocalMeloDesign = staticCompositionLocalOf { MeloDesign.MELO }
+
+/** True when the content below is drawn in the Apple look. Everything it does not change is [MeloDesign.MELO]'s. */
+@Composable
+@ReadOnlyComposable
+fun isAppleDesign(): Boolean = LocalMeloDesign.current == MeloDesign.APPLE
 
 /** True when the content below is drawn in Material 3. */
 @Composable

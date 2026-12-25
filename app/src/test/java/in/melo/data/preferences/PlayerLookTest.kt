@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerLookTest {
-    private val designs = listOf(AppSettings.DESIGN_MELO, AppSettings.DESIGN_BRUTAL, AppSettings.DESIGN_MATERIAL)
+    private val designs = listOf(AppSettings.DESIGN_MELO, AppSettings.DESIGN_APPLE, AppSettings.DESIGN_BRUTAL, AppSettings.DESIGN_MATERIAL)
 
     @Test fun meloKeepsItsBackdropRules() {
         for (gradient in listOf(true, false)) for (mesh in listOf(true, false)) for (theme in listOf(ThemePreference.GLOBAL, ThemePreference.ALBUM_ART)) {
@@ -30,6 +30,25 @@ class PlayerLookTest {
             assertEquals(gradient, look.forcedDark)
             assertEquals(theme == ThemePreference.ALBUM_ART, look.songColours)
             assertTrue(look.fullCover)
+        }
+    }
+
+    @Test fun appleIsOneQuietShadeWhateverMelosColourSettingsSay() {
+        for (gradient in listOf(true, false)) for (theme in listOf(ThemePreference.GLOBAL, ThemePreference.ALBUM_ART)) {
+            for (style in listOf(AppSettings.BACKDROP_BLEND, AppSettings.BACKDROP_MESH)) for (full in listOf(true, false)) {
+                val look = PlayerLook.of(AppSettings(
+                    designSystem = AppSettings.DESIGN_APPLE, playerArtworkGradient = gradient, playerTheme = theme,
+                    playerBackdropStyle = style, fullScreenCoverArt = full,
+                ))
+                assertEquals(PlayerLook(false, PlayerBackdrop.CALM, PlayerBackdrop.CALM, forcedDark = true, fullCover = full), look)
+            }
+        }
+    }
+
+    @Test fun onlyAppleIsOneQuietShade() {
+        for (design in designs - AppSettings.DESIGN_APPLE) {
+            val look = PlayerLook.of(AppSettings(designSystem = design))
+            assertFalse(design, look.backdrop == PlayerBackdrop.CALM || look.queueBackdrop == PlayerBackdrop.CALM)
         }
     }
 
