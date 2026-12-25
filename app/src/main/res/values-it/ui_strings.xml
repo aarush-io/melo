@@ -633,4 +633,25 @@
     <string name="settings_quick_theme_custom">Personalizzato</string>
     <string name="mini_player_connecting_device">Connessione al dispositivo…</string>
     <string name="mini_player_cd_cover">Copertina di %1$s</string>
+    <string name="lyrics_text_size">Dimensione del testo</string>
+    <string name="settings_lyrics_spacing_title">Spaziatura delle righe</string>
+    <string name="settings_lyrics_spacing_subtitle">Quanto spazio c’è tra le righe del testo</string>
+    <string name="settings_lyrics_spacing_close">Stretta</string>
+    <string name="settings_lyrics_spacing_normal">Normale</string>
+    <string name="settings_lyrics_spacing_wide">Ampia</string>
+    <string name="settings_lyrics_blur_title">Sfoca le altre righe</string>
+    <string name="settings_lyrics_blur_subtitle">Ammorbidisce le righe che non vengono cantate</string>
+    <string name="settings_lyrics_blur_off">Disattivato finché «Disattiva sfocatura» è attivo</string>
+    <string name="lyrics_tap_in_time">Tocca a tempo</string>
+    <string name="lyrics_tap_key">Tocca</string>
+    <string name="lyrics_tap_now">Tocca ora</string>
+    <string name="lyrics_tap_wait">Tocca quando senti: «%1$s»</string>
+    <string name="lyrics_tap_paused">Prima avvia la riproduzione</string>
+    <string name="lyrics_tap_no_timing">Questo testo non ha tempi</string>
+    <string name="lyrics_tap_done">Scarto impostato su %1$s</string>
+    <string name="lyrics_tap_no_lines">Non ci sono altre righe. Torna un po’ indietro per continuare.</string>
+    <plurals name="lyrics_tap_left">
+        <item quantity="one">Ancora %1$d tocco</item>
+        <item quantity="other">Ancora %1$d tocchi</item>
+    </plurals>
 </resources>

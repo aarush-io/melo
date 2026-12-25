@@ -275,9 +275,15 @@ internal fun UnifiedPlayerSongInfoLayer(
                 onAudioEffects = { showAudioEffects = true },
                 lyricsOffsetPage = if (playing.currentSong?.id == liveSong.id) ({
                     val offset by playerViewModel.lyricsSyncOffset.collectAsStateWithLifecycle()
+                    val onScreen by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+                    val setOffset: (Int) -> Unit = { value -> playerViewModel.setLyricsSyncOffset(liveSong.id, value) }
                     LyricsSyncControls(
                         offsetMillis = offset,
-                        onOffsetChange = { value -> playerViewModel.setLyricsSyncOffset(liveSong.id, value) },
+                        onOffsetChange = setOffset,
+                        tap = rememberLyricTapTiming(
+                            liveSong.id, onScreen.lyrics?.synced, playerViewModel.currentPlaybackPosition, offset,
+                            onScreen.isPlaying && !onScreen.isBuffering, setOffset,
+                        ),
                         backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         accentColor = MaterialTheme.colorScheme.primary,
                         onAccentColor = MaterialTheme.colorScheme.onPrimary,

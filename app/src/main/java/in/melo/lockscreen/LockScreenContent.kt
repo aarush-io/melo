@@ -82,7 +82,7 @@ internal fun LockScreenContent(
     }
     LockTheme {
         LockFacePage(
-            LockUi(look, song, position, now, lines, line, lyricsOpen && lines != null, torchOn, live, actions),
+            LockUi(look, song, position, now, lines, line, lyricsOpen && lines != null, torchOn, live, actions, `in`.melo.data.preferences.lockLyricsScale(settings.lyricsTextScale)),
             Modifier.lockSwipes(onUp = onUnlock, onNext = link::next, onPrevious = link::previous),
         )
     }
@@ -173,6 +173,7 @@ internal fun LockScreenPreview(settings: AppSettings, title: String, artist: Str
                 LockUi(
                     look, shown, position, rememberLockTime(), LockLines("preview", sung).takeIf { !look.hideDetails }, 1,
                     lyricsOpen = false, torchOn = false, live = false, actions = LockActions(),
+                    lyricsScale = `in`.melo.data.preferences.lockLyricsScale(settings.lyricsTextScale),
                 ),
             )
         }

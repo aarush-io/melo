@@ -16,6 +16,9 @@ import `in`.melo.data.NetworkMonitor
 import `in`.melo.data.UsageAnalytics
 import `in`.melo.data.preferences.SettingsStore
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MeloApplication : Application(), ImageLoaderFactory {
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -28,6 +31,7 @@ class MeloApplication : Application(), ImageLoaderFactory {
         val analyticsEnabled = SettingsStore.get(this).settings.value.analyticsEnabled
         `in`.melo.data.CrashReporting.setEnabled(SettingsStore.get(this).settings.value.crashReportsEnabled)
         `in`.melo.data.MeloTelemetry.initialize(this)
+        CoroutineScope(Dispatchers.IO).launch { runCatching { `in`.melo.data.preferences.OldLyricsBlur.move(this@MeloApplication) } }
         `in`.melo.together.Together.init(this)
         UsageAnalytics.setEnabled(this, analyticsEnabled)
         `in`.melo.data.diagnostics.DiagnosticLog.init(this)

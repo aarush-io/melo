@@ -244,6 +244,13 @@ data class AppSettings(
     val lyricsTranslationLanguage: String = "",
     /** Translates each song's lyrics as soon as they show, without asking from the lyrics menu. */
     val autoTranslateLyrics: Boolean = false,
+    /** The size of the lyrics' words, in hundredths of their own: [LYRICS_TEXT_MIN] to [LYRICS_TEXT_MAX] in tens. */
+    val lyricsTextScale: Int = 100,
+    /** The room round the lyrics' lines, one of [LYRICS_SPACINGS]. */
+    val lyricsSpacing: String = LYRICS_SPACING_NORMAL,
+    /** Whether the lines not being sung are softened, and by how much. */
+    val lyricsBlur: Boolean = true,
+    val lyricsBlurStrength: Float = 2.5f,
     /** Latin letters for lyrics in another script: a [`in`.melo.data.lyrics.latin.LatinLyricsMode] key. */
     val lyricsLatin: String = "off",
     /** Shows the line being sung, and its translation or the next line, in Android Auto's now-playing card. */
@@ -346,6 +353,8 @@ data class AppSettings(
         .put("lyricsTranslationLanguage", lyricsTranslationLanguage)
         .put("autoTranslateLyrics", autoTranslateLyrics)
         .put("lyricsLatin", lyricsLatin)
+        .put("lyricsTextScale", lyricsTextScale).put("lyricsSpacing", lyricsSpacing)
+        .put("lyricsBlur", lyricsBlur).put("lyricsBlurStrength", lyricsBlurStrength.toDouble())
         .put("carLyrics", carLyrics).put("carTabs", carTabs).put("carButtons", carButtons)
         .put("carHoldToSeek", carHoldToSeek).put("screenOnCars", org.json.JSONArray(screenOnCars))
         .put("discordRpcEnabled", discordRpcEnabled).put("discordUseDetails", discordUseDetails)
@@ -567,6 +576,11 @@ data class AppSettings(
                 lyricsTranslationLanguage = json.optString("lyricsTranslationLanguage", d.lyricsTranslationLanguage),
                 autoTranslateLyrics = json.optBoolean("autoTranslateLyrics", d.autoTranslateLyrics),
                 lyricsLatin = json.optString("lyricsLatin", d.lyricsLatin),
+                lyricsTextScale = lyricsTextStep(json.optInt("lyricsTextScale", d.lyricsTextScale).toFloat()),
+                lyricsSpacing = json.optString("lyricsSpacing", d.lyricsSpacing).takeIf { it in LYRICS_SPACINGS } ?: d.lyricsSpacing,
+                lyricsBlur = json.optBoolean("lyricsBlur", d.lyricsBlur),
+                lyricsBlurStrength = json.optDouble("lyricsBlurStrength", d.lyricsBlurStrength.toDouble()).toFloat()
+                    .takeIf { it.isFinite() }?.coerceIn(0f, 10f) ?: d.lyricsBlurStrength,
                 carLyrics = json.optBoolean("carLyrics", d.carLyrics),
                 carTabs = json.optString("carTabs", d.carTabs),
                 carButtons = json.optString("carButtons", d.carButtons),

@@ -21,6 +21,7 @@ import android.util.Base64
 import `in`.melo.data.addons.AddonStore
 import `in`.melo.data.librivox.AudiobookProgress
 import `in`.melo.data.preferences.AppSettings
+import `in`.melo.data.preferences.OldLyricsBlur
 import `in`.melo.data.preferences.SettingsStore
 import `in`.melo.playback.equalizerDataStore
 import kotlinx.coroutines.Dispatchers
@@ -90,7 +91,7 @@ class BackupManager(
                 history?.let { put("listeningHistory", it.exportJson()) }
                 put("listeningStats", `in`.melo.data.stats.ListeningStats.store(app).exportJson())
                 // The lyrics screen's display options, and the songs rated down, playlist sorts and lyrics timing.
-                put("lyricsDisplay", BackupPrefs.encode(app.dataStore.data.first().asMap().mapKeys { it.key.name }))
+                put("lyricsDisplay", BackupPrefs.encode(app.dataStore.data.first().asMap().mapKeys { it.key.name }.filterKeys { !OldLyricsBlur.holds(it) }))
                 put("uiSettings", BackupPrefs.encode(uiPrefs.all.filterKeys(BackupPrefs::isUiChoice)))
             }
             .toString(2)
@@ -154,6 +155,8 @@ class BackupManager(
                 }
             }
         }
+        // A backup from before the lyrics' blur was a setting has just put its old values back.
+        OldLyricsBlur.move(app, keep = !root.getJSONObject("settings").has("lyricsBlur"))
         root.optJSONObject("uiSettings")?.let { saved ->
             val values = BackupPrefs.decode(saved).filterKeys(BackupPrefs::isUiChoice)
             val editor = uiPrefs.edit()

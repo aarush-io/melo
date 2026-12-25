@@ -633,4 +633,25 @@
     <string name="settings_quick_theme_custom">Personalizado</string>
     <string name="mini_player_connecting_device">Conectando ao dispositivo…</string>
     <string name="mini_player_cd_cover">Capa de %1$s</string>
+    <string name="lyrics_text_size">Tamanho do texto</string>
+    <string name="settings_lyrics_spacing_title">Espaçamento entre linhas</string>
+    <string name="settings_lyrics_spacing_subtitle">Quanto espaço há entre as linhas da letra</string>
+    <string name="settings_lyrics_spacing_close">Justo</string>
+    <string name="settings_lyrics_spacing_normal">Normal</string>
+    <string name="settings_lyrics_spacing_wide">Amplo</string>
+    <string name="settings_lyrics_blur_title">Desfocar as outras linhas</string>
+    <string name="settings_lyrics_blur_subtitle">Suaviza as linhas que não estão sendo cantadas</string>
+    <string name="settings_lyrics_blur_off">Desligado enquanto “Desativar desfoque” estiver ligado</string>
+    <string name="lyrics_tap_in_time">Marcar no tempo</string>
+    <string name="lyrics_tap_key">Toque</string>
+    <string name="lyrics_tap_now">Toque agora</string>
+    <string name="lyrics_tap_wait">Toque quando ouvir: “%1$s”</string>
+    <string name="lyrics_tap_paused">Primeiro dê play</string>
+    <string name="lyrics_tap_no_timing">Esta letra não tem tempos</string>
+    <string name="lyrics_tap_done">Ajuste definido em %1$s</string>
+    <string name="lyrics_tap_no_lines">Não há mais linhas à frente. Volte um pouco para continuar.</string>
+    <plurals name="lyrics_tap_left">
+        <item quantity="one">Mais %1$d toque</item>
+        <item quantity="other">Mais %1$d toques</item>
+    </plurals>
 </resources>

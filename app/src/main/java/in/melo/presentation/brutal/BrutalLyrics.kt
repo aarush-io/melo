@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import `in`.melo.R
@@ -113,17 +115,56 @@ internal fun BrutalLyricsKeys(onBack: () -> Unit, synced: Boolean?, hasSynced: B
 
 /** Moves the lyrics against the song by half or a tenth of a second; the middle shows how far, and puts them back. */
 @Composable
-internal fun BrutalSyncRow(offset: String, moved: Boolean, onMove: (Int) -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) = RuledRow(
-    modifier.fillMaxWidth().height(Brutal.Target + BrutalTokens.Border).background(Brutal.ink).padding(bottom = BrutalTokens.Border),
+internal fun BrutalSyncRow(
+    offset: String, moved: Boolean, onMove: (Int) -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier,
+    /** Timing by ear: a cell of its own in the row, and what it is waiting for over it. */
+    tap: `in`.melo.presentation.components.LyricTapTiming? = null,
+    tapPress: `in`.melo.presentation.components.TapPress? = null,
+) = androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
+    val note = tap?.let { `in`.melo.presentation.components.tapTimingNote(it) }
+    if (tap != null && note != null) BrutalTapNote(tap, note)
+    RuledRow(
+        Modifier.fillMaxWidth().height(Brutal.Target + BrutalTokens.Border).background(Brutal.ink).padding(bottom = BrutalTokens.Border),
+    ) {
+        val key: @Composable (Int, Int) -> Unit = { label, by ->
+            BrutalCell(Modifier.weight(1f).fillMaxHeight(), onClick = { onMove(by) }) { Text(stringResource(label), style = MaterialTheme.typography.titleSmall, maxLines = 1) }
+        }
+        key(R.string.lyrics_offset_minus_half, -500)
+        key(R.string.lyrics_offset_minus_point_one, -100)
+        BrutalCell(Modifier.weight(1.3f).fillMaxHeight(), if (moved) BrutalFill.CHOSEN else BrutalFill.SUNK, onReset, enabled = moved) {
+            Text(offset, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        }
+        key(R.string.lyrics_offset_plus_point_one, 100)
+        key(R.string.lyrics_offset_plus_half, 500)
+        if (tap != null) {
+            val ready = tap.hasTiming && !tap.paused && (!tap.running || tap.target >= 0)
+            val name = stringResource(if (tap.running) R.string.lyrics_tap_now else R.string.lyrics_tap_in_time)
+            BrutalCell(
+                Modifier.weight(1.5f).fillMaxHeight(), if (tap.running) BrutalFill.CHOSEN else BrutalFill.CELL,
+                { (tapPress?.agoMs() ?: 0L).let { ago -> if (tap.running) tap.tap(ago) else tap.start() } },
+                enabled = ready, interactionSource = tapPress?.source,
+                description = if (tap.running) name + ". " + `in`.melo.presentation.components.tapsLeft(tap) else name,
+            ) {
+                NarrowingText(stringResource(R.string.lyrics_tap_key), MaterialTheme.typography.titleSmall, Modifier.padding(horizontal = 4.dp), twoLines = false)
+            }
+        }
+    }
+}
+
+/** The line to tap on, or what the taps came to, with the way out beside it. */
+@Composable
+private fun BrutalTapNote(tap: `in`.melo.presentation.components.LyricTapTiming, note: String) = Row(
+    Modifier.fillMaxWidth().background(Brutal.cell).ruleBelow().padding(start = 16.dp, bottom = BrutalTokens.Border),
+    verticalAlignment = Alignment.CenterVertically,
 ) {
-    val key: @Composable (Int, Int) -> Unit = { label, by ->
-        BrutalCell(Modifier.weight(1f).fillMaxHeight(), onClick = { onMove(by) }) { Text(stringResource(label), style = MaterialTheme.typography.titleSmall, maxLines = 1) }
+    androidx.compose.foundation.layout.Column(
+        Modifier.weight(1f).padding(vertical = 10.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+    ) {
+        Text(note, style = MaterialTheme.typography.titleSmall, color = Brutal.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (tap.running && !tap.paused && tap.target >= 0) Text(`in`.melo.presentation.components.tapsLeft(tap), style = MaterialTheme.typography.bodySmall, color = Brutal.ink)
     }
-    key(R.string.lyrics_offset_minus_half, -500)
-    key(R.string.lyrics_offset_minus_point_one, -100)
-    BrutalCell(Modifier.weight(1.3f).fillMaxHeight(), if (moved) BrutalFill.CHOSEN else BrutalFill.SUNK, onReset, enabled = moved) {
-        Text(offset, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-    }
-    key(R.string.lyrics_offset_plus_point_one, 100)
-    key(R.string.lyrics_offset_plus_half, 500)
+    val done = tap.done != null
+    if (tap.running || done) BrutalTextKey(
+        stringResource(if (done) R.string.common_undo else R.string.common_cancel), { if (done) tap.undo() else tap.stop() }, color = Brutal.ink,
+    )
 }

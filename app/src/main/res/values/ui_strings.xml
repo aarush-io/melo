@@ -633,4 +633,25 @@
     <string name="settings_quick_theme_custom">Custom</string>
     <string name="mini_player_connecting_device">Connecting to device…</string>
     <string name="mini_player_cd_cover">Cover of %1$s</string>
+    <string name="lyrics_text_size">Text size</string>
+    <string name="settings_lyrics_spacing_title">Line spacing</string>
+    <string name="settings_lyrics_spacing_subtitle">How much room the lyrics have between lines</string>
+    <string name="settings_lyrics_spacing_close">Close</string>
+    <string name="settings_lyrics_spacing_normal">Normal</string>
+    <string name="settings_lyrics_spacing_wide">Wide</string>
+    <string name="settings_lyrics_blur_title">Blur other lines</string>
+    <string name="settings_lyrics_blur_subtitle">Softens the lines that aren\'t being sung</string>
+    <string name="settings_lyrics_blur_off">Off while Disable blur is on</string>
+    <string name="lyrics_tap_in_time">Tap in time</string>
+    <string name="lyrics_tap_key">Tap</string>
+    <string name="lyrics_tap_now">Tap now</string>
+    <string name="lyrics_tap_wait">Tap when you hear: “%1$s”</string>
+    <string name="lyrics_tap_paused">Press play first</string>
+    <string name="lyrics_tap_no_timing">These lyrics have no timing</string>
+    <string name="lyrics_tap_done">Timing set to %1$s</string>
+    <string name="lyrics_tap_no_lines">No more lines ahead. Go back a little to carry on.</string>
+    <plurals name="lyrics_tap_left">
+        <item quantity="one">%1$d more tap</item>
+        <item quantity="other">%1$d more taps</item>
+    </plurals>
 </resources>

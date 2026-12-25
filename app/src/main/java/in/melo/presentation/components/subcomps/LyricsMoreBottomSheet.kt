@@ -46,6 +46,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
@@ -83,6 +86,8 @@ fun LyricsMoreBottomSheet(
     onSetImmersiveTemporarilyDisabled: (Boolean) -> Unit,
     keepScreenOn: Boolean,
     onKeepScreenOnChange: (Boolean) -> Unit,
+    lyricsTextScale: Int,
+    onLyricsTextScaleChange: (Int) -> Unit,
     lyricsAlignment: String,
     onLyricsAlignmentChange: (String) -> Unit,
     hasTranslatedLyrics: Boolean,
@@ -264,6 +269,21 @@ fun LyricsMoreBottomSheet(
                         .padding(MeloLayout.Space4),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(MeloLayout.Space2)) {
+                        Text(
+                            text = stringResource(R.string.lyrics_text_size),
+                            modifier = Modifier.weight(1f),
+                            color = contentColor,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text("$lyricsTextScale%", color = contentColor.copy(alpha = MeloAlpha.Secondary), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    val sizeLabel = stringResource(R.string.lyrics_text_size)
+                    `in`.melo.presentation.components.LyricsTextSlider(
+                        lyricsTextScale, onLyricsTextScaleChange, activeColor = accentColor,
+                        modifier = Modifier.semantics { contentDescription = sizeLabel; stateDescription = "$lyricsTextScale%" },
+                    )
                     Text(
                         text = stringResource(R.string.lyrics_appearance_alignment),
                         color = contentColor,

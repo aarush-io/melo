@@ -139,6 +139,8 @@ internal class LockUi(
     /** A cover that moves may play here: never in the preview, nor with the screen off. */
     val live: Boolean,
     val actions: LockActions,
+    /** The size of the lyrics' words beside their usual one. */
+    val lyricsScale: Float = 1f,
 )
 
 /** One look's icons: Google's for Google's, Melo's own for the rest. */
@@ -431,6 +433,7 @@ internal fun LockLyricLines(
     ui: LockUi, ink: Color, family: FontFamily, weight: FontWeight, modifier: Modifier = Modifier, size: Int = 32, after: Int = 2,
 ) {
     val lines = ui.lines ?: return
+    val words = size * ui.lyricsScale
     val still = LocalReducedMotion.current
     BoxWithConstraints(modifier.fillMaxWidth(), Alignment.CenterStart) {
         // A short space keeps the sung line and drops what comes round it.
@@ -445,18 +448,18 @@ internal fun LockLyricLines(
         ) { at ->
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
                 if (roomy) lines.lines.getOrNull(at - 1)?.takeIf { it.line.isNotBlank() }?.let {
-                    Text(it.line, color = ink.copy(alpha = 0.6f), fontFamily = family, fontWeight = weight, fontSize = (size * 0.62f).sp, lineHeight = (size * 0.8f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it.line, color = ink.copy(alpha = 0.6f), fontFamily = family, fontWeight = weight, fontSize = (words * 0.62f).sp, lineHeight = (words * 0.8f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val sung = lines.lines.getOrNull(at)
                 Text(
                     sung?.line?.trim().orEmpty().ifEmpty { "\u266A" }, color = ink, fontFamily = family, fontWeight = weight,
-                    fontSize = size.sp, lineHeight = (size * 1.2f).sp, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                    fontSize = words.sp, lineHeight = (words * 1.2f).sp, maxLines = 4, overflow = TextOverflow.Ellipsis,
                 )
                 (sung?.romanization ?: sung?.translation)?.takeIf(String::isNotBlank)?.let {
-                    Text(it, color = ink.copy(alpha = 0.75f), fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(it, color = ink.copy(alpha = 0.75f), fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 17.sp * ui.lyricsScale, lineHeight = 22.sp * ui.lyricsScale, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (roomy) lines.lines.drop(at + 1).filter { it.line.isNotBlank() }.take(after).forEach {
-                    Text(it.line, color = ink.copy(alpha = 0.6f), fontFamily = family, fontWeight = weight, fontSize = (size * 0.62f).sp, lineHeight = (size * 0.8f).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(it.line, color = ink.copy(alpha = 0.6f), fontFamily = family, fontWeight = weight, fontSize = (words * 0.62f).sp, lineHeight = (words * 0.8f).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

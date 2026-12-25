@@ -633,4 +633,25 @@
     <string name="settings_quick_theme_custom">Personnalisé</string>
     <string name="mini_player_connecting_device">Connexion à l’appareil…</string>
     <string name="mini_player_cd_cover">Pochette de %1$s</string>
+    <string name="lyrics_text_size">Taille du texte</string>
+    <string name="settings_lyrics_spacing_title">Espacement des lignes</string>
+    <string name="settings_lyrics_spacing_subtitle">L’espace entre les lignes des paroles</string>
+    <string name="settings_lyrics_spacing_close">Serré</string>
+    <string name="settings_lyrics_spacing_normal">Normal</string>
+    <string name="settings_lyrics_spacing_wide">Large</string>
+    <string name="settings_lyrics_blur_title">Flouter les autres lignes</string>
+    <string name="settings_lyrics_blur_subtitle">Adoucit les lignes qui ne sont pas chantées</string>
+    <string name="settings_lyrics_blur_off">Désactivé tant que « Désactiver le flou » est activé</string>
+    <string name="lyrics_tap_in_time">Taper en rythme</string>
+    <string name="lyrics_tap_key">Tap</string>
+    <string name="lyrics_tap_now">Tapez maintenant</string>
+    <string name="lyrics_tap_wait">Tapez quand vous entendez : « %1$s »</string>
+    <string name="lyrics_tap_paused">Lancez d’abord la lecture</string>
+    <string name="lyrics_tap_no_timing">Ces paroles n’ont pas de minutage</string>
+    <string name="lyrics_tap_done">Décalage réglé sur %1$s</string>
+    <string name="lyrics_tap_no_lines">Plus aucune ligne à venir. Revenez un peu en arrière pour continuer.</string>
+    <plurals name="lyrics_tap_left">
+        <item quantity="one">Encore %1$d fois</item>
+        <item quantity="other">Encore %1$d fois</item>
+    </plurals>
 </resources>

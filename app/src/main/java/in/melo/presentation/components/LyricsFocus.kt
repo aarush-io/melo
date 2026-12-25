@@ -367,6 +367,10 @@ fun SyncedLyricsList(
     blurStrength: Float = BaseBlurStrength,
     /** Whether the sung line gives off light. It is made of blur, so it goes with the app's blur. */
     glowEnabled: Boolean = true,
+    /** The size of the words beside their usual one; [textStyle] has it already, what stands under a line does not. */
+    textScale: Float = 1f,
+    /** The space over and under each line. */
+    lineRoom: Dp = 2.dp,
     reducedMotion: Boolean = false,
     lyricsAlignment: String = "left",
     showTranslation: Boolean = true,
@@ -474,6 +478,18 @@ fun SyncedLyricsList(
             animateToSnapIndex(listState, snapperLayoutInfo, target, spec)
         }
 
+        // Lines of another size move the sung one off its place; once they are laid out it goes back.
+        val settledSize = remember { mutableStateOf(textScale to lineRoom) }
+        LaunchedEffect(textScale, lineRoom) {
+            if (settledSize.value == textScale to lineRoom) return@LaunchedEffect
+            settledSize.value = textScale to lineRoom
+            repeat(2) { withFrameNanos { } }
+            if (aligned && !browsing && !picking && focusLine in lines.indices) {
+                if (listState.layoutInfo.visibleItemsInfo.none { it.index == focusLine }) listState.scrollToItem(focusLine)
+                snapToSnapIndex(listState, snapperLayoutInfo, focusLine)
+            }
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
@@ -513,6 +529,8 @@ fun SyncedLyricsList(
                         picking = picking,
                         ink = ink,
                         style = textStyle,
+                        textScale = textScale,
+                        lineRoom = lineRoom,
                         lyricsAlignment = lyricsAlignment,
                         showTranslation = showTranslation,
                         modifier = stagger.fillMaxWidth().testTag("synced_line_${line.time}"),
@@ -548,6 +566,8 @@ private fun FocusedLyricRow(
     lyricsAlignment: String,
     showTranslation: Boolean,
     modifier: Modifier = Modifier,
+    textScale: Float = 1f,
+    lineRoom: Dp = 2.dp,
     glowing: Boolean = true,
     picked: Boolean = false,
     picking: Boolean = false,
@@ -585,8 +605,8 @@ private fun FocusedLyricRow(
         "right" -> Alignment.End
         else -> Alignment.Start
     }
-    val subStyle = remember(style) {
-        style.copy(fontSize = MeloTextSize.Heading, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
+    val subStyle = remember(style, textScale) {
+        style.copy(fontSize = MeloTextSize.Heading * textScale, lineHeight = 25.sp * textScale, fontWeight = FontWeight.Bold)
     }
 
     if (`in`.melo.ui.theme.isBrutalDesign()) {
@@ -603,7 +623,7 @@ private fun FocusedLyricRow(
             modifier
                 .background(paint.ground)
                 .combinedClickable(interaction, indication = null, onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = 6.dp, vertical = 2.dp),
+                .padding(horizontal = 6.dp, vertical = lineRoom),
             horizontalAlignment = horizontal,
         ) {
             if (sung && !pressed) SweptText(swept, clock, style, paint.words, textAlign, room = GlowRoom, waiting = paint.waiting, still = true)
@@ -635,7 +655,7 @@ private fun FocusedLyricRow(
                 onLongClick = onLongClick,
             )
             // The line's own glow room makes up the rest of the row's padding.
-            .padding(vertical = 2.dp),
+            .padding(vertical = lineRoom),
         horizontalAlignment = horizontal,
     ) {
         SweptText(

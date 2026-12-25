@@ -631,4 +631,25 @@
     <string name="settings_quick_theme_custom">Eigenes</string>
     <string name="mini_player_connecting_device">Verbindung mit dem Gerät…</string>
     <string name="mini_player_cd_cover">Cover von %1$s</string>
+    <string name="lyrics_text_size">Textgröße</string>
+    <string name="settings_lyrics_spacing_title">Zeilenabstand</string>
+    <string name="settings_lyrics_spacing_subtitle">Wie viel Platz zwischen den Songtextzeilen ist</string>
+    <string name="settings_lyrics_spacing_close">Eng</string>
+    <string name="settings_lyrics_spacing_normal">Normal</string>
+    <string name="settings_lyrics_spacing_wide">Weit</string>
+    <string name="settings_lyrics_blur_title">Andere Zeilen unscharf</string>
+    <string name="settings_lyrics_blur_subtitle">Zeichnet die Zeilen weich, die gerade nicht gesungen werden</string>
+    <string name="settings_lyrics_blur_off">Aus, solange „Unschärfe deaktivieren“ an ist</string>
+    <string name="lyrics_tap_in_time">Im Takt tippen</string>
+    <string name="lyrics_tap_key">Tipp</string>
+    <string name="lyrics_tap_now">Jetzt tippen</string>
+    <string name="lyrics_tap_wait">Tippe, wenn du hörst: „%1$s“</string>
+    <string name="lyrics_tap_paused">Starte erst die Wiedergabe</string>
+    <string name="lyrics_tap_no_timing">Dieser Songtext hat keine Zeitangaben</string>
+    <string name="lyrics_tap_done">Versatz auf %1$s gesetzt</string>
+    <string name="lyrics_tap_no_lines">Es kommen keine Zeilen mehr. Spule etwas zurück, um weiterzumachen.</string>
+    <plurals name="lyrics_tap_left">
+        <item quantity="one">Noch %1$d Mal tippen</item>
+        <item quantity="other">Noch %1$d Mal tippen</item>
+    </plurals>
 </resources>

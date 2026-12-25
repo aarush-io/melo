@@ -1028,6 +1028,33 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
             SwitchSettingItem(stringResource(R.string.settings_tap_bg_closes_title), stringResource(R.string.settings_tap_bg_closes_subtitle), s.tapBackgroundClosesPlayer, { v -> update { it.copy(tapBackgroundClosesPlayer = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_touch_app_24), null, tint = MaterialTheme.colorScheme.secondary) })
         }
         SettingsSection(title = stringResource(R.string.settings_lyrics_screen_section)) {
+            SliderSettingsItem(
+                label = stringResource(R.string.lyrics_text_size),
+                value = s.lyricsTextScale.toFloat(),
+                valueRange = `in`.melo.data.preferences.LYRICS_TEXT_MIN.toFloat()..`in`.melo.data.preferences.LYRICS_TEXT_MAX.toFloat(),
+                steps = `in`.melo.presentation.components.LyricsTextStops,
+                onValueChange = { v -> `in`.melo.data.preferences.lyricsTextStep(v).let { size -> if (size != s.lyricsTextScale) update { it.copy(lyricsTextScale = size) } } },
+                valueText = { "${it.roundToInt()}%" },
+            )
+            ThemeSelectorItem(
+                label = stringResource(R.string.settings_lyrics_spacing_title),
+                description = stringResource(R.string.settings_lyrics_spacing_subtitle),
+                options = mapOf(
+                    `in`.melo.data.preferences.LYRICS_SPACING_CLOSE to stringResource(R.string.settings_lyrics_spacing_close),
+                    `in`.melo.data.preferences.LYRICS_SPACING_NORMAL to stringResource(R.string.settings_lyrics_spacing_normal),
+                    `in`.melo.data.preferences.LYRICS_SPACING_WIDE to stringResource(R.string.settings_lyrics_spacing_wide),
+                ),
+                selectedKey = s.lyricsSpacing,
+                onSelectionChanged = { key -> update { it.copy(lyricsSpacing = key) } },
+                leadingIcon = { Icon(MeloIcons.FormatAlignLeft, null, tint = MaterialTheme.colorScheme.secondary) },
+            )
+            // Neo-Brutalism's lines are never blurred, so there is nothing to switch.
+            if (s.designSystem != AppSettings.DESIGN_BRUTAL) SwitchSettingItem(
+                stringResource(R.string.settings_lyrics_blur_title),
+                stringResource(if (s.disableBlur) R.string.settings_lyrics_blur_off else R.string.settings_lyrics_blur_subtitle),
+                s.lyricsBlur && !s.disableBlur, { v -> update { it.copy(lyricsBlur = v) } },
+                leadingIcon = { Icon(MeloIcons.Gradient, null, tint = MaterialTheme.colorScheme.secondary) }, enabled = !s.disableBlur,
+            )
             SwitchSettingItem(stringResource(R.string.settings_immersive_lyrics_title), stringResource(R.string.settings_immersive_lyrics_subtitle), s.immersiveLyrics, { v -> update { it.copy(immersiveLyrics = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_lyrics_24), null, tint = MaterialTheme.colorScheme.secondary) })
             ThemeSelectorItem(
                 label = stringResource(R.string.lyrics_latin_title),
