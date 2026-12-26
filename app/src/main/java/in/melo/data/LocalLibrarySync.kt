@@ -83,7 +83,8 @@ class LocalLibrarySync(
     /** Each folder playlist takes its folder's files as they are now, less what the exclusions hide. */
     private suspend fun syncFolderPlaylists(scan: LocalScan) {
         val links = prefs.prefs.value.folderLinks
-        if (links.isEmpty()) return
+        // Without the audio permission every folder reads as empty, which says nothing about its files.
+        if (links.isEmpty() || !library.hasPermission()) return
         val shown = scan.tracks.mapTo(HashSet(), Music::id)
         links.forEach { (id, link) ->
             val playlist = playlists.get(id)
