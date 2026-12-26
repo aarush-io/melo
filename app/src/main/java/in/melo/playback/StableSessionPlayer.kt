@@ -97,6 +97,9 @@ internal class StableSessionPlayer(
 
     @Volatile var gate: CommandGate? = null
 
+    /** A speed a controller asked for, such as a car or an assistant. */
+    var onSpeedChosen: ((Float) -> Unit)? = null
+
     private fun allowed(command: Int, playWhenReady: Boolean = false) = gate?.allows(command, playWhenReady) != false
 
     /** The deck the session is on right now. */
@@ -240,7 +243,8 @@ internal class StableSessionPlayer(
 
     override fun handleSetPlaybackParameters(parameters: PlaybackParameters): ListenableFuture<*> {
         if (!allowed(Player.COMMAND_SET_SPEED_AND_PITCH)) return done()
-        delegate.playbackParameters = parameters
+        // Not written to the deck: the speed belongs to what plays, and the decks are kept on it.
+        onSpeedChosen?.invoke(parameters.speed)
         return done()
     }
 

@@ -69,23 +69,25 @@ internal fun ActionRow(
     value: String? = null,
     tint: Color? = null,
     enabled: Boolean = true,
+    /** Why a row that is not [enabled] can't be used, in a second line. */
+    reason: String? = null,
     onClick: () -> Unit,
 ) {
     if (`in`.melo.ui.theme.isBrutalDesign()) {
         `in`.melo.presentation.brutal.BrutalActionRow(
-            icon, label, value, red = icon == `in`.melo.presentation.icons.MeloIcons.Delete, enabled = enabled,
+            icon, label, value, red = icon == `in`.melo.presentation.icons.MeloIcons.Delete, enabled = enabled, reason = reason,
             minHeight = if (LocalMenuRows.current) 48.dp else 52.dp, onClick = onClick,
         )
         return
     }
     val alpha = if (enabled) 1f else 0.4f
     if (LocalMenuRows.current) {
-        MenuRow(icon, label, value, tint, alpha, enabled, onClick)
+        MenuRow(icon, label, value, tint, alpha, enabled, reason, onClick)
         return
     }
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         val tone = if (tint != null) `in`.melo.presentation.material.GoogleTone.PRIMARY else `in`.melo.presentation.material.GoogleTone.NEUTRAL
-        `in`.melo.presentation.material.GoogleActionRow(icon, label, value, tone, enabled, onClick)
+        `in`.melo.presentation.material.GoogleActionRow(icon, label, value, tone, enabled, reason, onClick)
         return
     }
     val foreground = MaterialTheme.colorScheme.onSurface
@@ -98,13 +100,15 @@ internal fun ActionRow(
     ) {
         Icon(icon, contentDescription = null, tint = (tint ?: foreground).copy(alpha = alpha), modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(18.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = foreground.copy(alpha = alpha),
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = foreground.copy(alpha = alpha),
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (reason != null) Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (value != null) {
             Spacer(Modifier.width(12.dp))
             Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary.copy(alpha = alpha), maxLines = 1)
@@ -114,7 +118,7 @@ internal fun ActionRow(
 
 /** A row of the popover: the glyph in a fixed column, then the label, a rounded wash while pressed. */
 @Composable
-private fun MenuRow(icon: ImageVector, label: String, value: String?, tint: Color?, alpha: Float, enabled: Boolean, onClick: () -> Unit) {
+private fun MenuRow(icon: ImageVector, label: String, value: String?, tint: Color?, alpha: Float, enabled: Boolean, reason: String?, onClick: () -> Unit) {
     val colors = meloMenuColors()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -134,14 +138,16 @@ private fun MenuRow(icon: ImageVector, label: String, value: String?, tint: Colo
             Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
         Text(
             text = label,
             color = (if (tint == null) colors.label else colors.label).copy(alpha = alpha),
             style = if (`in`.melo.ui.theme.isMaterialDesign()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyLarge.copy(fontSize = MeloTextSize.Title, lineHeight = 21.sp, letterSpacing = (-0.3).sp),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
         )
+        if (reason != null) Text(reason, style = MaterialTheme.typography.bodySmall, color = colors.secondaryLabel)
+        }
         if (value != null) {
             Spacer(Modifier.width(12.dp))
             Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary.copy(alpha = alpha), maxLines = 1)

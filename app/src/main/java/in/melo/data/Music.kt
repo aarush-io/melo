@@ -36,6 +36,8 @@ data class Music(
     val isVideo: Boolean = false,
     /** Picked on search's Videos tab, so it plays as the video; any other video plays as its song when it has one. */
     val playAsVideo: Boolean = false,
+    /** The podcast an episode was opened from, for its speed; null for music. */
+    val showId: String? = null,
 )
 
 /**

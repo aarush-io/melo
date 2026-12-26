@@ -654,4 +654,26 @@
         <item quantity="one">%1$d toque más</item>
         <item quantity="other">%1$d toques más</item>
     </plurals>
+    <string name="speed_title">Velocidad</string>
+    <string name="speed_spoken">%1$s veces</string>
+    <string name="speed_slower">Más lento</string>
+    <string name="speed_faster">Más rápido</string>
+    <string name="speed_applies_to">Se aplica a</string>
+    <string name="speed_this_show">Este programa</string>
+    <string name="speed_all_podcasts">Todos los pódcasts</string>
+    <string name="speed_this_book">Este libro</string>
+    <string name="speed_all_podcasts_books">Pódcasts y libros</string>
+    <string name="speed_skip_silence">Saltar silencios</string>
+    <string name="speed_skip_silence_note">Acorta los silencios. Funciona con el altavoz del teléfono y la mayoría de los auriculares.</string>
+    <string name="speed_skip_silence_unavailable">No disponible con tus auriculares o ajuste de salida actuales</string>
+    <string name="speed_reset">Volver a 1×</string>
+    <string name="speed_off_bit_perfect">No disponible con la salida bit-perfect activada</string>
+    <string name="speed_off_room">Todos escuchan juntos a 1×</string>
+    <string name="speed_off_casting">No disponible al transmitir a otro dispositivo</string>
+    <string name="queue_cd_speed">Velocidad, %1$s veces</string>
+    <string name="settings_music_speed_title">Velocidad de la música</string>
+    <string name="settings_music_speed_note">Toda la música suena a esta velocidad. También puedes cambiarla en el menú del reproductor.</string>
+    <string name="settings_podcast_speed_title">Velocidad de los pódcasts</string>
+    <string name="settings_podcast_speed_note">También para audiolibros. Un programa con velocidad propia la conserva.</string>
+    <string name="settings_skip_silence_subtitle">Acorta los silencios en canciones y pódcasts. Funciona con el altavoz del teléfono y la mayoría de los auriculares. No hace nada con la salida de 32 bits, algunos auriculares Bluetooth de alta calidad, la salida bit-perfect, al transmitir a otro dispositivo ni al escuchar juntos.</string>
 </resources>

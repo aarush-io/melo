@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -119,11 +120,17 @@ internal fun BrutalQueueTools(
     timerOn: Boolean,
     onRefresh: () -> Unit,
     onTimer: () -> Unit,
+    speed: Int,
+    onSpeed: () -> Unit,
     onClear: () -> Unit,
 ) = BrutalKeys {
     if (canRefresh) BrutalKey(onRefresh, enabled = !refreshing, description = stringResource(R.string.queue_cd_refresh_recommendations)) {
         if (refreshing) BrutalSpinner(Modifier.size(20.dp)) else Icon(MeloIcons.Refresh, null, Modifier.size(22.dp))
     }
+    if (speed != `in`.melo.data.preferences.SPEED_NORMAL) BrutalKey(
+        onSpeed, Modifier.width(56.dp), fill = BrutalFill.CHOSEN,
+        description = stringResource(R.string.queue_cd_speed, `in`.melo.data.preferences.speedNumber(speed, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])),
+    ) { NarrowingText(`in`.melo.presentation.components.speedLabel(speed), MaterialTheme.typography.titleSmall, Modifier.padding(horizontal = 2.dp), twoLines = false) }
     BrutalIconKey(
         MeloIcons.Timer, stringResource(R.string.queue_cd_sleep_timer_action), onTimer,
         fill = if (timerOn) BrutalFill.CHOSEN else BrutalFill.CELL, chosen = timerOn,

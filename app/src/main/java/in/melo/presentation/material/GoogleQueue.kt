@@ -84,6 +84,8 @@ internal fun GoogleQueueBar(
     onLocate: () -> Unit,
     onRefresh: () -> Unit,
     onTimer: () -> Unit,
+    speed: Int,
+    onSpeed: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,6 +103,7 @@ internal fun GoogleQueueBar(
                 if (refreshing) MeloSpinner(Modifier.size(20.dp)) else Icon(MeloIcons.Refresh, null, tint = scheme.onSurfaceVariant)
             }
         }
+        if (speed != `in`.melo.data.preferences.SPEED_NORMAL) `in`.melo.presentation.components.SpeedPill(speed, onSpeed)
         IconButton(
             onTimer,
             colors = if (timerOn) IconButtonDefaults.iconButtonColors(scheme.primary, scheme.onPrimary)

@@ -129,6 +129,10 @@ fun SongInfoBottomSheet(
     /** The sleep timer, with its running value, from the player. */
     sleepTimerPage: (@Composable (close: () -> Unit) -> Unit)? = null,
     sleepTimerValue: String? = null,
+    /** The playing track's speed, and why it can't be changed when it can't. */
+    speedPage: (@Composable () -> Unit)? = null,
+    speedValue: String? = null,
+    speedOff: String? = null,
     onAudioEffects: (() -> Unit)? = null,
     /** The lyrics offset controls, shown in place of the rows; null off the playing track. */
     lyricsOffsetPage: (@Composable () -> Unit)? = null,
@@ -323,6 +327,9 @@ fun SongInfoBottomSheet(
             }
             ActionRow(MeloIcons.Tag, stringResource(R.string.song_menu_info)) { page = PAGE_INFO }
             sleepTimerPage?.let { ActionRow(MeloIcons.Timer, stringResource(R.string.sleep_timer_title), value = sleepTimerValue) { page = PAGE_TIMER } }
+            speedPage?.let {
+                ActionRow(MeloIcons.Speed, stringResource(R.string.speed_title), value = speedValue, enabled = speedOff == null, reason = speedOff) { page = PAGE_SPEED }
+            }
             onAudioEffects?.let { open -> ActionRow(MeloIcons.Tune, stringResource(R.string.song_menu_audio_effects)) { onDismiss(); open() } }
             lyricsOffsetPage?.let { ActionRow(MeloIcons.Lyrics, stringResource(R.string.song_menu_lyrics_offset)) { page = PAGE_LYRICS } }
             if (preferredCanvas != null || onResetLyrics != null) {
@@ -379,6 +386,7 @@ fun SongInfoBottomSheet(
                     PAGE_TIMER -> MenuSubPage(stringResource(R.string.sleep_timer_title), null, { page = PAGE_ROWS }) {
                         IntrinsicFree { sleepTimerPage?.invoke { page = PAGE_ROWS; onDismiss() } }
                     }
+                    PAGE_SPEED -> MenuSubPage(stringResource(R.string.speed_title), null, { page = PAGE_ROWS }) { IntrinsicFree { speedPage?.invoke() } }
                     PAGE_LYRICS -> MenuSubPage(stringResource(R.string.song_menu_lyrics_offset), null, { page = PAGE_ROWS }) {
                         Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { lyricsOffsetPage?.invoke() }
                     }
@@ -1007,6 +1015,7 @@ private const val PAGE_INFO = 1
 private const val PAGE_FIXES = 2
 private const val PAGE_LYRICS = 3
 private const val PAGE_TIMER = 4
+private const val PAGE_SPEED = 5
 
 /** A page that takes the place of the rows: a back arrow and title over a hairline, Back returns to the rows. */
 @Composable

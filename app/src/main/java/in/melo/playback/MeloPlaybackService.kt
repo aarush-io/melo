@@ -26,6 +26,7 @@ import `in`.melo.playback.audio.PcmEncoding
 import `in`.melo.playback.audio.SourceDescriptor
 import `in`.melo.playback.audio.bluetooth.BluetoothAudioTracker
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import android.app.PendingIntent
@@ -52,6 +53,8 @@ import `in`.melo.data.MusicSource
 import `in`.melo.data.musicSourceOf
 import `in`.melo.data.UsageAnalytics
 import `in`.melo.data.preferences.SettingsStore
+import `in`.melo.data.preferences.speedStep
+import `in`.melo.data.preferences.withSpeed
 import `in`.melo.data.settings.BitPerfectMode
 import `in`.melo.data.settings.BitPerfectSettings
 import `in`.melo.playback.audio.bitperfect.AndroidIdleReleaseScheduler
@@ -134,8 +137,12 @@ class MeloPlaybackService : MediaLibraryService() {
             eventTime: AnalyticsListener.EventTime, decoderName: String,
             initializedTimestampMs: Long, initializationDurationMs: Long,
         ) = AudioOutputStatus.publishDecoder(decoderName)
-        override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) =
+        override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig)
+        {
             AudioOutputStatus.publishAudioTrack(audioTrackConfig.encoding, audioTrackConfig.sampleRate, audioTrackConfig.bufferSize)
+            // Float output turned it off; the listener still wants it once the output is 16-bit again.
+            if (audioTrackConfig.encoding == C.ENCODING_PCM_16BIT) crossfade?.applySkipSilence()
+        }
     }
 
     override fun onCreate() {
@@ -163,6 +170,7 @@ class MeloPlaybackService : MediaLibraryService() {
         val player = StableSessionPlayer(sessionPlayer)
         facade = player
         controller.start()
+        followSpeed(player)
         // Buffering between tracks is still listening: count the intent to play, not only sound.
         fun updateListening() = `in`.melo.data.MeloTelemetry.setPlaying(player.isPlaying ||
             (player.playWhenReady && player.playbackState == androidx.media3.common.Player.STATE_BUFFERING))
@@ -354,6 +362,34 @@ class MeloPlaybackService : MediaLibraryService() {
             }
         })
     }
+
+    /**
+     * Keeps the decks on the speed chosen for what they play, and the lyrics' clock on the playing
+     * track's. Before every other listener, so that they find the new track's speed.
+     */
+    private fun followSpeed(player: StableSessionPlayer) {
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                `in`.melo.data.settings.MixSettings.playbackSpeed.value = PlaybackSpeed.of(this@MeloPlaybackService, mediaItem)
+            }
+        })
+        player.onSpeedChosen = { speed ->
+            val show = player.currentMediaItem?.show
+            if (PlaybackSpeed.holdNow() == null) SettingsStore.get(this).update { it.withSpeed(show, speedStep(speed * 100f, show != null)) }
+        }
+        effectsScope.launch {
+            combine(SettingsStore.get(this@MeloPlaybackService).settings, PlaybackSpeed.hold) { s, hold ->
+                listOf(s.musicSpeed, s.podcastSpeed, s.showSpeeds, s.skipSilence, hold)
+            }.distinctUntilChanged().collect { applySpeed() }
+        }
+    }
+
+    private fun applySpeed() {
+        `in`.melo.data.settings.MixSettings.playbackSpeed.value = PlaybackSpeed.of(this, facade?.currentMediaItem)
+        crossfade?.applyPlaybackSpeed()
+        crossfade?.applySkipSilence()
+    }
+
     /**
      * Pauses when the sleep timer runs out, the last seconds faded down, or as the last song it
      * allows ends. The player pauses that song at its very end, so none of the next one is heard.
@@ -687,7 +723,6 @@ class MeloPlaybackService : MediaLibraryService() {
         val position = oldActive.currentPosition.coerceAtLeast(0L)
         val playWhenReady = oldActive.playWhenReady
         val repeatMode = oldActive.repeatMode
-        val parameters = oldActive.playbackParameters
         val pauseAtEnd = oldActive.pauseAtEndOfMediaItems
 
         oldActive.playWhenReady = false
@@ -706,7 +741,6 @@ class MeloPlaybackService : MediaLibraryService() {
         spare = newSpare
         applyPreload(SettingsStore.get(this).settings.value.preloadUpcomingTracks)
         newActive.repeatMode = repeatMode
-        newActive.playbackParameters = parameters
         newActive.pauseAtEndOfMediaItems = pauseAtEnd
         if (items.isNotEmpty()) newActive.setMediaItems(items, index, position)
         newActive.addAnalyticsListener(PlaybackDiagnostics)
@@ -716,6 +750,8 @@ class MeloPlaybackService : MediaLibraryService() {
         val controller = createCrossfadeController()
         crossfade = controller
         controller.start()
+        controller.applyPlaybackSpeed()
+        controller.applySkipSilence()
         facade?.switchTo(MixSessionPlayer(newActive, controller))
         EqualizerRuntime.setAudioSessionId(newActive.audioSessionId)
         pipelineTracker?.follow()
@@ -776,6 +812,8 @@ class MeloPlaybackService : MediaLibraryService() {
             standby = { requireNotNull(spare) },
             onHandoff = { outgoing, incoming, kind -> adoptPlayer(outgoing, incoming, kind) },
             analysisFor = { item -> tracks.analysisFor(item.mediaId) },
+            speedFor = { item -> PlaybackSpeed.of(this, item) },
+            skipSilence = { PlaybackSpeed.skipsSilence(this) },
             requestAnalysis = { item, durationMs ->
                 item.localConfiguration?.uri?.let { uri -> tracks.request(item.mediaId, uri, durationMs / 1000.0) }
             },

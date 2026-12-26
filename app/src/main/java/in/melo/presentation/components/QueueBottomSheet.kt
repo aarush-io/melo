@@ -234,6 +234,7 @@ fun QueueBottomSheet(
     val google = `in`.melo.ui.theme.isMaterialDesign()
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
     var showTimerOptions by rememberSaveable { mutableStateOf(false) }
+    var showSpeed by rememberSaveable { mutableStateOf(false) }
     var showClearQueueDialog by remember { mutableStateOf(false) }
     // Hoist resource strings at composition time so they react to locale changes
     // and can be safely captured in onClick lambdas.
@@ -243,6 +244,7 @@ fun QueueBottomSheet(
     LaunchedEffect(isVisible) {
         if (!isVisible) {
             showTimerOptions = false
+            showSpeed = false
             showClearQueueDialog = false
         }
     }
@@ -256,6 +258,8 @@ fun QueueBottomSheet(
             queue.indexOfFirst { it.id == currentSongId }
         }
     }
+
+    val speed = rememberSpeedOf(queue.getOrNull(currentSongIndex))
 
     // Read show queue history preference
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
@@ -1052,6 +1056,8 @@ fun QueueBottomSheet(
                             onLocate = locate,
                             onRefresh = { viewModel.refreshRecommendations() },
                             onTimer = { showTimerOptions = true },
+                            speed = speed,
+                            onSpeed = { showSpeed = true },
                             onClear = { showClearQueueDialog = true },
                             modifier = directSheetDragModifier,
                         )
@@ -1088,6 +1094,8 @@ fun QueueBottomSheet(
                             timerOn = activeTimerValueDisplay.value != null,
                             onRefresh = { viewModel.refreshRecommendations() },
                             onTimer = { showTimerOptions = true },
+                            speed = speed,
+                            onSpeed = { showSpeed = true },
                             onClear = { showClearQueueDialog = true },
                         )
                     }
@@ -1125,6 +1133,8 @@ fun QueueBottomSheet(
                     onSongOptions = { nowPlaying?.let(onSongInfoClick) },
                     onRefreshRecommendations = { viewModel.refreshRecommendations() },
                     onTimerClick = { showTimerOptions = true },
+                    speed = speed,
+                    onSpeedClick = { showSpeed = true },
                     onClear = { showClearQueueDialog = true },
                     onBackToPlayer = onDismiss,
                     onLocateCurrentSong = locate,
@@ -1184,6 +1194,8 @@ fun QueueBottomSheet(
                 }
             }
         }
+
+        if (showSpeed) queue.getOrNull(currentSongIndex)?.let { SpeedSheet(it) { showSpeed = false } }
 
         if (showTimerOptions) {
             val playCountValue by viewModel.playCount.collectAsStateWithLifecycle()
@@ -1364,6 +1376,8 @@ private fun QueueHeaderSection(
     onSongOptions: () -> Unit,
     onRefreshRecommendations: () -> Unit,
     onTimerClick: () -> Unit,
+    speed: Int,
+    onSpeedClick: () -> Unit,
     onClear: () -> Unit,
     onLocateCurrentSong: () -> Unit = {},
     onBackToPlayer: () -> Unit = {},
@@ -1479,6 +1493,7 @@ private fun QueueHeaderSection(
                     }
                 }
             }
+            if (speed != `in`.melo.data.preferences.SPEED_NORMAL) SpeedPill(speed, onSpeedClick)
             `in`.melo.presentation.components.MeloRowIconButton(onClick = onTimerClick) {
                 Icon(
                     MeloIcons.Timer,

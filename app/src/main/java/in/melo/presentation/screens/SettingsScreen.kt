@@ -651,6 +651,9 @@ private fun PlaybackSettings(model: MeloModel, navController: NavHostController)
                 onClick = { navController.navigateSafely(Screen.Equalizer.route) },
                 trailingIcon = { SettingsChevron() },
             )
+            SpeedSetting(R.string.settings_music_speed_title, R.string.settings_music_speed_note, MeloIcons.Speed, s.musicSpeed, show = false) { v -> update { it.copy(musicSpeed = v) } }
+            SpeedSetting(R.string.settings_podcast_speed_title, R.string.settings_podcast_speed_note, MeloIcons.PodcastSpeed, s.podcastSpeed, show = true) { v -> update { it.copy(podcastSpeed = v) } }
+            SwitchSettingItem(stringResource(R.string.speed_skip_silence), stringResource(R.string.settings_skip_silence_subtitle), s.skipSilence, { v -> update { it.copy(skipSilence = v) } }, leadingIcon = { Icon(MeloIcons.SkipSilence, null, tint = MaterialTheme.colorScheme.secondary) })
             SwitchSettingItem(stringResource(R.string.settings_normalization_title), stringResource(R.string.settings_normalization_subtitle), s.audioNormalization, { v -> update { it.copy(audioNormalization = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_volume_down_24), null, tint = MaterialTheme.colorScheme.secondary) })
             ThemeSelectorItem(
                 label = stringResource(R.string.settings_output_precision_title),
@@ -684,6 +687,17 @@ private fun PlaybackSettings(model: MeloModel, navController: NavHostController)
         }
     }
 }
+
+/** A speed to start at, of the ones offered; one set by hand in the player joins them. */
+@Composable
+private fun SpeedSetting(title: Int, note: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, value: Int, show: Boolean, onChange: (Int) -> Unit) = ThemeSelectorItem(
+    label = stringResource(title),
+    description = stringResource(note),
+    options = (`in`.melo.data.preferences.speedPresets(show) + value).distinct().sorted().associate { it.toString() to `in`.melo.presentation.components.speedLabel(it) },
+    selectedKey = value.toString(),
+    onSelectionChanged = { key -> onChange(key.toInt()) },
+    leadingIcon = { Icon(icon, null, tint = MaterialTheme.colorScheme.secondary) },
+)
 
 /** The icon a tab wears on the navigation bar. */
 private fun navTabIcon(tab: String): Int = when (tab) {

@@ -220,6 +220,8 @@ internal fun UnifiedPlayerSongInfoLayer(
         val automix by `in`.melo.data.settings.MixSettings.smartFadeEnabled.collectAsStateWithLifecycle()
         val settingsStore = `in`.melo.data.preferences.SettingsStore.get(androidx.compose.ui.platform.LocalContext.current)
         val settings by settingsStore.settings.collectAsStateWithLifecycle()
+        val speed = rememberSpeedOf(liveSong)
+        val speedHold = rememberSpeedHold()
         MaterialTheme(
             colorScheme = albumColorScheme,
             typography = MaterialTheme.typography,
@@ -272,6 +274,9 @@ internal fun UnifiedPlayerSongInfoLayer(
                     )
                 },
                 sleepTimerValue = timerValue,
+                speedPage = if (playing.currentSong?.id == liveSong.id) ({ SpeedPanel(liveSong) }) else null,
+                speedValue = if (speedHold == null) speedLabel(speed) else null,
+                speedOff = speedHoldReason(speedHold),
                 onAudioEffects = { showAudioEffects = true },
                 lyricsOffsetPage = if (playing.currentSong?.id == liveSong.id) ({
                     val offset by playerViewModel.lyricsSyncOffset.collectAsStateWithLifecycle()

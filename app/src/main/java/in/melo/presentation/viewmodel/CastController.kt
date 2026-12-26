@@ -287,6 +287,7 @@ class CastController private constructor(
         remote.addProgressListener(progress, 1000L)
         youTubeOnly.clear()
         mutableRemoteActive.value = true
+        `in`.melo.playback.PlaybackSpeed.casting.value = true
         val state = model.player.state.value
         model.player.pause()
         // A receiver already playing one of Melo's tracks is picked up where it is; the track is loaded
@@ -328,6 +329,7 @@ class CastController private constructor(
         sent.clear()
         if (mutableRemoteActive.value) {
             mutableRemoteActive.value = false
+            `in`.melo.playback.PlaybackSpeed.casting.value = false
             mutableRemote.value = null
             // Playback comes back to the phone where the receiver stopped, paused.
             if (last != null) {

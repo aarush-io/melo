@@ -654,4 +654,26 @@
         <item quantity="one">Mais %1$d toque</item>
         <item quantity="other">Mais %1$d toques</item>
     </plurals>
+    <string name="speed_title">Velocidade</string>
+    <string name="speed_spoken">%1$s vezes</string>
+    <string name="speed_slower">Mais devagar</string>
+    <string name="speed_faster">Mais rápido</string>
+    <string name="speed_applies_to">Vale para</string>
+    <string name="speed_this_show">Este programa</string>
+    <string name="speed_all_podcasts">Todos os podcasts</string>
+    <string name="speed_this_book">Este livro</string>
+    <string name="speed_all_podcasts_books">Podcasts e livros</string>
+    <string name="speed_skip_silence">Pular silêncio</string>
+    <string name="speed_skip_silence_note">Encurta os silêncios. Funciona no alto-falante do celular e na maioria dos fones.</string>
+    <string name="speed_skip_silence_unavailable">Não disponível com seus fones ou ajuste de saída atuais</string>
+    <string name="speed_reset">Voltar para 1×</string>
+    <string name="speed_off_bit_perfect">Não disponível com a saída bit-perfect ligada</string>
+    <string name="speed_off_room">Todos ouvem juntos em 1×</string>
+    <string name="speed_off_casting">Não disponível durante a transmissão para outro aparelho</string>
+    <string name="queue_cd_speed">Velocidade, %1$s vezes</string>
+    <string name="settings_music_speed_title">Velocidade da música</string>
+    <string name="settings_music_speed_note">Todas as músicas tocam nesta velocidade. Você também pode mudar no menu do player.</string>
+    <string name="settings_podcast_speed_title">Velocidade dos podcasts</string>
+    <string name="settings_podcast_speed_note">Também vale para audiolivros. Um programa com velocidade própria a mantém.</string>
+    <string name="settings_skip_silence_subtitle">Encurta os silêncios em músicas e podcasts. Funciona no alto-falante do celular e na maioria dos fones. Não tem efeito com a saída de 32 bits, alguns fones Bluetooth de alta qualidade, saída bit-perfect, transmissão para outro aparelho ou ao ouvir junto.</string>
 </resources>

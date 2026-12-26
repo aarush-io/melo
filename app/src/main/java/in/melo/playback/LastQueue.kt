@@ -161,6 +161,7 @@ internal object LastQueue {
         put("quality", track.quality)
         if (track.isVideo) put("isVideo", true)
         if (track.playAsVideo) put("playAsVideo", true)
+        track.showId?.let { put("showId", it) }
         if (queued) put("queued", true)
         if (radio) put("radio", true)
     }
@@ -181,6 +182,7 @@ internal object LastQueue {
                 quality = optString("quality"),
                 isVideo = optBoolean("isVideo"),
                 playAsVideo = optBoolean("playAsVideo"),
+                showId = optString("showId").takeIf(String::isNotBlank),
             ),
             queued = optBoolean("queued"),
             radio = optBoolean("radio"),

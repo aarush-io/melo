@@ -385,7 +385,8 @@ internal fun musicOf(item: MediaItem) = Music(item.mediaId, item.mediaMetadata.t
     durationMs = item.mediaMetadata.extras?.getInt("duration") ?: 0, artwork = item.mediaMetadata.extras?.getInt("artwork") ?: 0,
     album = item.mediaMetadata.extras?.getString("album").orEmpty(), mediaUri = item.mediaMetadata.extras?.getString("mediaUri"),
     quality = item.mediaMetadata.extras?.getString("quality").orEmpty(),
-    isVideo = item.mediaMetadata.extras?.getBoolean(IS_VIDEO) == true, playAsVideo = item.mediaMetadata.extras?.getBoolean(PLAY_AS_VIDEO) == true)
+    isVideo = item.mediaMetadata.extras?.getBoolean(IS_VIDEO) == true, playAsVideo = item.mediaMetadata.extras?.getBoolean(PLAY_AS_VIDEO) == true,
+    showId = item.mediaMetadata.extras?.getString(SHOW_ID))
 
 /** The queue length never expands the prefetch window beyond twenty following tracks. */
 internal fun preloadRange(current: Int, count: Int, following: Int): IntRange =

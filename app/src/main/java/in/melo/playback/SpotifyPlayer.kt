@@ -870,6 +870,7 @@ private fun mediaItem(track: Music, queued: Boolean, ceiling: Long?, load: Strin
                 putString("album", track.album); putString(SUBTITLE, track.subtitle); putString("mediaUri", track.mediaUri); putString("quality", track.quality)
                 if (track.isVideo) putBoolean(IS_VIDEO, true)
                 if (track.playAsVideo) putBoolean(PLAY_AS_VIDEO, true)
+                track.showId?.let { putString(SHOW_ID, it) }
                 if (queued) putBoolean(QUEUED, true)
                 if (load != null) putString(AUTO_LOAD, load)
             }).build()).build()

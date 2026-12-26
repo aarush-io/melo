@@ -654,4 +654,26 @@
         <item quantity="one">Encore %1$d fois</item>
         <item quantity="other">Encore %1$d fois</item>
     </plurals>
+    <string name="speed_title">Vitesse</string>
+    <string name="speed_spoken">%1$s fois</string>
+    <string name="speed_slower">Plus lent</string>
+    <string name="speed_faster">Plus rapide</string>
+    <string name="speed_applies_to">S\'applique à</string>
+    <string name="speed_this_show">Cette émission</string>
+    <string name="speed_all_podcasts">Tous les podcasts</string>
+    <string name="speed_this_book">Ce livre</string>
+    <string name="speed_all_podcasts_books">Podcasts et livres</string>
+    <string name="speed_skip_silence">Sauter les silences</string>
+    <string name="speed_skip_silence_note">Raccourcit les silences. Fonctionne avec le haut-parleur du téléphone et la plupart des casques.</string>
+    <string name="speed_skip_silence_unavailable">Indisponible avec votre casque ou votre réglage de sortie actuel</string>
+    <string name="speed_reset">Revenir à 1×</string>
+    <string name="speed_off_bit_perfect">Indisponible quand la sortie bit-perfect est activée</string>
+    <string name="speed_off_room">Tout le monde écoute ensemble à 1×</string>
+    <string name="speed_off_casting">Indisponible pendant la diffusion sur un autre appareil</string>
+    <string name="queue_cd_speed">Vitesse, %1$s fois</string>
+    <string name="settings_music_speed_title">Vitesse de la musique</string>
+    <string name="settings_music_speed_note">Toute la musique est lue à cette vitesse. Vous pouvez aussi la changer dans le menu du lecteur.</string>
+    <string name="settings_podcast_speed_title">Vitesse des podcasts</string>
+    <string name="settings_podcast_speed_note">Aussi pour les livres audio. Une émission qui a sa propre vitesse la garde.</string>
+    <string name="settings_skip_silence_subtitle">Raccourcit les silences dans les titres et les podcasts. Fonctionne avec le haut-parleur du téléphone et la plupart des casques. Sans effet avec la sortie 32 bits, certains casques Bluetooth haute qualité, la sortie bit-perfect, la diffusion sur un autre appareil ou l\'écoute à plusieurs.</string>
 </resources>

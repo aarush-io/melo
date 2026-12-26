@@ -29,11 +29,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import `in`.melo.R
@@ -42,6 +46,7 @@ import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.sharedui.components.SEGMENT_INNER_CORNER
 import `in`.melo.sharedui.components.SEGMENT_ROW_GAP
 import `in`.melo.sharedui.components.SegmentPlace
+import `in`.melo.ui.theme.MeloAlpha
 
 /**
  * A group of rows that does not know how many it holds, for a sheet whose rows come and go: the
@@ -118,7 +123,18 @@ internal fun GoogleQuickActions(actions: List<GoogleQuickAction>, modifier: Modi
 
 /** An action of a sheet; what it is set to, or leads to, on its second line. */
 @Composable
-internal fun GoogleActionRow(icon: ImageVector, label: String, value: String?, tone: GoogleTone, enabled: Boolean, onClick: () -> Unit) {
+internal fun GoogleActionRow(icon: ImageVector, label: String, value: String?, tone: GoogleTone, enabled: Boolean, reason: String? = null, onClick: () -> Unit) {
+    // Only the name is dimmed: the reason under it is what there is to read.
+    if (!enabled && reason != null) {
+        GoogleRow(Modifier.semantics(mergeDescendants = true) { disabled() }, endPadding = 16.dp) {
+            GoogleIconDisc(tone, Modifier.alpha(MeloAlpha.Disabled)) { Icon(icon, contentDescription = null, Modifier.size(GoogleTokens.IconSmall)) }
+            Column(Modifier.weight(1f)) {
+                Text(label, Modifier.alpha(MeloAlpha.Disabled), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        return
+    }
     GoogleRow(onClick = onClick, enabled = enabled, endPadding = 16.dp) {
         GoogleIconDisc(icon, tone)
         GoogleRowText(label, value, titleLines = 2)

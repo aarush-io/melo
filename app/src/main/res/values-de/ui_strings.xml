@@ -652,4 +652,26 @@
         <item quantity="one">Noch %1$d Mal tippen</item>
         <item quantity="other">Noch %1$d Mal tippen</item>
     </plurals>
+    <string name="speed_title">Tempo</string>
+    <string name="speed_spoken">%1$s-fach</string>
+    <string name="speed_slower">Langsamer</string>
+    <string name="speed_faster">Schneller</string>
+    <string name="speed_applies_to">Gilt für</string>
+    <string name="speed_this_show">Diese Sendung</string>
+    <string name="speed_all_podcasts">Alle Podcasts</string>
+    <string name="speed_this_book">Dieses Buch</string>
+    <string name="speed_all_podcasts_books">Podcasts und Bücher</string>
+    <string name="speed_skip_silence">Stille überspringen</string>
+    <string name="speed_skip_silence_note">Kürzt stille Stellen. Funktioniert über den Handylautsprecher und die meisten Kopfhörer.</string>
+    <string name="speed_skip_silence_unavailable">Mit deinen aktuellen Kopfhörern oder der Ausgabeeinstellung nicht verfügbar</string>
+    <string name="speed_reset">Auf 1× zurücksetzen</string>
+    <string name="speed_off_bit_perfect">Nicht verfügbar, solange die bit-perfekte Ausgabe an ist</string>
+    <string name="speed_off_room">Alle hören gemeinsam mit 1×</string>
+    <string name="speed_off_casting">Beim Streamen auf ein Gerät nicht verfügbar</string>
+    <string name="queue_cd_speed">Tempo, %1$s-fach</string>
+    <string name="settings_music_speed_title">Musiktempo</string>
+    <string name="settings_music_speed_note">Alle Musik läuft in diesem Tempo. Du kannst es auch im Menü des Players ändern.</string>
+    <string name="settings_podcast_speed_title">Podcast-Tempo</string>
+    <string name="settings_podcast_speed_note">Gilt auch für Hörbücher. Eine Sendung mit eigenem Tempo behält es.</string>
+    <string name="settings_skip_silence_subtitle">Kürzt stille Stellen in Songs und Podcasts. Funktioniert über den Handylautsprecher und die meisten Kopfhörer. Ohne Wirkung bei 32-Bit-Ausgabe, manchen hochwertigen Bluetooth-Kopfhörern, bit-perfekter Ausgabe, beim Streamen auf ein Gerät und beim gemeinsamen Hören.</string>
 </resources>

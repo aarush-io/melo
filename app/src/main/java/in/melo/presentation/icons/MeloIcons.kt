@@ -100,7 +100,10 @@ import com.composables.sfsymbols.monochrome.SFSquareBottomhalfFilled
 import com.composables.sfsymbols.monochrome.SFPhotoOnRectangle
 import com.composables.sfsymbols.monochrome.SFTag
 import com.composables.sfsymbols.monochrome.SFMagnifyingglass
+import com.composables.sfsymbols.monochrome.SFGaugeWithNeedle
 import com.composables.sfsymbols.monochrome.SFMicrophone
+import com.composables.sfsymbols.monochrome.SFMinus
+import com.composables.sfsymbols.monochrome.SFWaveformSlash
 import com.composables.sfsymbols.monochrome.SFMusicMicrophone
 import com.composables.sfsymbols.monochrome.SFMusicNote
 import com.composables.sfsymbols.monochrome.SFMusicNoteHouse
@@ -436,6 +439,13 @@ object MeloIcons {
     private val sfTableChart: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTablecells) }
     val Timer: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.Timer else sfTimer
     private val sfTimer: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTimer) }
+    val Speed: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.Speed else sfSpeed
+    private val sfSpeed: ImageVector by lazy { bold(SfSymbols.Monochrome.SFGaugeWithNeedle) }
+    val PodcastSpeed: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.Podcasts else sfMic
+    val SkipSilence: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.FastForward else sfSkipSilence
+    private val sfSkipSilence: ImageVector by lazy { bold(SfSymbols.Monochrome.SFWaveformSlash) }
+    val Minus: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.Remove else sfMinus
+    private val sfMinus: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMinus) }
     val TouchApp: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.TouchApp else sfTouchApp
     private val sfTouchApp: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHandTap) }
     val Translate: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.Translate else sfTranslate

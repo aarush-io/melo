@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Every user-facing preference of the app. Never holds account material. */
@@ -198,6 +199,13 @@ data class AppSettings(
     val crossfadeSeconds: Int = 0,
     /** AutoMix: transitions timed and shaped from each track's beats, energy and vocals. */
     val automixEnabled: Boolean = false,
+    /** How fast music plays, and podcasts and audiobooks, in hundredths; see [speedOf]. */
+    val musicSpeed: Int = SPEED_NORMAL,
+    val podcastSpeed: Int = SPEED_NORMAL,
+    /** The shows with a speed of their own, the one changed last at the end. */
+    val showSpeeds: Map<String, Int> = emptyMap(),
+    /** Leaves long quiet parts out, where the output can. */
+    val skipSilence: Boolean = false,
     /** [`in`.melo.data.settings.AutomixPerformanceMode] name: how much CPU analysis may use. */
     val automixPerformance: String = "BALANCED",
     /** The ⋮ button at the top right of the full player. */
@@ -339,6 +347,8 @@ data class AppSettings(
         .put("animatedCanvas", animatedCanvas).put("canvasOverCellular", canvasOverCellular)
         .put("preferredCanvas", preferredCanvas)
         .put("crossfadeSeconds", crossfadeSeconds).put("automixEnabled", automixEnabled)
+        .put("musicSpeed", musicSpeed).put("podcastSpeed", podcastSpeed).put("skipSilence", skipSilence)
+        .put("showSpeeds", JSONArray().apply { showSpeeds.forEach { (show, speed) -> put(JSONObject().put("show", show).put("speed", speed)) } })
         .put("automixPerformance", automixPerformance)
         .put("showPlayerMenuButton", showPlayerMenuButton).put("miniPlayerSwipe", miniPlayerSwipe)
         .put("showSearchSources", showSearchSources)
@@ -552,6 +562,14 @@ data class AppSettings(
                     .takeIf { it in setOf(CANVAS_APPLE, CANVAS_SPOTIFY) } ?: d.preferredCanvas,
                 crossfadeSeconds = json.optInt("crossfadeSeconds", d.crossfadeSeconds).coerceIn(0, 12),
                 automixEnabled = json.optBoolean("automixEnabled", d.automixEnabled),
+                musicSpeed = speedStep(json.optInt("musicSpeed", d.musicSpeed).toFloat(), false),
+                podcastSpeed = speedStep(json.optInt("podcastSpeed", d.podcastSpeed).toFloat(), true),
+                skipSilence = json.optBoolean("skipSilence", d.skipSilence),
+                showSpeeds = json.optJSONArray("showSpeeds")?.let { shows ->
+                    (0 until shows.length()).mapNotNull { shows.optJSONObject(it) }
+                        .filter { it.optString("show").isNotBlank() }
+                        .associate { it.getString("show") to speedStep(it.optInt("speed", SPEED_NORMAL).toFloat(), true) }
+                } ?: d.showSpeeds,
                 automixPerformance = json.optString("automixPerformance", d.automixPerformance),
                 showPlayerMenuButton = json.optBoolean("showPlayerMenuButton", d.showPlayerMenuButton),
                 miniPlayerSwipe = json.optString("miniPlayerSwipe", d.miniPlayerSwipe)

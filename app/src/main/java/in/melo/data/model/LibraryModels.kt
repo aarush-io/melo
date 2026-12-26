@@ -39,6 +39,8 @@ data class Song(
     val quality: String = "",
     val isVideo: Boolean = false,
     val playAsVideo: Boolean = false,
+    /** The podcast an episode belongs to; null for music. */
+    val showId: String? = null,
 ) {
     val isLocal: Boolean get() = `in`.melo.data.isLocalTrackId(id)
     val source: `in`.melo.data.MusicSource get() = `in`.melo.data.musicSourceOf(id)
@@ -105,7 +107,7 @@ fun spotifyLongId(uri: String): Long {
 fun Music.toSong(favorite: Boolean = false): Song = Song(
     id = id, title = title, artist = subtitle, album = album, albumArtUriString = `in`.melo.data.largestSpotifyImage(imageUrl),
     duration = durationMs.toLong(), isFavorite = favorite, mediaUri = mediaUri, quality = quality,
-    isVideo = isVideo, playAsVideo = playAsVideo,
+    isVideo = isVideo, playAsVideo = playAsVideo, showId = showId,
 )
 
 fun Music.toAlbum(): Album = Album(
@@ -122,5 +124,5 @@ fun Music.toPlaylist(): Playlist = Playlist(
 fun Song.toMusic(): Music = Music(
     id = id, title = title, subtitle = displayArtist, kind = MusicKind.Track,
     imageUrl = albumArtUriString, durationMs = duration.toInt(),
-    album = album, mediaUri = mediaUri, quality = quality, isVideo = isVideo, playAsVideo = playAsVideo,
+    album = album, mediaUri = mediaUri, quality = quality, isVideo = isVideo, playAsVideo = playAsVideo, showId = showId,
 )

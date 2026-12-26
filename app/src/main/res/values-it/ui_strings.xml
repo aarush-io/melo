@@ -654,4 +654,26 @@
         <item quantity="one">Ancora %1$d tocco</item>
         <item quantity="other">Ancora %1$d tocchi</item>
     </plurals>
+    <string name="speed_title">Velocità</string>
+    <string name="speed_spoken">%1$s volte</string>
+    <string name="speed_slower">Più lento</string>
+    <string name="speed_faster">Più veloce</string>
+    <string name="speed_applies_to">Si applica a</string>
+    <string name="speed_this_show">Questo programma</string>
+    <string name="speed_all_podcasts">Tutti i podcast</string>
+    <string name="speed_this_book">Questo libro</string>
+    <string name="speed_all_podcasts_books">Podcast e libri</string>
+    <string name="speed_skip_silence">Salta i silenzi</string>
+    <string name="speed_skip_silence_note">Accorcia i silenzi. Funziona con l\'altoparlante del telefono e la maggior parte delle cuffie.</string>
+    <string name="speed_skip_silence_unavailable">Non disponibile con le cuffie o l\'impostazione di uscita attuali</string>
+    <string name="speed_reset">Torna a 1×</string>
+    <string name="speed_off_bit_perfect">Non disponibile con l\'uscita bit-perfect attiva</string>
+    <string name="speed_off_room">Tutti ascoltano insieme a 1×</string>
+    <string name="speed_off_casting">Non disponibile durante la trasmissione su un altro dispositivo</string>
+    <string name="queue_cd_speed">Velocità, %1$s volte</string>
+    <string name="settings_music_speed_title">Velocità della musica</string>
+    <string name="settings_music_speed_note">Tutta la musica viene riprodotta a questa velocità. Puoi cambiarla anche dal menu del player.</string>
+    <string name="settings_podcast_speed_title">Velocità dei podcast</string>
+    <string name="settings_podcast_speed_note">Vale anche per gli audiolibri. Un programma con una sua velocità la mantiene.</string>
+    <string name="settings_skip_silence_subtitle">Accorcia i silenzi in brani e podcast. Funziona con l\'altoparlante del telefono e la maggior parte delle cuffie. Non ha effetto con l\'uscita a 32 bit, alcune cuffie Bluetooth di alta qualità, l\'uscita bit-perfect, la trasmissione su un altro dispositivo o l\'ascolto insieme.</string>
 </resources>

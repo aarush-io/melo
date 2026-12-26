@@ -654,4 +654,26 @@
         <item quantity="one">%1$d more tap</item>
         <item quantity="other">%1$d more taps</item>
     </plurals>
+    <string name="speed_title">Speed</string>
+    <string name="speed_spoken">%1$s times</string>
+    <string name="speed_slower">Slower</string>
+    <string name="speed_faster">Faster</string>
+    <string name="speed_applies_to">Applies to</string>
+    <string name="speed_this_show">This show</string>
+    <string name="speed_all_podcasts">All podcasts</string>
+    <string name="speed_this_book">This book</string>
+    <string name="speed_all_podcasts_books">Podcasts and books</string>
+    <string name="speed_skip_silence">Skip silence</string>
+    <string name="speed_skip_silence_note">Shortens quiet gaps. Works on the phone speaker and most headphones.</string>
+    <string name="speed_skip_silence_unavailable">Not available with your current headphones or output setting</string>
+    <string name="speed_reset">Reset to 1×</string>
+    <string name="speed_off_bit_perfect">Not available while bit-perfect output is on</string>
+    <string name="speed_off_room">Everyone listens at 1× together</string>
+    <string name="speed_off_casting">Not available while casting</string>
+    <string name="queue_cd_speed">Speed, %1$s times</string>
+    <string name="settings_music_speed_title">Music speed</string>
+    <string name="settings_music_speed_note">All music plays at this speed. You can also change it from the player\'s menu.</string>
+    <string name="settings_podcast_speed_title">Podcast speed</string>
+    <string name="settings_podcast_speed_note">Also for audiobooks. A show with its own speed keeps it.</string>
+    <string name="settings_skip_silence_subtitle">Shortens quiet gaps in songs and podcasts. Works on the phone speaker and most headphones. Does nothing with 32-bit output, some high-quality Bluetooth headphones, bit-perfect output, casting or listening together.</string>
 </resources>

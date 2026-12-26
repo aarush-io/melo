@@ -177,6 +177,8 @@ fun MeloChip(
      * rim in the song's colour, and selected it takes that colour.
      */
     onWash: Boolean = false,
+    /** The pill takes the whole width it is given and grows with the text, as one of a grid of them. */
+    fill: Boolean = false,
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         // Material 3's filter chip: outlined, filled with the secondary container and ticked when chosen.
@@ -232,15 +234,15 @@ fun MeloChip(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.height(ChipHeight)
+            Modifier.then(if (fill) Modifier.fillMaxWidth().heightIn(min = ChipHeight) else Modifier.height(ChipHeight))
                 .then(
                     if (glassy) Modifier.meloPageGlass(MeloLayout.PillShape)
                     else if (brutal) Modifier.brutalSticker(MeloLayout.PillShape, background)
                     else Modifier.clip(MeloLayout.PillShape).background(background)
                 )
-                .padding(horizontal = MeloLayout.Space4),
+                .padding(horizontal = if (fill) MeloLayout.Space1 else MeloLayout.Space4, vertical = if (fill) 6.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space1 + 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space1 + 2.dp, Alignment.CenterHorizontally),
         ) {
             if (leading != null) androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.material3.LocalContentColor provides foreground, content = leading,

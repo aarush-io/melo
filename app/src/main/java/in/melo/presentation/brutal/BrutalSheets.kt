@@ -279,13 +279,18 @@ internal fun BrutalActionRow(
     red: Boolean = false,
     enabled: Boolean = true,
     minHeight: Dp = 52.dp,
+    /** Why the row can't be used, under its name. */
+    reason: String? = null,
     onClick: () -> Unit,
 ) {
     BrutalRow(onClick = onClick, enabled = enabled, minHeight = minHeight, startPadding = 0.dp, endPadding = 16.dp, ruleOver = false) {
         val held = LocalBrutalFill.current == BrutalFill.CHOSEN
         val ink = if (red && !held) Brutal.red else LocalContentColor.current
         Box(Modifier.padding(start = 12.dp).width(28.dp), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, Modifier.size(22.dp), ink) }
-        Text(label, Modifier.weight(1f).padding(vertical = 6.dp), style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(label, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (reason != null) Text(reason, style = MaterialTheme.typography.bodySmall, color = Brutal.second)
+        }
         if (value != null) Text(
             value, Modifier.widthIn(max = 150.dp), style = MaterialTheme.typography.titleSmall, color = LocalBrutalFill.current.second(),
             maxLines = 1, overflow = TextOverflow.Ellipsis,

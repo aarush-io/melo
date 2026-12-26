@@ -104,6 +104,7 @@ internal fun encodePins(items: List<Music>): String = JSONArray().apply {
             if (item.artwork != 0) put("artwork", item.artwork)
             item.audio?.let { put("audio", it) }
             if (item.tracks.isNotEmpty()) put("tracks", JSONArray(item.tracks))
+            item.showId?.let { put("showId", it) }
         })
     }
 }.toString()
@@ -124,6 +125,7 @@ internal fun decodePins(encoded: String?): List<Music> {
                 mediaUri = if (entry.has("mediaUri")) entry.getString("mediaUri") else null,
                 quality = entry.optString("quality"),
                 isVideo = entry.optBoolean("isVideo"),
+                showId = entry.optString("showId").takeIf(String::isNotBlank),
                 ownerUsername = entry.optString("ownerUsername").takeIf(String::isNotBlank),
                 note = entry.optString("note"),
                 genre = entry.optString("genre"),
