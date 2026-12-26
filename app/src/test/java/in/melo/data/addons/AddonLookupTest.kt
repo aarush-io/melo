@@ -62,6 +62,21 @@ class AddonLookupTest {
         assertNull(look(search = { listOf(row("abc", title = "Written Another Way", sec = null)) }, open = { stream(it) }))
     }
 
+    @Test fun aWrongLengthListedUnderTheRecordingsOwnIdIsNotBelieved() {
+        // Listed as 290 s while the file runs 368 s: the file counts, and with no measure the player decides.
+        assertEquals(368, AddonResolver.copyLength(listed = 290, measured = 368, sameId = true))
+        assertNull(AddonResolver.copyLength(listed = 290, measured = null, sameId = true))
+        // Any other row is known by what it lists, or by its file when it lists nothing.
+        assertEquals(290, AddonResolver.copyLength(listed = 290, measured = 368, sameId = false))
+        assertEquals(368, AddonResolver.copyLength(listed = null, measured = 368, sameId = false))
+    }
+
+    @Test fun aWrongFileUnderTheRecordingsOwnIdLeavesTheOtherRowsToTry() = runTest {
+        val rows = listOf(row("own", sec = 120), row("other"))
+        assertEquals("own", look(idOfRecording = "own", search = { rows }, open = { stream(it) }))
+        assertEquals("other", look(idOfRecording = "own", search = { rows }, open = { if (it.id == "own") null else stream(it) }))
+    }
+
     @Test fun aFlacFileIsKnownByItsFirstBytes() {
         assertTrue(AddonResolver.isFlac("fLaC1234".toByteArray()))
         assertTrue(!AddonResolver.isFlac("ID3".toByteArray()))

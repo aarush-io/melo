@@ -388,11 +388,18 @@ object AddonResolver {
         val expected = wanted ?: row.durationSec
         val file = if (expected != null && stream.transport == StreamTransport.File) probe(stream.url) else null
         val bytes = file?.bytes
-        val length = row.durationSec ?: file?.head?.let(::flacSeconds)
+        // A row under the queued recording's own id is that recording whatever length it lists.
+        val sameId = config.id == Muzo.ID && target?.videoId != null && row.id == target.videoId
+        val measured = file?.head?.let(::flacSeconds)
+        val length = copyLength(row.durationSec, measured, sameId)
         // A FLAC file is lossless whether or not the add-on thought to say so.
         if (file != null && isFlac(file.head) && StreamFormat.of(stream).isLossless == null) stream = stream.copy(codec = "flac")
-        // A row under the queued recording's own id needs no length to be told apart.
-        if (wanted != null && row.durationSec == null && !(config.id == Muzo.ID && row.id == target.videoId)) {
+        if (sameId && measured != null && (target.drift(measured) ?: 0) > slack) {
+            Log.d(TAG, "${config.name}: '${row.title}' is filed under the track's own id but measures ${measured}s, outside ±${slack}s of ${wanted}s")
+            return null
+        }
+        // Any other row has to have a length, stated or measured, to be told apart.
+        if (wanted != null && row.durationSec == null && !sameId) {
             if (length == null && !lengthCheckedLater) {
                 if (file == null && stream.transport == StreamTransport.File) reach.failed = true
                 Log.d(TAG, "${config.name}: '${row.title}' states no length and its file does not either; refused")
@@ -469,6 +476,14 @@ object AddonResolver {
             }
         }.getOrNull()
     }
+
+    /**
+     * The length a copy is known by: what its row lists, or what its file measures when the row lists
+     * none. For a row under the track's own id ([sameId]) only the file counts: a catalogue can list
+     * the wrong length for the right recording, and the player measures a copy whose file states none.
+     */
+    internal fun copyLength(listed: Int?, measured: Int?, sameId: Boolean): Int? =
+        if (sameId) measured else listed ?: measured
 
     /** The length a FLAC file's first block states, in seconds; null for anything else or when it is left out. */
     internal fun flacSeconds(head: ByteArray): Int? {
