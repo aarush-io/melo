@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableFloatStateOf
 import kotlin.math.roundToInt
+import `in`.melo.data.lyrics.latin.JapaneseDictionary
 import `in`.melo.data.lyrics.latin.LatinLyricsMode
 import `in`.melo.presentation.components.subcomps.label
 import `in`.melo.data.settings.BitPerfectMode
@@ -545,7 +546,7 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
             )
             if (DesignSettings.shows(DesignOnlySetting.APP_STYLE, s.designSystem)) ThemeSelectorItem(
                 label = stringResource(R.string.settings_app_style_title),
-                description = stringResource(R.string.settings_app_style_subtitle),
+                description = orPaused(`in`.melo.presentation.utils.PerformancePause.GLASS, stringResource(R.string.settings_app_style_subtitle)),
                 options = mapOf(
                     `in`.melo.ui.glass.MeloSurfaceStyle.GLASS.key to stringResource(R.string.settings_app_style_glass),
                     `in`.melo.ui.glass.MeloSurfaceStyle.FROST.key to stringResource(R.string.settings_app_style_frost),
@@ -557,13 +558,57 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
             )
             if (s.surfaceStyle == `in`.melo.ui.glass.MeloSurfaceStyle.GLASS.key &&
                 DesignSettings.shows(DesignOnlySetting.GLASS_OPTIONS, s.designSystem)) GlassOptionSliders(s, update)
-            MotionRows(s, model)
         }
+        MotionAndSpeedSection(s, model)
         SettingsSection(title = stringResource(R.string.settings_lists_section)) {
             SwitchSettingItem(stringResource(R.string.settings_compact_lists_title), stringResource(R.string.settings_compact_lists_subtitle), s.compactLists, { v -> update { it.copy(compactLists = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_view_week_24), null, tint = MaterialTheme.colorScheme.secondary) })
             SwitchSettingItem(stringResource(R.string.settings_source_badges_title), stringResource(R.string.settings_source_badges_subtitle), s.showSourceBadges, { v -> update { it.copy(showSourceBadges = v) } }, leadingIcon = { Icon(MeloIcons.Tag, null, tint = MaterialTheme.colorScheme.secondary) })
             SwitchSettingItem(stringResource(R.string.settings_quality_lists_title), stringResource(R.string.settings_quality_lists_subtitle), s.showQualityInLists, { v -> update { it.copy(showQualityInLists = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.outline_high_quality_24), null, tint = MaterialTheme.colorScheme.secondary) })
         }
+    }
+}
+
+/** How much of the app moves by itself, and how fast the screen runs while it does. */
+@Composable
+private fun MotionAndSpeedSection(s: AppSettings, model: MeloModel) {
+    val update = model.ui::updateSettings
+    val controller = `in`.melo.presentation.utils.LocalScreenRate.current
+    val screen = controller?.ability?.collectAsStateWithLifecycle()?.value
+    val status = controller?.status?.collectAsStateWithLifecycle()?.value
+    SettingsSection(
+        title = stringResource(R.string.settings_section_motion),
+        footer = status?.let { screenSpeedStatusText(it) },
+        footerLive = true,
+    ) {
+        if (screen != null) {
+            val choices = screen.choices()
+            ThemeSelectorItem(
+                label = stringResource(R.string.settings_screen_speed_title),
+                description = stringResource(R.string.settings_screen_speed_subtitle),
+                options = choices.associateWith { key ->
+                    when (key) {
+                        AppSettings.SCREEN_SPEED_HIGHEST -> stringResource(R.string.settings_screen_speed_highest, screen.fastest.roundToInt())
+                        AppSettings.SCREEN_SPEED_90 -> stringResource(R.string.settings_screen_speed_rate, 90)
+                        AppSettings.SCREEN_SPEED_60 -> stringResource(R.string.settings_screen_speed_rate, 60)
+                        else -> stringResource(R.string.settings_screen_speed_auto)
+                    }
+                },
+                details = choices.associateWith { key ->
+                    when (key) {
+                        AppSettings.SCREEN_SPEED_HIGHEST -> stringResource(R.string.settings_screen_speed_highest_detail)
+                        AppSettings.SCREEN_SPEED_90 -> stringResource(R.string.settings_screen_speed_90_detail)
+                        AppSettings.SCREEN_SPEED_60 -> stringResource(R.string.settings_screen_speed_60_detail)
+                        else -> stringResource(R.string.settings_screen_speed_auto_detail)
+                    }
+                },
+                selectedKey = screen.chosen(s.screenSpeed),
+                onSelectionChanged = { key -> update { it.copy(screenSpeed = key) } },
+                leadingIcon = { Icon(MeloIcons.FastForward, null, tint = MaterialTheme.colorScheme.secondary) },
+                enabled = !screen.isCalmOnly,
+            )
+        }
+        PerformanceRows(s, model)
+        MotionRows(s, model)
     }
 }
 
@@ -575,7 +620,7 @@ private fun MotionRows(s: AppSettings, model: MeloModel) {
         SwitchSettingItem(stringResource(R.string.settings_ambient_background_title), stringResource(R.string.settings_ambient_background_subtitle), s.ambientBackground, { v -> update { it.copy(ambientBackground = v) } }, leadingIcon = { Icon(MeloIcons.ColorPalette, null, tint = MaterialTheme.colorScheme.secondary) })
         ThemeSelectorItem(
             label = stringResource(R.string.settings_ambient_motion_title),
-            description = stringResource(R.string.settings_ambient_motion_subtitle),
+            description = orPaused(`in`.melo.presentation.utils.PerformancePause.BACKGROUND, stringResource(R.string.settings_ambient_motion_subtitle)),
             options = mapOf(
                 AppSettings.AMBIENT_SETTLES to stringResource(R.string.settings_ambient_motion_settles),
                 AppSettings.AMBIENT_MOVING to stringResource(R.string.settings_ambient_motion_moving),
@@ -586,7 +631,19 @@ private fun MotionRows(s: AppSettings, model: MeloModel) {
             enabled = s.ambientBackground,
         )
     }
-    SwitchSettingItem(stringResource(R.string.settings_disable_blur_all_over_title), stringResource(R.string.settings_disable_blur_all_over_subtitle), s.disableBlur, { v -> update { it.copy(disableBlur = v) } }, leadingIcon = { Icon(MeloIcons.BlurOff, null, tint = MaterialTheme.colorScheme.secondary) })
+    SwitchSettingItem(stringResource(R.string.settings_disable_blur_all_over_title), orPaused(`in`.melo.presentation.utils.PerformancePause.BLUR, stringResource(R.string.settings_disable_blur_all_over_subtitle)), s.disableBlur, { v -> update { it.copy(disableBlur = v) } }, leadingIcon = { Icon(MeloIcons.BlurOff, null, tint = MaterialTheme.colorScheme.secondary) })
+}
+
+/** How fast Melo has been running, or what holds it back. */
+@Composable
+private fun screenSpeedStatusText(status: `in`.melo.presentation.utils.ScreenSpeedStatus): String = when (status.kind) {
+    `in`.melo.presentation.utils.ScreenSpeedStatus.Kind.CALM_ONLY -> stringResource(R.string.settings_screen_speed_calm_only, status.rate)
+    `in`.melo.presentation.utils.ScreenSpeedStatus.Kind.PERFORMANCE -> stringResource(R.string.performance_paused)
+    `in`.melo.presentation.utils.ScreenSpeedStatus.Kind.BATTERY_SAVER -> stringResource(R.string.settings_screen_speed_battery_saver)
+    `in`.melo.presentation.utils.ScreenSpeedStatus.Kind.WARM -> stringResource(R.string.settings_screen_speed_warm)
+    `in`.melo.presentation.utils.ScreenSpeedStatus.Kind.REFUSED -> stringResource(R.string.settings_screen_speed_refused, status.rate)
+    `in`.melo.presentation.utils.ScreenSpeedStatus.Kind.MEASURED -> stringResource(R.string.settings_screen_speed_measured, status.rate)
+    `in`.melo.presentation.utils.ScreenSpeedStatus.Kind.NOT_MEASURED -> stringResource(R.string.settings_screen_speed_unmeasured)
 }
 
 /** Streaming quality on Wi-Fi and on mobile data, with the YouTube Premium stream when signed in. */
@@ -955,7 +1012,7 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
             )
             SwitchSettingItem(
                 stringResource(R.string.settings_animated_canvas_title),
-                stringResource(R.string.settings_animated_canvas_subtitle),
+                orPaused(`in`.melo.presentation.utils.PerformancePause.COVERS, stringResource(R.string.settings_animated_canvas_subtitle)),
                 s.animatedCanvas,
                 { value -> update { it.copy(animatedCanvas = value) } },
                 leadingIcon = { Icon(MeloIcons.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
@@ -1078,6 +1135,7 @@ private fun PlayerSettings(model: MeloModel, navController: NavHostController) {
                 onSelectionChanged = { key -> update { it.copy(lyricsLatin = key) } },
                 leadingIcon = { Icon(MeloIcons.Abc, null, tint = MaterialTheme.colorScheme.secondary) },
             )
+            if (s.lyricsLatin != LatinLyricsMode.Off.key) JapaneseDictionaryItem()
             var pickTranslation by remember { mutableStateOf(false) }
             SettingsItem(
                 title = stringResource(R.string.settings_lyrics_translation_title),
@@ -1153,7 +1211,20 @@ private fun DownloadsSettings(model: MeloModel, navController: NavHostController
                 onSelectionChanged = { key -> model.ui.updateSettings { it.copy(downloadQualityMobile = key) } },
                 leadingIcon = { Icon(MeloIcons.SignalCellularAlt, null, tint = MaterialTheme.colorScheme.secondary) },
             )
+            val context = LocalContext.current
+            val saveToMusic: (Boolean) -> Unit = { on -> model.ui.updateSettings { it.copy(saveDownloadsToMusic = on) } }
+            val permission = `in`.melo.presentation.components.rememberMusicFolderPermission(saveToMusic)
+            // Brought from another phone, or the permission taken back since.
+            val waits = settings.saveDownloadsToMusic && `in`.melo.playback.MusicFolder.needsPermission(context)
+            SwitchSettingItem(
+                stringResource(R.string.music_folder_auto_title),
+                stringResource(if (waits) R.string.music_folder_auto_waiting else R.string.music_folder_auto_subtitle),
+                settings.saveDownloadsToMusic,
+                { on -> if (on && `in`.melo.playback.MusicFolder.needsPermission(context)) permission() else saveToMusic(on) },
+                leadingIcon = { Icon(MeloIcons.Save, null, tint = MaterialTheme.colorScheme.secondary) },
+            )
         }
+        if (settingsShown()) `in`.melo.presentation.components.MusicFolderStatus()
     }
     if (confirmClearDownloads) SettingsConfirmDialog(
         title = stringResource(R.string.settings_downloads_clear_title),
@@ -1789,6 +1860,41 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
     )
     status.fallbackReason != null -> stringResource(R.string.bit_perfect_status_unavailable, status.fallbackReason)
     else -> stringResource(R.string.bit_perfect_status_waiting)
+}
+
+/** The dictionary that reads kanji in Japanese lyrics: fetched, retried or deleted here. */
+@Composable
+private fun JapaneseDictionaryItem() {
+    val state by JapaneseDictionary.state.collectAsStateWithLifecycle()
+    var confirmDelete by remember { mutableStateOf(false) }
+    val ready = state == JapaneseDictionary.State.Ready
+    val downloading = state as? JapaneseDictionary.State.Downloading
+    SettingsItem(
+        title = stringResource(R.string.lyrics_japanese_title),
+        subtitle = when {
+            ready -> stringResource(R.string.settings_automix_model_ready, JapaneseDictionary.MEGABYTES)
+            downloading != null -> stringResource(R.string.lyrics_japanese_downloading, (downloading.fraction * 100).toInt())
+            state == JapaneseDictionary.State.Failed -> stringResource(R.string.lyrics_japanese_failed)
+            else -> stringResource(R.string.lyrics_japanese_missing)
+        },
+        leadingIcon = { Icon(if (ready) MeloIcons.Downloaded else MeloIcons.Download, null, tint = MaterialTheme.colorScheme.secondary) },
+        trailingIcon = {
+            when {
+                ready -> Text(stringResource(R.string.settings_automix_model_delete), color = SettingsDestructiveRed)
+                downloading != null -> Unit
+                state == JapaneseDictionary.State.Failed -> Text(stringResource(R.string.settings_automix_model_retry), color = MaterialTheme.colorScheme.primary)
+                else -> Text(stringResource(R.string.settings_automix_model_download, JapaneseDictionary.MEGABYTES), color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        onClick = { if (ready) confirmDelete = true else if (downloading == null) JapaneseDictionary.download() },
+    )
+    if (confirmDelete) SettingsConfirmDialog(
+        title = stringResource(R.string.lyrics_japanese_delete_title),
+        text = stringResource(R.string.lyrics_japanese_delete_text, JapaneseDictionary.MEGABYTES),
+        confirm = stringResource(R.string.settings_automix_model_delete),
+        onConfirm = JapaneseDictionary::delete,
+        onDismiss = { confirmDelete = false },
+    )
 }
 
 /**

@@ -313,6 +313,9 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     init {
         register(likedSongs)
         DownloadCenter.start(context)
+        scope.launch {
+            settings.map { it.saveDownloadsToMusic }.distinctUntilChanged().collect { `in`.melo.playback.MusicFolder.saveNewDownloads(context, it) }
+        }
         // What a room says (added to its queue, only the host can do that) shows as Melo's own queue
         // messages do, above any sheet that is open.
         scope.launch { `in`.melo.together.Together.notices.collect { sendToast(context.getString(it.message, *it.args.toTypedArray())) } }
@@ -444,14 +447,41 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         sendToast(context.getString(if (now) R.string.song_menu_disliked else R.string.song_menu_dislike_removed))
     }
 
+    /** An artist hidden a moment ago, with the autoplay songs that left the queue, for the message that offers Undo. */
+    class HiddenNotice(val artist: `in`.melo.data.HiddenArtist, val removed: List<Music>)
+    private val mutableHiddenNotice = MutableStateFlow<HiddenNotice?>(null)
+    val hiddenNotice: StateFlow<HiddenNotice?> = mutableHiddenNotice.asStateFlow()
+
+    /** Hides the artist [item] is by, or suggests them again when they are hidden. */
+    fun toggleHiddenArtist(item: Music) {
+        val hidden = `in`.melo.data.HiddenArtists.hiding(item)
+        if (hidden != null) {
+            model.showArtist(hidden)
+            mutableHiddenNotice.value = null
+            sendToast(context.getString(R.string.artist_shown_again, hidden.name))
+            return
+        }
+        val artist = `in`.melo.data.HiddenArtists.leadOf(item) ?: return
+        mutableHiddenNotice.value = HiddenNotice(artist, model.hideArtist(artist))
+    }
+    fun undoHideArtist(notice: HiddenNotice) {
+        model.showArtist(notice.artist, notice.removed)
+        endHiddenNotice(notice)
+    }
+    fun endHiddenNotice(notice: HiddenNotice) { mutableHiddenNotice.compareAndSet(notice, null) }
+
     private val mutableCachedIds = MutableStateFlow<Set<String>>(emptySet())
     /** Whether the track has audio kept in the listening cache; read when a track's menu opens. */
     fun refreshCachedAudio() {
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) { mutableCachedIds.value = AudioCache.entries(context).map { it.track.id }.toSet() }
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { 
+            val ids = AudioCache.entries(context).map { it.track.id }.toSet()
+            // A song heard from a picked video is kept as that video.
+            mutableCachedIds.value = ids + `in`.melo.data.sources.SourcePicks.picks.value.filterValues { it.videoTrackId in ids }.keys
+        }
     }
     val cachedAudioIds: StateFlow<Set<String>> = mutableCachedIds.asStateFlow()
     fun removeSongFromCache(song: Song) {
-        AudioCache.remove(context, listOf(song.id))
+        AudioCache.remove(context, listOfNotNull(song.id, `in`.melo.data.sources.SourcePicks.of(song.id)?.videoTrackId))
         mutableCachedIds.update { it - song.id }
         sendToast(context.getString(R.string.song_menu_cache_removed))
     }
@@ -503,12 +533,12 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     }
 
     /** Random playback of a whole entity: album, artist or playlist of the library. */
-    fun shuffleItem(item: Music) { scope.launch {
+    fun shuffleItem(item: Music) { val mayPlay = model.player.lateStarts.wait(); scope.launch {
         val tracks = try { model.tracksOf(item) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { emptyList() }
         if (tracks.isEmpty()) sendToast(context.getString(R.string.no_tracks_for, item.title))
-        else playSongsShuffled(tracks.map { it.toSong() }, item.title)
+        else if (mayPlay()) playSongsShuffled(tracks.map { it.toSong() }, item.title)
     } }
 
     private fun withTracks(item: Music, action: (List<Music>) -> Unit) { scope.launch {
@@ -519,9 +549,13 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         else action(tracks)
     } }
 
-    fun playItem(item: Music) = withTracks(item) { tracks ->
-        if (model.player.state.value.shuffle) model.player.shuffle()
-        playSongs(tracks.map { it.toSong() }, tracks.first().toSong(), item.title)
+    fun playItem(item: Music) {
+        val mayPlay = model.player.lateStarts.wait()
+        withTracks(item) { tracks ->
+            if (!mayPlay()) return@withTracks
+            if (model.player.state.value.shuffle) model.player.shuffle()
+            playSongs(tracks.map { it.toSong() }, tracks.first().toSong(), item.title)
+        }
     }
     fun addItemToQueue(item: Music) = withTracks(item) { tracks ->
         model.player.addToQueue(tracks)
@@ -754,6 +788,11 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         context, model.pinnedStoreForBackup, model.localPlaylistStore, model.libraryPrefs,
         BackupManager.DeviceLikes({ model.deviceLikesForBackup }, model::restoreDeviceLikes), model.listeningHistory,
     ) }
+    init {
+        // What an older version could not read in a backup, and this one can.
+        // Posted, so the model this belongs to is whole by then.
+        if (BackupManager.keepsSections(context)) scope.launch(kotlinx.coroutines.Dispatchers.Main) { backups.readKept() }
+    }
     suspend fun exportBackup(): String = backups.export(searchHistory.value)
     suspend fun restoreBackup(content: String) {
         writeHistory(backups.restore(content))

@@ -147,17 +147,29 @@ internal fun LeadLayout(
 ) {
     Layout(contents = listOf({ if (lead != null) lead() }, content), modifier = modifier) { (leads, bodies), constraints ->
         val side = if (leads.isEmpty()) 0 else leadWidth.roundToPx().coerceAtMost(constraints.maxWidth)
-        val width = constraints.maxWidth - side
-        val body = bodies.map { it.measure(Constraints(minWidth = width, maxWidth = width, maxHeight = constraints.maxHeight)) }
+        val room = roomBeside(side, constraints)
+        val body = bodies.map { it.measure(room) }
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth
+        else maxOf(side + (body.maxOfOrNull { it.width } ?: 0), constraints.minWidth)
         val height = maxOf(body.maxOfOrNull { it.height } ?: 0, minHeight.roundToPx(), constraints.minHeight)
             .coerceAtMost(constraints.maxHeight)
         val start = leads.map { it.measure(Constraints(maxWidth = side, minHeight = height, maxHeight = height)) }
-        layout(constraints.maxWidth, height) {
+        layout(width, height) {
             var x = 0
             start.forEach { it.placeRelative(x, 0); x += it.width }
             body.forEach { it.placeRelative(side, (height - it.height) / 2) }
         }
     }
+}
+
+/**
+ * What is left for the content beside a lead [side] wide: all of the line. With no width set, as when
+ * a menu asks its rows how wide they would like to be, the content takes what it needs.
+ */
+internal fun roomBeside(side: Int, constraints: Constraints): Constraints {
+    if (!constraints.hasBoundedWidth) return Constraints(maxHeight = constraints.maxHeight)
+    val width = constraints.maxWidth - side
+    return Constraints(minWidth = width, maxWidth = width, maxHeight = constraints.maxHeight)
 }
 
 /** What stands flush at a row's start: a cover or a number, with a line after it. */

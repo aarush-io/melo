@@ -51,7 +51,15 @@ object YouTubePages {
     /** Kept from each search or browse row, so a track menu can open its album or artist at once. */
     internal fun remember(videoId: String, value: YouTubeRelations) {
         if (value.album != null || value.artists.isNotEmpty()) relations[videoId] = value
+        value.artists.mapTo(linkedArtistKeys) { `in`.melo.data.ArtistCredits.key(it.title) }
     }
+
+    /** The names YouTube Music has linked to an artist of their own, by [ArtistCredits.key][in.melo.data.ArtistCredits.key]. */
+    internal val linkedArtistKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** The artists linked to the song [music] when it was listed, in the credit's order. */
+    internal fun artistsBehind(music: Music): List<Music> =
+        music.youTubeVideoId?.let { relations[it]?.artists }.orEmpty()
 
     /** Relations parsed with a track row, without making another catalogue request. */
     internal fun rememberedRelations(videoId: String): YouTubeRelations? = relations[videoId]

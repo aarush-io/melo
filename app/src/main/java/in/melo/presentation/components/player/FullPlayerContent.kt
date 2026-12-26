@@ -225,6 +225,7 @@ fun FullPlayerContent(
     var selectedLyricsMode by rememberSaveable(song.id) { mutableStateOf<Boolean?>(null) }
     var showOutputSheet by remember { mutableStateOf(false) }
     var showAudioPipeline by remember { mutableStateOf(false) }
+    var changingSource by remember { mutableStateOf<Song?>(null) }
     var showFetchLyricsDialog by remember { mutableStateOf(false) }
     var saveLyricsLauncherContent by remember { mutableStateOf<String?>(null) }
     val lyricsSearchUiState by playerViewModel.lyricsSearchUiState.collectAsStateWithLifecycle()
@@ -453,7 +454,7 @@ fun FullPlayerContent(
     val fullBleedCover = look.fullCover && !isLandscape &&
         window.width <= window.height * FULL_BLEED_MAX_ASPECT
     val playerCanvas = rememberPlayerCanvas(
-        song, appSettings.animatedCanvas, appSettings.canvasOverCellular,
+        song, appSettings.animatedCanvas && `in`.melo.presentation.utils.PerformancePause.COVERS !in `in`.melo.presentation.utils.LocalPerformancePauses.current, appSettings.canvasOverCellular,
         spotifyFirst = appSettings.preferredCanvas == AppSettings.CANVAS_SPOTIFY,
     )
     // On its side Neo-Brutalism's cover runs from edge to edge at the start, whatever the setting.
@@ -962,8 +963,12 @@ fun FullPlayerContent(
     }
 
     if (showAudioPipeline) {
-        `in`.melo.presentation.components.AudioPipelineDialog(onDismiss = { showAudioPipeline = false })
+        `in`.melo.presentation.components.AudioPipelineDialog(
+            onDismiss = { showAudioPipeline = false },
+            onChangeSource = if (`in`.melo.data.sources.SourcePicks.canChange(song.id)) ({ showAudioPipeline = false; changingSource = song }) else null,
+        )
     }
+    changingSource?.let { `in`.melo.presentation.components.sources.ChangeSourceSheet(it, playerViewModel) { changingSource = null } }
 
     val artistPickerSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     if (showArtistPicker && currentSongArtists.isNotEmpty()) {

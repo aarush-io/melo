@@ -144,7 +144,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.coverRow(
         Column {
             GoogleSectionHeader(stringResource(title))
             LazyRow(contentPadding = PaddingValues(horizontal = GoogleTokens.Edge), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(items, key = { "${it.id}:${it.kind}" }) { item ->
+                items(items, key = { "${it.id}:${it.kind}" }, contentType = { it.kind }) { item ->
                     val round = item.kind == MusicKind.Artist
                     val shape = if (round) GoogleTokens.Round else GoogleTokens.Group
                     MeloShelfCard(item.title, item.subtitle, { onOpen(item) }, Modifier.width(132.dp), { onLongPress(item) }, shape, centered = round) {

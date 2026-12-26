@@ -130,10 +130,10 @@ internal fun CurrentLyricStrip(
             loading -> Text(
                 text = stringResource(R.string.lyrics_loading),
                 style = MaterialTheme.typography.titleMedium,
-                color = ink.copy(alpha = StripDimAlpha),
+                color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).graphicsLayer { alpha = StripDimAlpha },
             )
             else -> UnavailableLine(trackKey, ink) { bare = true }
         }
@@ -417,11 +417,13 @@ private fun SweptStripText(line: SweptLine, clock: State<Long>, ink: Color) {
         Text(
             text = line.text,
             style = style,
-            color = ink.copy(alpha = StripDimAlpha),
+            color = ink,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Clip,
             onTextLayout = { layout = it },
+            // Dimmed as a layer: letters that overlap would show their seams through a see-through ink.
+            modifier = Modifier.graphicsLayer { alpha = StripDimAlpha },
         )
         Text(
             text = line.text,

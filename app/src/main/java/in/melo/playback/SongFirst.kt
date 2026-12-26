@@ -109,7 +109,7 @@ internal object SongFirst {
     fun playedId(context: Context, uri: Uri): String? {
         val id = YouTubeUris.trackId(uri) ?: return null
         if (!isWanted(uri)) return id
-        val download = DownloadCenter.finished(context, id)?.uri
+        val download = DownloadCenter.finished(context, id)?.takeUnless { PickFiles.isPicked(it.customCacheKey) }?.uri
         if (download != null && YouTubeUris.isYouTube(download)) return YouTubeUris.trackId(download)
         return known(uri)?.id ?: id.takeIf(TrackMatcher::hasNoSong)
     }

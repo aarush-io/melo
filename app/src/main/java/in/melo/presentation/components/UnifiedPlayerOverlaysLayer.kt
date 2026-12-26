@@ -212,7 +212,16 @@ internal fun UnifiedPlayerSongInfoLayer(
     val timerMinutes by playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
     val endOfTrackTimer by playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
     val playCount by playerViewModel.playCount.collectAsStateWithLifecycle()
-    if (showAudioEffects) AudioPipelineDialog(onDismiss = { showAudioEffects = false })
+    var changingSource by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Song?>(null) }
+    if (showAudioEffects) {
+        val playingNow by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+        AudioPipelineDialog(
+            onDismiss = { showAudioEffects = false },
+            onChangeSource = playingNow.currentSong?.takeIf { `in`.melo.data.sources.SourcePicks.canChange(it.id) }
+                ?.let { song -> { showAudioEffects = false; changingSource = song } },
+        )
+    }
+    changingSource?.let { `in`.melo.presentation.components.sources.ChangeSourceSheet(it, playerViewModel) { changingSource = null } }
     selectedSongForInfo?.let { staticSong ->
         val favorites by playerViewModel.model.favorites.collectAsStateWithLifecycle()
         val liveSong = staticSong.copy(isFavorite = staticSong.id in favorites)
@@ -255,7 +264,7 @@ internal fun UnifiedPlayerSongInfoLayer(
                     `in`.melo.presentation.components.player.MixViewRequest.open = true
                 }) else null,
                 // Only over the playing track, where the clip it changes is on screen.
-                preferredCanvas = settings.preferredCanvas.takeIf { settings.animatedCanvas && playing.currentSong?.id == liveSong.id },
+                preferredCanvas = settings.preferredCanvas.takeIf { settings.animatedCanvas && `in`.melo.presentation.utils.PerformancePause.COVERS !in `in`.melo.presentation.utils.LocalPerformancePauses.current && playing.currentSong?.id == liveSong.id },
                 onPreferredCanvasChange = { choice -> settingsStore.update { it.copy(preferredCanvas = choice) } },
                 // The rest of the player's options, over the track that is playing.
                 sleepTimerPage = { close ->

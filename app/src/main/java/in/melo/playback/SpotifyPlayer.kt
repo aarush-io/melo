@@ -83,7 +83,12 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
             if (events.contains(Player.EVENT_REPEAT_MODE_CHANGED) && player.repeatMode == Player.REPEAT_MODE_ALL) dropAutoplayTail(player)
             update(player)
         }
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) lateStarts.movedOn()
+        }
     }
+    /** Picks still being looked up, which a pause or a newer start calls off. */
+    val lateStarts = LateStarts()
     /**
      * Repeat all starts the list over at its end, so the autoplay songs already added after it (autoplay
      * adds them a few songs before the end) come out again. Left in, they played before the list came
@@ -103,6 +108,34 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
         }
         ShuffleMemory.original = ShuffleMemory.original?.filterNot { radio(it.id) }
         queueChanged = true
+    }
+    /** Takes the autoplay songs still to come that [leaves] names out of the queue, and returns them for [restoreAutoplay]. */
+    fun removeAutoplay(leaves: (Music) -> Boolean): List<Music> {
+        val player = controller ?: return emptyList()
+        if (!hasRadioRecommendations) return emptyList()
+        val goes = { track: Music -> track.id in seenRadioRecommendationIds && leaves(track) }
+        val waiting = after.filter(goes)
+        val removed = ArrayList<Music>()
+        // Back to front, so the indexes still to be read do not move.
+        for (i in player.mediaItemCount - 1 downTo player.currentMediaItemIndex + 1) {
+            val item = player.getMediaItemAt(i)
+            val track = music(item)
+            if (!item.isQueued() && goes(track)) { player.removeMediaItem(i); removed.add(0, track) }
+        }
+        removed += waiting
+        if (removed.isEmpty()) return emptyList()
+        val ids = removed.mapTo(HashSet(), Music::id)
+        after = after.filterNot { it.id in ids }
+        ShuffleMemory.original = ShuffleMemory.original?.filterNot { it.id in ids }
+        // They may be suggested again once they are allowed to.
+        seenRadioRecommendationIds.removeAll(ids)
+        queueChanged = true
+        update(player)
+        return removed
+    }
+    /** Puts songs [removeAutoplay] took out back at the end of the queue, while the same autoplay goes on. */
+    fun restoreAutoplay(tracks: List<Music>) {
+        if (hasRadioRecommendations) context().first.lastOrNull()?.let { appendRadioRecommendations(it.id, tracks) }
     }
     /** The last list a car or another media browser started, once this player has taken it over. */
     private var adoptedAutoLoad: String? = null
@@ -200,6 +233,7 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
     fun play(queue: List<Music>, index: Int = 0, positionMs: Long = 0) {
         val selected = queue.getOrNull(index) ?: return
         if (!selected.isPlayableTrack()) return
+        lateStarts.movedOn()
         hasRadioRecommendations = false
         seenRadioRecommendationIds.clear()
         val playable = queue.filter(Music::isPlayableTrack)
@@ -474,6 +508,7 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
     }
     fun repeat() { controller?.let { it.repeatMode = (it.repeatMode + 1) % 3 } }
     fun stop() {
+        lateStarts.movedOn()
         pending = null; ShuffleMemory.original = null
         queueChanged = true
         before = emptyList(); after = emptyList()
@@ -487,6 +522,7 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
     fun setVolume(volume: Float) { controller?.volume = volume }
     fun volume(): Float = controller?.volume ?: 1f
     fun seekToItem(index: Int) { controller?.let { player ->
+        lateStarts.movedOn()
         val failed = player.playerError != null
         player.seekToDefaultPosition(index)
         if (failed) player.prepare()

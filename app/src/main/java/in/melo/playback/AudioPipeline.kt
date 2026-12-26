@@ -146,9 +146,10 @@ internal class AudioPipelineTracker(private val context: android.content.Context
         val addon: ResolvedStream? = id?.let { AddonPlayback.served[it] }
             ?: if (id != null && LosslessUpgrade.isMarked(uri)) LosslessUpgrade.streamFor(id) else null
         // A download plays from the file it was kept as, whatever served the track while it streamed.
-        val downloaded = id != null && runCatching {
-            DownloadCenter.manager(context).downloadIndex.getDownload(id)?.state == androidx.media3.exoplayer.offline.Download.STATE_COMPLETED
-        }.getOrDefault(false)
+        // A song played from another copy than its download is not playing the download.
+        val downloaded = id != null && DownloadCenter.finished(context, id)?.let {
+            PickFiles.mayPlay(it.customCacheKey, it.uri.toString(), id, PickedPlayback.heard(id), `in`.melo.data.NetworkMonitor.online.value)
+        } == true
         val kind = when {
             item == null -> AudioPipeline.SourceKind.None
             downloaded -> AudioPipeline.SourceKind.Downloaded

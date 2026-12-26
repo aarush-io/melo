@@ -56,7 +56,11 @@ class AutomixAudioCache(
     fun renditionsOf(uri: Uri): List<Rendition> {
         val base = baseKey(uri) ?: return emptyList()
         val songDownload = YouTubeUris.videoOf(uri)?.let { YouTubeUris.songDownloadKey(it.id, null) }
-        return (keysFor(base) + songDownload?.let(::keysFor).orEmpty()).distinct().mapNotNull { (cache, key) -> renditionFor(cache, key) }.sortedBy { it.contentLength }
+        // A picked video downloaded for its song is kept under a name of its own.
+        val pickDownload = uri.getQueryParameter(`in`.melo.playback.PickedPlayback.PICKED_FOR)?.let { song ->
+            uri.lastPathSegment?.let { `in`.melo.playback.PickFiles.videoKey(song, it, null) }
+        }
+        return (keysFor(base) + songDownload?.let(::keysFor).orEmpty() + pickDownload?.let(::keysFor).orEmpty()).distinct().mapNotNull { (cache, key) -> renditionFor(cache, key) }.sortedBy { it.contentLength }
     }
 
     /** The key the full-quality copy of [uri] is cached under. */

@@ -131,7 +131,7 @@ fun MeloScrubber(
     val latestInteractionSource by rememberUpdatedState(interactionSource)
     var touching by remember { mutableStateOf(false) }
     val swell by animateFloatAsState(if (touching) 1f else 0f, MeloMotion.press(), label = "scrubberSwell")
-    val reduceMotion = LocalReducedMotion.current
+    val reduceMotion = LocalReducedMotion.current || `in`.melo.presentation.utils.PerformancePause.BARS in `in`.melo.presentation.utils.LocalPerformancePauses.current
     val glow = style == AppSettings.PROGRESS_GLOW && accents != null
     val wave = style == AppSettings.PROGRESS_WAVE && accents != null
     val styleMotion = rememberStyleMotion(glow, wave, touching, isPlaying, !reduceMotion)

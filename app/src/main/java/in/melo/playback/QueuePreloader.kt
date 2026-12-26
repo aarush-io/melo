@@ -8,6 +8,7 @@
  */
 package `in`.melo.playback
 
+import `in`.melo.data.sources.SourcePicks
 import android.content.Context
 import android.net.ConnectivityManager
 import androidx.media3.common.C
@@ -95,6 +96,8 @@ internal class QueuePreloader(
             index.describe(track, played = true)
             // The file kept is the song's, so the cache list shows it under the song.
             SongFirst.heardInstead(track.id)?.let { index.describe(it, played = true) }
+            // So is a picked video's.
+            PickedPlayback.heard(track.id)?.asVideo()?.let { index.describe(it, played = true) }
         }
     }
 
@@ -118,11 +121,15 @@ internal class QueuePreloader(
                 // Read ahead here or by AutoMix's analysis, a coming track is listed in the cache by name.
                 val coming = items.drop(1).map(::musicOf).filterNot(Music::isLocalTrack)
                 withContext(Dispatchers.IO) { coming.forEach(index::describeIfUnnamed) }
-                fillYouTube(items.drop(1).filter { YouTubeUris.isYouTube(it.localConfiguration?.uri) }.take(MAX_YOUTUBE_AHEAD), s)
+                fillYouTube(items.drop(1).filter(::readsYouTube).take(MAX_YOUTUBE_AHEAD), s)
                 withContext(Dispatchers.IO) { index.flush() }
             } while (revision != observed && currentCoroutineContext().isActive)
         }
     }
+
+    /** Whether [item] is heard from YouTube: by its pick when it has one, else by its address. */
+    private fun readsYouTube(item: MediaItem): Boolean =
+        SourcePicks.inEffect(item.mediaId)?.isYouTube ?: YouTubeUris.isYouTube(item.localConfiguration?.uri)
 
     /** The next YouTube Music tracks of the queue, read ahead into the recent cache. */
     private suspend fun fillYouTube(items: List<MediaItem>, s: `in`.melo.data.preferences.AppSettings) {
@@ -130,13 +137,14 @@ internal class QueuePreloader(
             if (!NetworkMonitor.online.value || (!s.preloadOnMobile && connectivity.isActiveNetworkMetered)) return
             val address = item.localConfiguration?.uri ?: continue
             // A video plays as its song, so the song's file is the one to read ahead.
-            val song = SongFirst.find(address)
+            val pick = SourcePicks.inEffect(item.mediaId)
+            val song = if (pick != null) pick.asVideo() else SongFirst.find(address)
             val available = withContext(Dispatchers.IO) {
                 song?.let(index::describeIfUnnamed)
                 AudioCache.isAvailableOffline(app, item)
             }
             if (available) continue
-            val playing = song?.let { SongFirst.itemOf(item, it) } ?: item
+            val playing = if (pick != null) PickedPlayback.videoItem(app, item, pick) ?: continue else song?.let { SongFirst.itemOf(item, it) } ?: item
             val uri = playing.localConfiguration?.uri ?: continue
             val key = playing.localConfiguration?.customCacheKey ?: YouTubeUris.cacheKey(item.mediaId)
             val spec = DataSpec.Builder().setUri(uri).setKey(key).build()
@@ -187,7 +195,7 @@ internal class PlaybackRecovery(
 
     // READY alone does not reset the count: a track that fails after its clear lead-in becomes READY
     // again at every retry, and would otherwise stop and restart forever.
-    override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { attempts = 0; stuckReopens = 0 }
+    override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { attempts = 0; stuckReopens = 0; pickReopens = 0 }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) skippedInARow = 0 }
 
@@ -196,6 +204,7 @@ internal class PlaybackRecovery(
         // A player that stopped making progress was not refused: it is opened again where it
         // stopped, apart from the network retries, and never handed to another source for it.
         stuckRecovery(error, stuckReopens)?.let { action -> if (player.playWhenReady) { recoverStuck(action); return } }
+        if (player.playWhenReady && pickGaveWay(error)) return
         if (player.playWhenReady && rescueElsewhere(error)) return
         // The song in a video's place cannot be played (a region lock, say): the video still can.
         if (player.playWhenReady && permanentYouTubeFailure(error) != null &&
@@ -232,6 +241,35 @@ internal class PlaybackRecovery(
 
     private var skippedInARow = 0
     private var stuckReopens = 0
+    private var pickReopens = 0
+
+    /**
+     * A picked copy that stopped is opened again, and past [PickedPlayback.reopens] gives way to the copy
+     * Melo chooses by itself. A decoder fault is left to the software decoder first.
+     */
+    private fun pickGaveWay(error: PlaybackException): Boolean {
+        val item = player.currentMediaItem ?: return false
+        val pick = PickedPlayback.heard(item.mediaId) ?: return false
+        if (AudioOutputPolicy.isDecoderFailure(error) && !AudioOutputPolicy.softwareDecodersOnly) return false
+        val online = NetworkMonitor.online.value
+        // Offline another copy on the device can carry on; without one the queue moves on as usual.
+        if (!online && !AudioCache.isAvailableOffline(app, item.mediaId)) return false
+        val allowed = if (online) PickedPlayback.reopens(permanentYouTubeFailure(error) != null, isDroppedConnection(error)) else 0
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        val again = pickReopens < allowed
+        if (again) pickReopens++ else PickedPlayback.failed(item.mediaId, item.mediaMetadata.title?.toString().orEmpty(), pick)
+        android.util.Log.w("MeloRecovery", "picked copy stopped (${error.errorCodeName}); ${if (again) "opening it again" else "playing the usual one"}")
+        val usualMs = item.mediaMetadata.extras?.getInt("duration")?.toLong()
+        val start = if (again) position else PickedPlayback.startAt(position, player.duration, usualMs)
+        retry = scope.launch {
+            if (again) delay(pickReopens * RETRY_STEP_MS)
+            if (player.currentMediaItemIndex != index || player.playerError == null) return@launch
+            player.seekTo(index, start)
+            player.prepare()
+        }
+        return true
+    }
 
     private fun recoverStuck(action: StuckRecovery) {
         val index = player.currentMediaItemIndex

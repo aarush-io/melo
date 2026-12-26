@@ -94,6 +94,7 @@ class MeloPlaybackService : MediaLibraryService() {
     private var listeningRecorder: ListeningRecorder? = null
     private var carLyrics: CarLyrics? = null
     private var upgrader: LosslessUpgrader? = null
+    private var pickSwitcher: PickSwitcher? = null
     private var together: `in`.melo.together.TogetherSync? = null
     // A failure in one of the service's side tasks (read-ahead, recovery, routing) is reported and
     // dropped: it must never take the player, and the music, down with it.
@@ -145,8 +146,16 @@ class MeloPlaybackService : MediaLibraryService() {
         }
     }
 
+    private val startNotice by lazy { StartNotice(this, effectsScope) }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startNotice.onStartCommand(intent)
+        return super.onStartCommand(intent, flags, startId)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        startNotice.onCreate()
         `in`.melo.data.settings.MixSettings.bind(this)
         // YouTube Music requests have no known length: they use their own chain, keyed by track.
         val youtube = youTubeCacheChain(this)
@@ -168,6 +177,8 @@ class MeloPlaybackService : MediaLibraryService() {
         crossfade = controller
         val sessionPlayer = MixSessionPlayer(deck, controller)
         val player = StableSessionPlayer(sessionPlayer)
+        val covers = SessionCovers(this)
+        player.covers = covers
         facade = player
         controller.start()
         followSpeed(player)
@@ -254,6 +265,8 @@ class MeloPlaybackService : MediaLibraryService() {
                 // A switched copy is put back by LosslessUpgrader instead.
                 if (failed != null && YouTubeUris.isYouTube(failed.localConfiguration?.uri) &&
                     !LosslessUpgrade.isMarked(failed.localConfiguration?.uri) &&
+                    // A picked copy is opened again or gives way in PlaybackRecovery.
+                    PickedPlayback.heard(failed.mediaId) == null &&
                     AddonPlayback.served.remove(failed.mediaId) != null) {
                     `in`.melo.data.addons.AddonResolver.forget(failed.mediaId)
                     player.prepare()
@@ -314,6 +327,7 @@ class MeloPlaybackService : MediaLibraryService() {
             audioFormat = { this.player?.audioFormat },
             blending = { crossfade?.transitioning == true },
         ).also { it.start() }
+        pickSwitcher = PickSwitcher(player, effectsScope) { crossfade?.transitioning == true }.also { it.start() }
         EqualizerRuntime.start(this, effectsScope)
         EqualizerRuntime.setAudioSessionId(deck.audioSessionId)
         player.addListener(object : androidx.media3.common.Player.Listener {
@@ -344,7 +358,8 @@ class MeloPlaybackService : MediaLibraryService() {
         // Before the session: Auto must see the last track prepared (not IDLE / "tap to open").
         seedLastQueueIfEmpty(this, player)
         val car = AutoLibrary(this, effectsScope)
-        mediaSession = MediaLibrarySession.Builder(this, player, car).setSessionActivity(intent).build().also(car::attach)
+        mediaSession = MediaLibrarySession.Builder(this, player, car).setSessionActivity(intent)
+            .setBitmapLoader(covers).build().also(car::attach)
         carLyrics = CarLyrics(this, player, effectsScope).also { lyrics ->
             car.onCarPresence = lyrics::setCarConnected
             lyrics.start()
@@ -811,11 +826,11 @@ class MeloPlaybackService : MediaLibraryService() {
             active = { requireNotNull(player) },
             standby = { requireNotNull(spare) },
             onHandoff = { outgoing, incoming, kind -> adoptPlayer(outgoing, incoming, kind) },
-            analysisFor = { item -> tracks.analysisFor(item.mediaId) },
+            analysisFor = { item -> tracks.analysisFor(PickedPlayback.analysisId(item.mediaId)) },
             speedFor = { item -> PlaybackSpeed.of(this, item) },
             skipSilence = { PlaybackSpeed.skipsSilence(this) },
             requestAnalysis = { item, durationMs ->
-                item.localConfiguration?.uri?.let { uri -> tracks.request(item.mediaId, uri, durationMs / 1000.0) }
+                PickedPlayback.analysisUri(this, item)?.let { uri -> tracks.request(PickedPlayback.analysisId(item.mediaId), uri, PickedPlayback.heard(item.mediaId)?.durationSec?.toDouble() ?: (durationMs / 1000.0)) }
             },
             // Session roles, not players: read fresh on every call, since the decks trade them at each handoff.
             filters = object : TransitionFilters {
@@ -830,7 +845,7 @@ class MeloPlaybackService : MediaLibraryService() {
                     transitionFilterB.parkEcho()
                 }
             },
-            analysisRunningFor = { item -> tracks.isAnalysing(item.mediaId) },
+            analysisRunningFor = { item -> tracks.isAnalysing(PickedPlayback.analysisId(item.mediaId)) },
             // Levelled on its own sink before it renders a frame.
             onArmIncoming = { item, nextId ->
                 primeLoudness(item.mediaId)
@@ -842,7 +857,7 @@ class MeloPlaybackService : MediaLibraryService() {
                 loudnessB.setBlendTrim(trim)
             },
             mixWaveform = { item, durationMs, from, to, bins ->
-                item.localConfiguration?.uri?.let { uri -> tracks.mixWaveform(item.mediaId, uri, durationMs / 1000.0, from, to, bins) }
+                PickedPlayback.analysisUri(this, item)?.let { uri -> tracks.mixWaveform(PickedPlayback.analysisId(item.mediaId), uri, durationMs / 1000.0, from, to, bins) }
             },
             loopPortOf = { target ->
                 when {
@@ -852,7 +867,7 @@ class MeloPlaybackService : MediaLibraryService() {
                 }
             },
             loopRegion = { item, durationMs, from, to, rate ->
-                item.localConfiguration?.uri?.let { uri -> tracks.loopRegion(item.mediaId, uri, durationMs / 1000.0, from, to, rate) }
+                PickedPlayback.analysisUri(this, item)?.let { uri -> tracks.loopRegion(PickedPlayback.analysisId(item.mediaId), uri, durationMs / 1000.0, from, to, rate) }
             },
             // Lyrics already saved for the track: a loop is vouched instrumental by when its lines are sung.
             syncedLines = { item, _ ->
@@ -875,6 +890,10 @@ class MeloPlaybackService : MediaLibraryService() {
     /** True when [item] plays without opening a stream: a device file, a download or a complete recent-cache copy. */
     private fun playsFromDevice(item: androidx.media3.common.MediaItem): Boolean {
         val uri = item.localConfiguration?.uri ?: return false
+        // A song with a pick plays from the device only when that copy is there.
+        if (`in`.melo.data.sources.SourcePicks.inEffect(item.mediaId) != null) {
+            return runCatching { AudioCache.isAvailableOffline(this, item.mediaId) }.getOrDefault(false)
+        }
         if (`in`.melo.data.addons.AddonUris.parse(uri) != null) return false
         if (uri.scheme != YouTubeUris.SCHEME) return true
         // These play through an add-on stream even when YouTube's copy is cached.
@@ -903,6 +922,7 @@ class MeloPlaybackService : MediaLibraryService() {
         listeningRecorder?.close(); listeningRecorder = null
         carLyrics?.close(); carLyrics = null
         upgrader?.close(); upgrader = null
+        pickSwitcher?.close(); pickSwitcher = null
         together?.stop(); together = null
         effectsScope.cancel()
         outputReconfigureJob = null

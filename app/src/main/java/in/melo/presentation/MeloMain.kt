@@ -103,6 +103,7 @@ import `in`.melo.presentation.components.sanitizeNavigationBarBottomInset
 import `in`.melo.presentation.navigation.AppNavigation
 import `in`.melo.presentation.navigation.openMusic
 import `in`.melo.presentation.navigation.Screen
+import `in`.melo.presentation.navigation.navigateSafely
 import `in`.melo.presentation.navigation.navigateToTopLevelSafely
 import `in`.melo.presentation.screens.AccountScreen
 import `in`.melo.presentation.utils.AppHapticsConfig
@@ -194,7 +195,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     var isSearchBarActive by remember { mutableStateOf(false) }
     val routesWithHiddenNavigationBar = remember {
         setOf(Screen.Settings.route, Screen.Equalizer.route, Screen.SettingsCategory.route, Screen.AudioCache.route, Screen.DownloadedSongs.route, Screen.PlaylistDetail.route, Screen.AlbumDetail.route,
-            Screen.ArtistDetail.route, Screen.PodcastDetail.route, Screen.Convert.route, Screen.GoogleSignIn.route, Screen.DiscordLogin.route)
+            Screen.ArtistDetail.route, Screen.ArtistReleases.route, Screen.PodcastDetail.route, Screen.Convert.route, Screen.GoogleSignIn.route, Screen.DiscordLogin.route)
     }
     val shouldHideNavigationBar by remember(currentRoute, isSearchBarActive) {
         derivedStateOf {
@@ -233,7 +234,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     val floatingNavBarCornerRadius = FloatingNavBarCornerRadius
     val useSmoothCorners = playerConfig.useSmoothCorners
     val isMiniPlayerDismissing by playerViewModel.isMiniPlayerDismissing.collectAsStateWithLifecycle()
-    val disableBlurAllOver by playerViewModel.disableBlurAllOver.collectAsStateWithLifecycle()
+    val blurSwitchedOff by playerViewModel.disableBlurAllOver.collectAsStateWithLifecycle()
+    val pauses = `in`.melo.presentation.utils.LocalPerformancePauses.current
+    val disableBlurAllOver = blurSwitchedOff || `in`.melo.presentation.utils.PerformancePause.BLUR in pauses
     val predictiveBackCollapseFraction by playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
 
     val systemNavBarInset = sanitizeNavigationBarBottomInset(
@@ -309,6 +312,18 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             }
         }
     }
+    // The screen's speed: a page change counts as use, and the pages' scrolls are timed.
+    val screenRate = `in`.melo.presentation.utils.LocalScreenRate.current
+    LaunchedEffect(screenRate, currentRoute) { screenRate?.used() }
+    // Performance mode changes over between pages and songs, or out of sight.
+    val performanceContext = androidx.compose.ui.platform.LocalContext.current
+    val performance = remember { `in`.melo.presentation.utils.PerformanceMode.get(performanceContext) }
+    LaunchedEffect(performance, currentRoute, appInForeground) { performance.turn() }
+    LaunchedEffect(performance) {
+        playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged().collect { performance.turn() }
+    }
+    val rateScope = androidx.compose.runtime.rememberCoroutineScope()
+    val scrollWatch = remember(screenRate, rateScope) { screenRate?.scrollWatch(rateScope) }
     val miniPlayerMarginAt: (Float) -> androidx.compose.ui.unit.Dp = remember(systemNavBarInset, visibleNavBarOccupiedHeight, navBarCompactMode, rail, brutalDesign) {
         { fold ->
             val open = if (!rail && visibleNavBarOccupiedHeight > systemNavBarInset) visibleNavBarOccupiedHeight else systemNavBarInset
@@ -390,7 +405,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             secondary = ambientSecondary,
             // Still behind a sign-in page: the WebView would otherwise redraw with every frame of the blobs.
             animate = !`in`.melo.presentation.utils.LocalReducedMotion.current && appInForeground && !onWebPage &&
-                !playerCoversPages,
+                !playerCoversPages && `in`.melo.presentation.utils.PerformancePause.BACKGROUND !in pauses,
             dark = ambientDark,
             settles = settings.ambientMotion != AppSettings.AMBIENT_MOVING,
             stir = currentRoute to playingArt,
@@ -596,6 +611,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                     }
                     .then(if (recordBackdrop) Modifier.layerBackdrop(appBackdrop) else Modifier)
                     .nestedScroll(navFoldScroll)
+                    .then(if (scrollWatch != null) Modifier.nestedScroll(scrollWatch) else Modifier)
             ) {
                 Box(Modifier.fillMaxSize().ambientBlobs(ambientBlobs))
                 // Nothing inside the recorded pages samples them: a surface can't blur the layer it is drawn into.
@@ -687,6 +703,22 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                     durationMillis = dismissUndoBarSlice.durationMillis
                 )
             }
+            val playerOpen = !docked && sharedSheetState == `in`.melo.presentation.viewmodel.PlayerSheetState.EXPANDED
+            val hasMiniPlayer by remember(docked) {
+                playerViewModel.stablePlayerState.map { !docked && it.currentSong != null }.distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = false)
+            val noticePlace = Modifier.align(Alignment.BottomCenter)
+                .padding(start = railWidth)
+                // Above the bar and the mini player, or at the foot of the open player.
+                .padding(bottom = if (playerOpen) systemNavBarInset else miniPlayerMarginAt(0f) + if (hasMiniPlayer) MiniPlayerHeight else 0.dp)
+            `in`.melo.presentation.components.HiddenArtistNotice(playerViewModel, noticePlace)
+            `in`.melo.presentation.components.MusicFolderNotice(
+                onShow = {
+                    playerViewModel.collapsePlayerSheet()
+                    navController.navigateSafely(Screen.DownloadedSongs.route)
+                },
+                noticePlace,
+            )
         }
     }
     }
@@ -707,6 +739,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     // The first-run screens, over the whole app; the tour's Library step shows the Library tab behind its card.
     `in`.melo.presentation.components.onboarding.OnboardingHost { library ->
         navController.navigateToTopLevelSafely(if (library) Screen.Library.route else Screen.Home.route)
+    }
+    `in`.melo.presentation.screens.LighterMeloOffer(currentRoute == Screen.Home.route, settings) {
+        playerViewModel.updateSettings { it.copy(performanceMode = `in`.melo.data.preferences.AppSettings.PERFORMANCE_ON) }
     }
     // Melo Together, over everything: opened from the top bar or the player, or by a room link.
     `in`.melo.presentation.screens.TogetherHost(model)

@@ -130,8 +130,18 @@ internal class StableSessionPlayer(
             if (!released) invalidateState()
         }
 
-    /** The playing track's metadata, with [lyricOverlay] on top while it belongs to that track. */
+    /** The session's covers, which can ask for one to be read again. */
+    var covers: SessionCovers? = null
+
+    /** The playing track's metadata as the session carries it. */
     private fun shownMetadata(p: Player): MediaMetadata {
+        val shown = withLyric(p)
+        val cover = covers?.current(shown.artworkUri) ?: return shown
+        return if (cover == shown.artworkUri) shown else shown.buildUpon().setArtworkUri(cover).build()
+    }
+
+    /** The playing track's metadata, with [lyricOverlay] on top while it belongs to that track. */
+    private fun withLyric(p: Player): MediaMetadata {
         val overlay = lyricOverlay ?: return p.mediaMetadata
         if (p.currentMediaItem?.mediaId != overlay.mediaId) return p.mediaMetadata
         return p.mediaMetadata.buildUpon()

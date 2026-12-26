@@ -145,7 +145,7 @@ fun rememberSpeedOf(song: Song?): Int {
 @Composable
 fun SpeedSheet(song: Song, onDismiss: () -> Unit) {
     MeloBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+        Column(Modifier.fillMaxWidth().belowStatusBar().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             val title = stringResource(R.string.speed_title)
             if (isBrutalDesign()) `in`.melo.presentation.brutal.BrutalSheetTitle(title)
             else Text(

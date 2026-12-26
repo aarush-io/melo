@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import `in`.melo.R
 import `in`.melo.data.Music
 import `in`.melo.data.model.LibraryTabId
+import `in`.melo.presentation.components.ListScrollBar
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.screens.BulkAction
 import `in`.melo.sharedui.components.longPressMenuClickable
@@ -270,24 +271,32 @@ internal fun BrutalStatusRow(busy: Boolean, text: String) = Row(
     Text(text, style = MaterialTheme.typography.bodySmall, color = Brutal.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
+/** One line of a ruled grid of covers; the [first] draws the line over it, and a place left over is hatched. */
+@Composable
+internal fun BrutalCoverLine(cards: List<BrutalCard>, columns: Int, width: Dp, first: Boolean, modifier: Modifier = Modifier) {
+    val rule = BrutalTokens.Border
+    RuledRow(
+        modifier.fillMaxWidth().background(Brutal.ink)
+            .padding(start = rule, end = rule, top = if (first) rule else 0.dp, bottom = rule).height(IntrinsicSize.Min),
+    ) {
+        cards.forEach { BrutalCardCell(it, Modifier.weight(1f).fillMaxHeight(), width) }
+        if (cards.size < columns) Box(Modifier.weight((columns - cards.size).toFloat()).fillMaxHeight().hatched())
+    }
+}
+
 /** Covers in a ruled grid that can be any length: only the lines on screen are drawn. */
 @Composable
-internal fun BrutalLazyGrid(cards: List<BrutalCard>, bottom: Dp, modifier: Modifier = Modifier, minWidth: Dp = 150.dp) {
+internal fun BrutalLazyGrid(cards: List<BrutalCard>, bottom: Dp, modifier: Modifier = Modifier, minWidth: Dp = 150.dp, labels: `in`.melo.presentation.components.ScrollLabels? = null) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val room = maxWidth - Brutal.Edge * 2
         val columns = (room / minWidth).toInt().coerceIn(2, 8)
         val lines = remember(cards, columns) { cards.chunked(columns) }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Brutal.Edge, end = Brutal.Edge, top = 14.dp, bottom = bottom)) {
+        val state = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = Brutal.Edge, end = Brutal.Edge, top = 14.dp, bottom = bottom)) {
             itemsIndexed(lines, key = { _, line -> line.first().key }) { index, line ->
-                val rule = BrutalTokens.Border
-                RuledRow(
-                    Modifier.fillMaxWidth().background(Brutal.ink)
-                        .padding(start = rule, end = rule, top = if (index == 0) rule else 0.dp, bottom = rule).height(IntrinsicSize.Min),
-                ) {
-                    line.forEach { BrutalCardCell(it, Modifier.weight(1f).fillMaxHeight(), room / columns) }
-                    if (line.size < columns) Box(Modifier.weight((columns - line.size).toFloat()).fillMaxHeight().hatched())
-                }
+                BrutalCoverLine(line, columns, room / columns, first = index == 0)
             }
         }
+        ListScrollBar(state, labels, bottom = bottom, perRow = columns)
     }
 }

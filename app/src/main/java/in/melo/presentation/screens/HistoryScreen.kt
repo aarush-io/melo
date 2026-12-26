@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.ListScrollBar
 import `in`.melo.presentation.components.barInset
 import `in`.melo.presentation.components.MeloTopBar
 import `in`.melo.presentation.navigation.navigateSafely
@@ -86,6 +87,11 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
     val songs = remember(list, saved) { list.map { it.track.toSong(it.track.id in saved) } }
     val title = stringResource(R.string.history_title)
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val labels = remember(list) {
+        val month = `in`.melo.presentation.components.monthLabels()
+        `in`.melo.presentation.components.ScrollLabels(list.size) { row -> list.getOrNull(row)?.let { month(it.playedAt) } }
+    }
     val today = stringResource(R.string.history_today)
     val yesterday = stringResource(R.string.history_yesterday)
     val zone = ZoneId.systemDefault()
@@ -146,58 +152,62 @@ internal fun HistoryScreen(model: MeloModel, navController: NavHostController) {
                 list.isEmpty() -> Box(Modifier.fillMaxSize().padding(inner).padding(32.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
                 }
-                else -> LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = if (brutal) PaddingValues(top = inner.calculateTopPadding(), bottom = 120.dp)
-                        else PaddingValues(start = 12.dp, end = 12.dp, top = inner.calculateTopPadding() + 4.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (brutal) 0.dp else `in`.melo.presentation.components.listSpacing()),
-                ) {
-                    itemsIndexed(list, key = { index, entry -> "$index:${entry.playedAt}:${entry.track.id}" }) { index, entry ->
-                        val day = dayOf(entry)
-                        val first = index == 0 || dayOf(list[index - 1]) != day
-                        if (first && brutal) `in`.melo.presentation.brutal.BrutalGroupStrip(dayLabel(day))
-                        else if (first) Text(
-                            dayLabel(day), style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = if (index == 0) 4.dp else 16.dp, bottom = 4.dp),
-                        )
-                        val song = songs[index]
-                        val current = stable.currentSong?.id == song.id
-                        // Google and Neo-Brutalism list each day as its own group, with the time in the row's second line.
-                        if (`in`.melo.ui.theme.isMaterialDesign() || brutal) {
-                            val (place, size) = days[index]
-                            // The day's strip already rules its first row off.
-                            `in`.melo.presentation.components.RowSlot(if (brutal) place + 1 else place, size, gutter = if (brutal) 16.dp else 4.dp) {
+                else -> Box(Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = if (brutal) PaddingValues(top = inner.calculateTopPadding(), bottom = 120.dp)
+                            else PaddingValues(start = 12.dp, end = 12.dp, top = inner.calculateTopPadding() + 4.dp, bottom = 120.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (brutal) 0.dp else `in`.melo.presentation.components.listSpacing()),
+                    ) {
+                        itemsIndexed(list, key = { index, entry -> "$index:${entry.playedAt}:${entry.track.id}" }, contentType = { _, _ -> "played" }) { index, entry ->
+                            val day = dayOf(entry)
+                            val first = index == 0 || dayOf(list[index - 1]) != day
+                            if (first && brutal) `in`.melo.presentation.brutal.BrutalGroupStrip(dayLabel(day))
+                            else if (first) Text(
+                                dayLabel(day), style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = if (index == 0) 4.dp else 16.dp, bottom = 4.dp),
+                            )
+                            val song = songs[index]
+                            val current = stable.currentSong?.id == song.id
+                            // Google and Neo-Brutalism list each day as its own group, with the time in the row's second line.
+                            if (`in`.melo.ui.theme.isMaterialDesign() || brutal) {
+                                val (place, size) = days[index]
+                                // The day's strip already rules its first row off.
+                                `in`.melo.presentation.components.RowSlot(if (brutal) place + 1 else place, size, gutter = if (brutal) 16.dp else 4.dp) {
+                                    EnhancedSongListItem(
+                                        song = song,
+                                        isPlaying = current && stable.isPlaying,
+                                        isCurrentSong = current,
+                                        showSourceBadge = true,
+                                        supportingText = Instant.ofEpochMilli(entry.playedAt).atZone(zone).format(timeFormat) + " · " + song.displayArtist,
+                                        onMoreOptionsClick = { selected = it },
+                                        onLongPress = { selected = song },
+                                        onClick = { ui.playSongs(songs, song, title) },
+                                    )
+                                }
+                            } else Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    Instant.ofEpochMilli(entry.playedAt).atZone(zone).format(timeFormat),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1, softWrap = false,
+                                    modifier = Modifier.width(64.dp),
+                                )
                                 EnhancedSongListItem(
+                                    modifier = Modifier.weight(1f),
                                     song = song,
                                     isPlaying = current && stable.isPlaying,
                                     isCurrentSong = current,
                                     showSourceBadge = true,
-                                    supportingText = Instant.ofEpochMilli(entry.playedAt).atZone(zone).format(timeFormat) + " · " + song.displayArtist,
                                     onMoreOptionsClick = { selected = it },
                                     onLongPress = { selected = song },
                                     onClick = { ui.playSongs(songs, song, title) },
                                 )
                             }
-                        } else Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                Instant.ofEpochMilli(entry.playedAt).atZone(zone).format(timeFormat),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1, softWrap = false,
-                                modifier = Modifier.width(64.dp),
-                            )
-                            EnhancedSongListItem(
-                                modifier = Modifier.weight(1f),
-                                song = song,
-                                isPlaying = current && stable.isPlaying,
-                                isCurrentSong = current,
-                                showSourceBadge = true,
-                                onMoreOptionsClick = { selected = it },
-                                onLongPress = { selected = song },
-                                onClick = { ui.playSongs(songs, song, title) },
-                            )
                         }
                     }
+                    ListScrollBar(listState, labels, inner.calculateTopPadding(), `in`.melo.presentation.components.MiniPlayerHeight + inner.calculateBottomPadding())
                 }
             }
         }

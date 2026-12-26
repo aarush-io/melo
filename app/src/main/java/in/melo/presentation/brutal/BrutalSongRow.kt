@@ -134,6 +134,7 @@ internal fun BrutalSongRow(
     supportingText: String?,
     trackNumber: Int?,
     tag: String?,
+    showLength: Boolean,
     onLongPress: () -> Unit,
     onMoreOptionsClick: () -> Unit,
     onClick: () -> Unit,
@@ -173,14 +174,16 @@ internal fun BrutalSongRow(
                     if (showSourceBadge && LocalSourceBadges.current) SourceBadge(song.source, Modifier.padding(end = 8.dp), quiet)
                     if (tag != null) BrutalTag(tag, Modifier.padding(end = 8.dp))
                     TrackDownloadIndicator(song.id, song.title)
-                    Text(
-                        supportingText ?: listOfNotNull(song.displayArtist, LocalTrackQuality.current(song)).filter { it.isNotBlank() }.joinToString(" · "),
+                    val under = supportingText ?: listOfNotNull(song.displayArtist, LocalTrackQuality.current(song)).filter { it.isNotBlank() }.joinToString(" · ")
+                    if (under.isNotBlank()) Text(
+                        under,
                         style = MaterialTheme.typography.bodySmall, color = quiet, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             // With no cover to carry them, the bars stand at the end.
             if (isCurrentSong && !showAlbumArt) BrutalBars(isPlaying)
+            if (showLength) `in`.melo.presentation.components.TrackLength(song, LocalBrutalFill.current.second())
             if (isSelectionMode) BrutalCheck(isSelected, number = selectionIndex?.takeIf { it >= 0 })
             else if (showMoreOptionsButton) BareKey(MeloIcons.MoreVert, stringResource(R.string.common_more_options_for, song.title), onMoreOptionsClick)
         }

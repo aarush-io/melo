@@ -31,6 +31,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import `in`.melo.R
 import `in`.melo.data.CatalogStore
+import `in`.melo.data.HiddenArtists
 import `in`.melo.data.ListeningHistoryStore
 import `in`.melo.data.LocalPlaylistStore
 import `in`.melo.data.Music
@@ -67,6 +68,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -134,6 +136,8 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
             }
         })
         scope.launch { AutoBridge.revision.collect { refreshButtons() } }
+        HiddenArtists.load(context)
+        scope.launch { HiddenArtists.list.drop(1).collect { session.notifyChildrenChanged(HOME, homeShelves().size, null) } }
         scope.launch {
             settings.settings.map { it.carTabList() to it.carLibraryList() }.distinctUntilChanged().collect { (tabs, library) ->
                 session.notifyChildrenChanged(ROOT, tabs.size, null)
@@ -366,6 +370,7 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
         )) ?: return emptyList()
         return `in`.melo.data.youtube.YouTubeMusic.watchQueue("RDAMVM$videoId", videoId, limit = 50)
             .filterNot { it.youTubeVideoId == videoId || `in`.melo.data.AutoplayQueue.isSameRecording(it, seed) }
+            .let { HiddenArtists.station(it, seed) }
     }
 
     /** The car's play button with nothing loaded: what was playing when Melo last stopped. */
@@ -685,27 +690,7 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
     }
 
     /** The home feed the app last kept on the device, a few items per shelf. */
-    private fun homeShelves(): List<Pair<String, List<Music>>> = runCatching {
-        val json = org.json.JSONObject(preferences.getString(KEY_HOME_FEED, null) ?: return emptyList())
-        if (json.optInt("version") != 1) return emptyList()
-        val shelves = json.optJSONArray("shelves") ?: return emptyList()
-        (0 until shelves.length()).mapNotNull { index ->
-            val shelf = shelves.optJSONObject(index) ?: return@mapNotNull null
-            val rows = shelf.optJSONArray("items") ?: return@mapNotNull null
-            val items = (0 until rows.length()).mapNotNull { at ->
-                val row = rows.optJSONObject(at) ?: return@mapNotNull null
-                val kind = MusicKind.entries.firstOrNull { it.name == row.optString("kind") } ?: return@mapNotNull null
-                if (kind != MusicKind.Track && kind != MusicKind.Album && kind != MusicKind.Playlist && kind != MusicKind.Artist) return@mapNotNull null
-                Music(
-                    id = row.optString("id"), title = row.optString("title"),
-                    subtitle = `in`.melo.data.mendSavedSubtitle(row.optString("subtitle"), kind), kind = kind,
-                    imageUrl = row.optString("image").takeIf(String::isNotBlank), durationMs = row.optInt("duration"),
-                    album = row.optString("album"), note = row.optString("note"), isVideo = row.optBoolean("isVideo"),
-                ).takeIf { it.id.isNotBlank() && it.title.isNotBlank() }
-            }.take(HOME_SHELF_ITEMS)
-            shelf.optString("title").takeIf { it.isNotBlank() && items.isNotEmpty() }?.let { it to items }
-        }.take(HOME_SHELVES)
-    }.getOrDefault(emptyList())
+    private fun homeShelves() = homeShelves(preferences.getString(KEY_HOME_FEED, null))
 
     /** The tracks of a folder, a shelf, or a playlist, album or artist. */
     private suspend fun tracksOf(parentId: String): List<Music> = when {
@@ -715,7 +700,9 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
         parentId.startsWith(HOME_SHELF_PREFIX) -> homeShelves().getOrNull(parentId.removePrefix(HOME_SHELF_PREFIX).toIntOrNull() ?: -1)?.second.orEmpty()
         parentId.startsWith(PODCAST_SHELF_PREFIX) -> podcastShelves().getOrNull(parentId.removePrefix(PODCAST_SHELF_PREFIX).toIntOrNull() ?: -1)?.items.orEmpty()
         parentId.startsWith(SEARCH_PREFIX) -> searches[parentId.removePrefix(SEARCH_PREFIX)]?.tracks.orEmpty()
-        parentId.startsWith(COLLECTION_PREFIX) -> collectionTracks(parentId.removePrefix(COLLECTION_PREFIX))
+        parentId.startsWith(COLLECTION_PREFIX) -> parentId.removePrefix(COLLECTION_PREFIX).let { id ->
+            HiddenArtists.songsOf(known[id] ?: guess(id), collectionTracks(id))
+        }
         else -> emptyList()
     }.filter { it.kind == MusicKind.Track }
 
@@ -916,6 +903,30 @@ internal class AutoLibrary(private val context: Context, private val scope: Coro
         private const val SYSTEM_UI = "com.android.systemui"
         private const val KEY_LIKES = "youtube_likes"
         private const val KEY_HOME_FEED = "home_feed"
+
+        /** The shelves of the saved Home [feed] a car shows, without hidden artists. */
+        internal fun homeShelves(feed: String?): List<Pair<String, List<Music>>> = runCatching {
+            val json = org.json.JSONObject(feed ?: return emptyList())
+            if (json.optInt("version") != 1) return emptyList()
+            val shelves = json.optJSONArray("shelves") ?: return emptyList()
+            (0 until shelves.length()).mapNotNull { index ->
+                val shelf = shelves.optJSONObject(index) ?: return@mapNotNull null
+                val rows = shelf.optJSONArray("items") ?: return@mapNotNull null
+                val items = (0 until rows.length()).mapNotNull { at ->
+                    val row = rows.optJSONObject(at) ?: return@mapNotNull null
+                    val kind = MusicKind.entries.firstOrNull { it.name == row.optString("kind") } ?: return@mapNotNull null
+                    if (kind != MusicKind.Track && kind != MusicKind.Album && kind != MusicKind.Playlist && kind != MusicKind.Artist) return@mapNotNull null
+                    Music(
+                        id = row.optString("id"), title = row.optString("title"),
+                        subtitle = `in`.melo.data.mendSavedSubtitle(row.optString("subtitle"), kind), kind = kind,
+                        imageUrl = row.optString("image").takeIf(String::isNotBlank), durationMs = row.optInt("duration"),
+                        album = row.optString("album"), note = row.optString("note"), isVideo = row.optBoolean("isVideo"),
+                    ).takeIf { it.id.isNotBlank() && it.title.isNotBlank() }
+                }.filter(HiddenArtists::allows).take(HOME_SHELF_ITEMS)
+                shelf.optString("title").takeIf { it.isNotBlank() && items.isNotEmpty() }?.let { it to items }
+            }.take(HOME_SHELVES)
+        }.getOrDefault(emptyList())
+
         private const val SEARCH_SUPPORTED = "android.media.browse.SEARCH_SUPPORTED"
         private const val DOWNLOAD_STATUS = "android.media.extra.DOWNLOAD_STATUS"
         private const val DOWNLOADED = 2L

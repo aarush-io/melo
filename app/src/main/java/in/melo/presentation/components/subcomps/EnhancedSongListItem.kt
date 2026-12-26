@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -129,6 +130,8 @@ fun EnhancedSongListItem(
     trackNumber: Int? = null,
     /** A small label before the artist line, such as "Video" on a search result. */
     tag: String? = null,
+    /** Shows how long the song is, before its menu. */
+    showLength: Boolean = false,
     onLongPress: (() -> Unit)? = null,
     onMoreOptionsClick: (Song) -> Unit,
     onClick: () -> Unit
@@ -139,7 +142,7 @@ fun EnhancedSongListItem(
             song = song, isPlaying = isPlaying, isCurrentSong = isCurrentSong, isLoading = isLoading, showAlbumArt = showAlbumArt,
             isSelected = isSelected, selectionIndex = selectionIndex, isSelectionMode = isSelectionMode,
             showMoreOptionsButton = showMoreOptionsButton, showSourceBadge = showSourceBadge, onSwipeRemove = onSwipeRemove,
-            swipeEnabled = swipeEnabled, supportingText = supportingText, trackNumber = trackNumber, tag = tag,
+            swipeEnabled = swipeEnabled, supportingText = supportingText, trackNumber = trackNumber, tag = tag, showLength = showLength,
             onLongPress = longPress, onMoreOptionsClick = { onMoreOptionsClick(song) }, onClick = onClick, modifier = modifier,
         )
         return
@@ -149,7 +152,7 @@ fun EnhancedSongListItem(
             song = song, isPlaying = isPlaying, isCurrentSong = isCurrentSong, isLoading = isLoading, showAlbumArt = showAlbumArt,
             isSelected = isSelected, selectionIndex = selectionIndex, isSelectionMode = isSelectionMode,
             showMoreOptionsButton = showMoreOptionsButton, showSourceBadge = showSourceBadge, onSwipeRemove = onSwipeRemove,
-            swipeEnabled = swipeEnabled, supportingText = supportingText, trackNumber = trackNumber, tag = tag,
+            swipeEnabled = swipeEnabled, supportingText = supportingText, trackNumber = trackNumber, tag = tag, showLength = showLength,
             onLongPress = longPress, onMoreOptionsClick = { onMoreOptionsClick(song) }, onClick = onClick, modifier = modifier,
         )
         return
@@ -329,6 +332,7 @@ fun EnhancedSongListItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = if (compact) 48.dp else 56.dp)
                     .padding(horizontal = MeloLayout.Space4, vertical = rowPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -449,9 +453,11 @@ fun EnhancedSongListItem(
                                 .padding(horizontal = 6.dp, vertical = 1.dp),
                         )
                         TrackDownloadIndicator(song.id, song.title)
-                        Text(
-                            text = supportingText ?: listOfNotNull(song.displayArtist, LocalTrackQuality.current(song))
-                                .filter { it.isNotBlank() }.joinToString(" · "),
+                        val under = supportingText ?: listOfNotNull(song.displayArtist, LocalTrackQuality.current(song))
+                            .filter { it.isNotBlank() }.joinToString(" · ")
+                        // With nothing to say under it, the title stands in the middle of the row.
+                        if (under.isNotBlank()) Text(
+                            text = under,
                             style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                             color = secondaryContentColor,
                             maxLines = 1,
@@ -461,9 +467,10 @@ fun EnhancedSongListItem(
                 }
                 
                 // With artwork the bars sit on it; without, they keep their place at the end.
-                val showPlayingIndicator = isCurrentSong && !isSelectionMode && !showAlbumArt
+                val showPlayingIndicator = isCurrentSong && !isSelectionMode && !showAlbumArt && trackNumber == null
                 val showTrailingAction = showMoreOptionsButton && !isSelectionMode
 
+                if (showLength) `in`.melo.presentation.components.TrackLength(song, secondaryContentColor)
                 if (showPlayingIndicator) {
                      PlayingEqIcon(
                          modifier = Modifier

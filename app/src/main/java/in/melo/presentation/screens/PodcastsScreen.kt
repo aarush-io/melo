@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.ListScrollBar
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.asPaddingValues
 import `in`.melo.sharedui.components.longPressMenuClickable
@@ -635,78 +636,83 @@ fun PodcastDetailScreen(model: MeloModel, navController: NavHostController, brow
             modifier = Modifier.fillMaxSize(),
             indicatorTop = innerPadding.calculateTopPadding(),
         ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = MeloLayout.PageGutter,
-                    end = MeloLayout.PageGutter,
-                    top = innerPadding.calculateTopPadding() + 12.dp,
-                    bottom = 38.dp + MiniPlayerHeight,
-                ),
-                verticalArrangement = Arrangement.spacedBy(MeloLayout.Space4),
-            ) {
-                podcast?.let { show ->
-                    item(key = "podcast_info") {
-                        Row(horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space4), verticalAlignment = Alignment.CenterVertically) {
-                            SmartImage(
-                                model = show.item.imageUrl,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                shape = MeloLayout.ArtworkShape,
-                                modifier = Modifier.size(108.dp),
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            Box(Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = MeloLayout.PageGutter,
+                        end = MeloLayout.PageGutter,
+                        top = innerPadding.calculateTopPadding() + 12.dp,
+                        bottom = 38.dp + MiniPlayerHeight,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(MeloLayout.Space4),
+                ) {
+                    podcast?.let { show ->
+                        item(key = "podcast_info") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space4), verticalAlignment = Alignment.CenterVertically) {
+                                SmartImage(
+                                    model = show.item.imageUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    shape = MeloLayout.ArtworkShape,
+                                    modifier = Modifier.size(108.dp),
+                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MeloLayout.Space2)) {
+                                    Text(show.item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text(show.item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        item(key = "podcast_episodes_title") {
+                            Text(stringResource(R.string.podcasts_episodes), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        }
+                        item(key = "podcast_episode_search") {
+                            MeloTextField(
+                                value = episodeQuery,
+                                onValueChange = { episodeQuery = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                shape = CircleShape,
+                                leadingIcon = { Icon(MeloIcons.Search, contentDescription = null) },
+                                trailingIcon = if (episodeQuery.isNotEmpty()) {
+                                    { `in`.melo.presentation.components.MeloRowIconButton(onClick = { episodeQuery = "" }) { Icon(MeloIcons.Close, stringResource(R.string.action_cancel)) } }
+                                } else null,
+                                placeholder = { Text(stringResource(R.string.podcasts_search_episode_hint)) },
                             )
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MeloLayout.Space2)) {
-                                Text(show.item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text(show.item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        }
+                        itemsIndexed(visibleEpisodes, key = { index, item -> "${item.id}:$index" }) { _, episode ->
+                            PodcastEpisodeRow(
+                                episode = episode,
+                                onClick = { ui.playItem(episode) },
+                                onLongPress = { optionsFor = episode },
+                            )
+                        }
+                        if (show.episodes.isEmpty() && !loading) {
+                            item(key = "podcast_no_episodes") {
+                                Text(stringResource(R.string.podcasts_no_episodes), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        } else if (show.episodes.isNotEmpty() && visibleEpisodes.isEmpty()) {
+                            item(key = "podcast_no_episode_matches") {
+                                Text(stringResource(R.string.podcasts_no_episode_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
-                    item(key = "podcast_episodes_title") {
-                        Text(stringResource(R.string.podcasts_episodes), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    if (loading && podcast == null) item(key = "podcast_loading") {
+                        ListeningShelfPlaceholder(label = stringResource(R.string.podcasts_loading_show))
                     }
-                    item(key = "podcast_episode_search") {
-                        MeloTextField(
-                            value = episodeQuery,
-                            onValueChange = { episodeQuery = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = CircleShape,
-                            leadingIcon = { Icon(MeloIcons.Search, contentDescription = null) },
-                            trailingIcon = if (episodeQuery.isNotEmpty()) {
-                                { `in`.melo.presentation.components.MeloRowIconButton(onClick = { episodeQuery = "" }) { Icon(MeloIcons.Close, stringResource(R.string.action_cancel)) } }
-                            } else null,
-                            placeholder = { Text(stringResource(R.string.podcasts_search_episode_hint)) },
+                    if (error != null && podcast == null) item(key = "podcast_error") {
+                        ListeningStatusCard(
+                            title = stringResource(R.string.podcasts_load_error_title),
+                            message = error.orEmpty(),
+                            action = stringResource(R.string.podcasts_retry),
+                            onAction = { retry += 1 },
                         )
                     }
-                    itemsIndexed(visibleEpisodes, key = { index, item -> "${item.id}:$index" }) { _, episode ->
-                        PodcastEpisodeRow(
-                            episode = episode,
-                            onClick = { ui.playItem(episode) },
-                            onLongPress = { optionsFor = episode },
-                        )
-                    }
-                    if (show.episodes.isEmpty() && !loading) {
-                        item(key = "podcast_no_episodes") {
-                            Text(stringResource(R.string.podcasts_no_episodes), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    } else if (show.episodes.isNotEmpty() && visibleEpisodes.isEmpty()) {
-                        item(key = "podcast_no_episode_matches") {
-                            Text(stringResource(R.string.podcasts_no_episode_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
                 }
-                if (loading && podcast == null) item(key = "podcast_loading") {
-                    ListeningShelfPlaceholder(label = stringResource(R.string.podcasts_loading_show))
-                }
-                if (error != null && podcast == null) item(key = "podcast_error") {
-                    ListeningStatusCard(
-                        title = stringResource(R.string.podcasts_load_error_title),
-                        message = error.orEmpty(),
-                        action = stringResource(R.string.podcasts_retry),
-                        onAction = { retry += 1 },
-                    )
-                }
+                ListScrollBar(listState, top = innerPadding.calculateTopPadding(), bottom = MiniPlayerHeight)
             }
         }
     }

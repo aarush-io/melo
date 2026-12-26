@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import `in`.melo.R
+import `in`.melo.presentation.components.ListScrollBar
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.screens.PlayRowSearch
 import `in`.melo.sharedui.adaptive.currentWindowLayout
@@ -81,6 +82,8 @@ internal fun BrutalDetailPage(
     modifier: Modifier = Modifier,
     photo: Boolean = false,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    labels: `in`.melo.presentation.components.ScrollLabels? = null,
+    perRow: Int = 1,
     header: @Composable () -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
@@ -111,6 +114,7 @@ internal fun BrutalDetailPage(
             }
             content()
         }
+        ListScrollBar(listState, labels, bar, bottomPadding, perRow = perRow)
         MeloStatusBarStyle(color = pair.ground, useDarkIcons = pair.ground.luminance() > 0.4f)
         val clear = photo && !folded
         Column(Modifier.fillMaxWidth()) {
@@ -134,7 +138,7 @@ internal fun BrutalDetailPage(
 
 /** The head of an album, playlist, show or book: its cover as a framed print, what it is beside it, its name across the page. */
 @Composable
-internal fun BrutalCoverHeader(image: Any?, title: String, subtitle: String, meta: String) {
+internal fun BrutalCoverHeader(image: Any?, title: String, subtitle: String, meta: String, table: List<Pair<String, String>> = emptyList()) {
     val window = currentWindowLayout
     val beside = window.isShortAndWide || window.width >= 600.dp
     val print: @Composable (Dp) -> Unit = { size ->
@@ -144,10 +148,10 @@ internal fun BrutalCoverHeader(image: Any?, title: String, subtitle: String, met
             BrutalCover(image, Modifier.size(size).background(Brutal.cell).framed(BrutalTokens.Heavy).padding(BrutalTokens.Heavy), size = size, iconSize = 48.dp)
         }
     }
-    val facts: @Composable () -> Unit = {
+    val facts: @Composable () -> Unit = if (table.isNotEmpty()) ({ FactTable(subtitle, table) }) else ({
         if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
         if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-    }
+    })
     if (beside) Row(
         Modifier.fillMaxWidth().padding(horizontal = Brutal.Edge).padding(top = 4.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom,
@@ -158,11 +162,55 @@ internal fun BrutalCoverHeader(image: Any?, title: String, subtitle: String, met
             facts()
         }
     } else Column(Modifier.fillMaxWidth().padding(horizontal = Brutal.Edge).padding(top = 4.dp, bottom = 10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
+        StretchText(title, BrutalNames.Collection, Modifier.fillMaxWidth().padding(bottom = 8.dp), LocalContentColor.current, twoLines = true, heading = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = if (table.isEmpty()) Alignment.Bottom else Alignment.Top) {
             print(150.dp)
             Column(Modifier.weight(1f).padding(bottom = BrutalTokens.ShadowLarge), verticalArrangement = Arrangement.spacedBy(4.dp)) { facts() }
         }
-        StretchText(title, BrutalNames.Collection, Modifier.fillMaxWidth().padding(top = 10.dp), LocalContentColor.current, twoLines = true, heading = true)
+    }
+}
+
+/** What a page holds, as a small ruled table: who it is by, then a line for each fact. */
+@Composable
+private fun FactTable(by: String, facts: List<Pair<String, String>>) {
+    val ink = `in`.melo.ui.theme.BrutalPalette.Ink
+    val lines = facts.size + if (by.isBlank()) 0 else 1
+    val height = if (lines >= 4) 37.dp else 44.dp
+    Column(Modifier.fillMaxWidth().background(`in`.melo.ui.theme.BrutalPalette.Paper).framed(color = ink)) {
+        CompositionLocalProvider(LocalContentColor provides ink) {
+            val line: @Composable (Boolean, @Composable RowScope.() -> Unit) -> Unit = { last, words ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = height).padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = words,
+                )
+                if (!last) Box(Modifier.fillMaxWidth().height(BrutalTokens.Border).background(ink))
+            }
+            if (by.isNotBlank()) line(facts.isEmpty()) { Text(by, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            facts.forEachIndexed { index, (name, value) ->
+                line(index == facts.lastIndex) {
+                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(value, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** The band of Liked songs and of an artist's records, the same by day and at night. */
+internal val CoralBand = BrutalPair(`in`.melo.ui.theme.BrutalPalette.Coral, `in`.melo.ui.theme.BrutalPalette.Ink)
+
+/** The head of a list with no picture: its name across the page, then its mark and what it holds. */
+@Composable
+internal fun BrutalPlainHeader(icon: androidx.compose.ui.graphics.vector.ImageVector?, title: String, subtitle: String, meta: String) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Brutal.Edge).padding(top = 6.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        StretchText(title, BrutalNames.Collection, Modifier.fillMaxWidth(), LocalContentColor.current, twoLines = true, heading = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) Icon(icon, contentDescription = null, Modifier.size(20.dp))
+            Text(
+                listOf(subtitle, meta).filter(String::isNotBlank).joinToString(" · "),
+                style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

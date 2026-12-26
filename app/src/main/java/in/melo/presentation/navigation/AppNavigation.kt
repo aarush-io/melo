@@ -134,5 +134,15 @@ fun AppNavigation(
             Screen.ArtistDetail.route,
             arguments = listOf(navArgument("artistId") { type = NavType.LongType }),
         ) { entry -> ArtistDetailScreen(model, navController, entry.arguments?.getLong("artistId") ?: -1L) }
+        composable(
+            Screen.ArtistReleases.route,
+            arguments = listOf(navArgument("artistId") { type = NavType.LongType }, navArgument("section") { type = NavType.StringType }),
+        ) { entry ->
+            val section = entry.arguments?.getString("section")
+            `in`.melo.presentation.screens.ArtistReleasesScreen(
+                model, navController, entry.arguments?.getLong("artistId") ?: -1L,
+                `in`.melo.data.ReleaseSection.entries.firstOrNull { it.name == section } ?: `in`.melo.data.ReleaseSection.ALL,
+            )
+        }
     }
 }

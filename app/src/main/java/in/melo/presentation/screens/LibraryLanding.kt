@@ -160,7 +160,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedRow(
                 contentPadding = PaddingValues(horizontal = MeloLayout.PageGutter),
                 horizontalArrangement = Arrangement.spacedBy(GridSpacing),
             ) {
-                items(items, key = { "${it.id}:${it.kind}" }) { item ->
+                items(items, key = { "${it.id}:${it.kind}" }, contentType = { it.kind }) { item ->
                     LandingCard(item, FeedCardWidth, centered = false, onOpen, onLongPress)
                 }
             }

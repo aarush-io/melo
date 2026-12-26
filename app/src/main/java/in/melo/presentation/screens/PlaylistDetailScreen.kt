@@ -111,8 +111,12 @@ fun PlaylistDetailScreen(model: MeloModel, navController: NavHostController, pla
     val localFiles by model.localTracks.collectAsStateWithLifecycle()
     val exportCsv = `in`.melo.presentation.components.rememberPlaylistCsvExport(model)
     // Positions in the stored playlist, so removing a track still targets the right one once sorted.
-    val ordered = remember(content?.tracks, saved, sort, localFiles) {
-        model.withLocalFiles(content?.tracks.orEmpty()).mapIndexed { index, music -> index to music.toSong(music.id in saved) }
+    val hiddenArtists by `in`.melo.data.HiddenArtists.list.collectAsStateWithLifecycle()
+    val ordered = remember(content?.tracks, saved, sort, localFiles, hiddenArtists) {
+        // Only a mix a service made leaves songs by hidden artists out.
+        val shown = `in`.melo.data.HiddenArtists.songsOf(current, content?.tracks.orEmpty()).mapTo(HashSet(), Music::id)
+        model.withLocalFiles(content?.tracks.orEmpty()).withIndex().filter { (index, _) -> content?.tracks?.get(index)?.id in shown }
+            .map { (index, music) -> index to music.toSong(music.id in saved) }
             .sortedForPlaylist(sort) { it.second.title }
     }
     // Search inside this playlist, opened from the play row's round button.
@@ -217,13 +221,16 @@ fun PlaylistDetailScreen(model: MeloModel, navController: NavHostController, pla
     val sourceName = when {
         isLocalList -> stringResource(R.string.badge_local)
         isYouTubeList -> stringResource(R.string.search_source_youtube)
+        isOwned -> stringResource(R.string.playlist_made_by_you)
         else -> null
     }
     val entrance = rememberEntranceRun(listState)
     val shareContext = LocalContext.current
     val editable = isLocalList || isOwned || ownsYouTube
+    val saveToMusic = musicFolderAction(ui, current)
     val actions = buildList {
         add(downloadAction(ui, current))
+        saveToMusic?.let(::add)
         if (editable) add(ActionSpec(DetailAction.ADD_TRACKS, MeloIcons.Add, stringResource(R.string.playlist_add_tracks),
             { addingTracks = true }, enabled = isLocalList || online))
         if (!isLocalList && !isYouTubeList && !isLiked && discovery.spotifyEnabled) add(ActionSpec(DetailAction.SAVE,
@@ -252,6 +259,14 @@ fun PlaylistDetailScreen(model: MeloModel, navController: NavHostController, pla
     val googleDesign = `in`.melo.ui.theme.isMaterialDesign()
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
     val addSongs = actions.firstOrNull { (googleDesign || brutal) && it.action == DetailAction.ADD_TRACKS }
+    // Liked songs and lists with no picture keep the theme's background under a short head.
+    val plain = if (!isLiked && (content == null || !current.imageUrl.isNullOrBlank())) null else remember(content?.tracks, isLiked) {
+        PlainHead(
+            if (isLiked) MeloIcons.Favorite else MeloIcons.QueueMusic,
+            content?.tracks.orEmpty().asSequence().mapNotNull { it.imageUrl?.takeIf(String::isNotBlank) }.distinct().take(3).toList(),
+            banded = isLiked,
+        )
+    }
     CollectionDetailLayout(
         current.copy(subtitle = sourceName.orEmpty()),
         displayedTrackCount, ui, navController, listState,
@@ -259,13 +274,23 @@ fun PlaylistDetailScreen(model: MeloModel, navController: NavHostController, pla
             if (addSongs != null) GlassCircleButton(addSongs.icon, addSongs.label, addSongs.onClick, enabled = addSongs.enabled)
             DetailMoreMenu(DetailPage.PLAYLIST, actions - setOfNotNull(addSongs), ui)
         },
+        plain = plain,
+        runtime = remember(content) { `in`.melo.utils.listLength(content?.tracks.orEmpty().map(Music::durationMs), displayedTrackCount) },
+        labels = remember(songs, sort, filter.isBlank(), displayedTrackCount) {
+            `in`.melo.presentation.components.ScrollLabels(songs.size, if (filter.isBlank()) displayedTrackCount else songs.size) { row ->
+                songs.getOrNull(row)?.takeIf { sort == PlaylistSort.TITLE }?.let { `in`.melo.presentation.components.indexLetter(it.title) }
+            }
+        },
     ) {
         item(key = "playlist_actions") {
-            DetailPlayRow(
+            val search = if (reordering) null else PlayRowSearch(filter) { filter = it }
+            val playable = content == null || ordered.isNotEmpty()
+            if (`in`.melo.ui.theme.isAppleDesign()) PlainHeadControls({ ui.playItem(current) }, { ui.shuffleItem(current) }, playable, search)
+            else DetailPlayRow(
                 onPlay = { ui.playItem(current) },
                 onShuffle = { ui.shuffleItem(current) },
-                enabled = content == null || ordered.isNotEmpty(),
-                search = if (reordering) null else PlayRowSearch(filter) { filter = it },
+                enabled = playable,
+                search = search,
             )
             if (reordering && brutal) `in`.melo.presentation.brutal.BrutalGroupStrip(stringResource(R.string.playlist_reorder_hint)) {
                 `in`.melo.presentation.brutal.BrutalTextKey(stringResource(R.string.playlist_reorder_done), { reordering = false })
@@ -371,7 +396,7 @@ fun PlaylistDetailScreen(model: MeloModel, navController: NavHostController, pla
                         if (suggestionsLoading) item { MeloProgressBar(Modifier.fillMaxWidth().padding(12.dp)) }
                         if (suggestionError != null) item { Text(suggestionError.orEmpty(), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
                         val offered = suggestions.take(5)
-                        itemsIndexed(offered, key = { _, track -> "suggestion:${track.id}" }) { index, track ->
+                        itemsIndexed(offered, key = { _, track -> "suggestion:${track.id}" }, contentType = { _, _ -> "suggestion" }) { index, track ->
                             val add: () -> Unit = {
                                 addingSuggestion = track.id
                                 scope.launch {

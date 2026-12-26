@@ -472,7 +472,6 @@
     <string name="artist_world_rank">#%1$d in the world</string>
     <string name="artist_subscribers">%1$s subscribers</string>
     <string name="artist_stats_failed">Couldn\'t load stats. Tap to retry</string>
-    <string name="artist_show_less">Show less</string>
     <string name="artist_recent_album">Recent Album</string>
     <string name="artist_recent_single">Recent Single</string>
     <string name="artist_recent_ep">Recent EP</string>

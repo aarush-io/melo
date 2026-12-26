@@ -82,6 +82,13 @@ fun ArtistListItem(artist: Artist, onClick: () -> Unit, isLoading: Boolean = fal
         isLoading, false, null, onClick, onLongPress)
 }
 
+/** A release or an artist as a row, with [trailing] at its end. */
+@Composable
+internal fun MusicArtworkRow(item: `in`.melo.data.Music, round: Boolean, onClick: () -> Unit, onLongPress: () -> Unit, trailing: @Composable () -> Unit) {
+    LibraryArtworkRow(item.title, if (round) "" else item.subtitle, item.imageUrl, if (round) CircleShape else MeloLayout.ArtworkShape,
+        false, false, null, onClick, onLongPress, trailing = trailing)
+}
+
 @Composable
 fun AlbumListItem(
     album: Album,

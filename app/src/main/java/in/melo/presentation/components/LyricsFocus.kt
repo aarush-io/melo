@@ -69,6 +69,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextLayoutResult
@@ -112,6 +114,14 @@ private val FalloffBlur = floatArrayOf(0f, 1f, 1f, 1.7f, 2.4f)
 
 /** What the words still to be sung read at, against the full ink of the ones sung. */
 private const val UnsungAlpha = 0.45f
+
+/**
+ * This ink at [share] of its strength. Over a plain [ground] it is the solid colour that comes to:
+ * letters that overlap, as Devanagari's do, show their seams through a see-through one. Over a
+ * picture there is no such colour, and it stays see-through.
+ */
+internal fun Color.quieted(share: Float, ground: Color): Color =
+    copy(alpha = alpha * share).let { if (ground.isSpecified) it.compositeOver(ground) else it }
 /** Every row at one brightness while the list is read by hand. */
 private const val BrowsingAlpha = 0.8f
 
@@ -360,6 +370,8 @@ fun SyncedLyricsList(
     positionOverrideMs: Long? = null,
     isPlaying: Boolean,
     ink: Color,
+    /** The one colour behind the lines, or none where a picture is. */
+    ground: Color = Color.Unspecified,
     textStyle: TextStyle,
     onLineClick: (SyncedLine) -> Unit,
     highlightOffsetFraction: Float,
@@ -528,6 +540,7 @@ fun SyncedLyricsList(
                         picked = picking && index in picks,
                         picking = picking,
                         ink = ink,
+                        ground = ground,
                         style = textStyle,
                         textScale = textScale,
                         lineRoom = lineRoom,
@@ -562,6 +575,7 @@ private fun FocusedLyricRow(
     lineAlpha: Float,
     blur: Dp,
     ink: Color,
+    ground: Color,
     style: TextStyle,
     lyricsAlignment: String,
     showTranslation: Boolean,
@@ -664,15 +678,16 @@ private fun FocusedLyricRow(
             glowAlpha = glow,
             feather = isFocused,
             room = GlowRoom,
+            waiting = ink.quieted(UnsungAlpha, ground),
         )
         val romanization = line.romanization
         if (!romanization.isNullOrBlank()) {
-            Text(romanization, style = subStyle, color = ink.copy(alpha = 0.85f), textAlign = textAlign,
+            Text(romanization, style = subStyle, color = ink.quieted(0.85f, ground), textAlign = textAlign,
                 modifier = Modifier.padding(start = GlowRoom, end = GlowRoom, bottom = GlowRoom))
         }
         val translation = line.translation
         if (showTranslation && !translation.isNullOrBlank()) {
-            Text(translation, style = subStyle, color = ink.copy(alpha = 0.6f), textAlign = textAlign,
+            Text(translation, style = subStyle, color = ink.quieted(0.6f, ground), textAlign = textAlign,
                 modifier = Modifier.padding(start = GlowRoom, end = GlowRoom, bottom = GlowRoom))
         }
     }
@@ -700,7 +715,7 @@ private fun SweptText(
     feather: Boolean = false,
     room: Dp = 0.dp,
     /** The words not sung yet, and whether the sung ones stay where they are. */
-    waiting: Color = ink.copy(alpha = ink.alpha * UnsungAlpha),
+    waiting: Color,
     still: Boolean = false,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }

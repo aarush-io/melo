@@ -28,6 +28,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -35,6 +36,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import `in`.melo.MainActivity
 import `in`.melo.data.preferences.SettingsStore
+import `in`.melo.presentation.utils.PerformanceMode
+import `in`.melo.presentation.utils.resting
 import `in`.melo.ui.HideStatusBar
 import `in`.melo.widget.PlayerDeepLink
 import kotlinx.coroutines.delay
@@ -68,7 +71,10 @@ class LockScreenActivity : ComponentActivity() {
         listening = true
         torch.open()
         setContent {
-            val settings by SettingsStore.get(this).settings.collectAsStateWithLifecycle()
+            val saved by SettingsStore.get(this).settings.collectAsStateWithLifecycle()
+            // Settled as it opens, so nothing changes while it is looked at.
+            val pauses = remember { PerformanceMode.get(this).now.value }
+            val settings = remember(saved) { saved.resting(pauses) }
             val link by LockScreenSession.link.collectAsStateWithLifecycle()
             val torchOn by torch.on.collectAsStateWithLifecycle()
             LaunchedEffect(settings.lockScreen, link) { if (!settings.lockScreen || link == null) leave() }

@@ -91,18 +91,18 @@ class CalmFramesTest {
         assertEquals(0f, ambientPace(6_000), 0f)
     }
 
-    @Test fun theNewSettingIsKeptAndOldBackupsStillLoad() {
-        val chosen = AppSettings(ambientMotion = AppSettings.AMBIENT_MOVING)
+    @Test fun theNewSettingsAreKeptAndOldBackupsStillLoad() {
+        val chosen = AppSettings(ambientMotion = AppSettings.AMBIENT_MOVING, screenSpeed = AppSettings.SCREEN_SPEED_90)
         assertEquals(chosen, AppSettings.fromJson(JSONObject(chosen.toJson().toString())))
-        val old = AppSettings().toJson().apply { remove("ambientMotion") }
+        val old = AppSettings().toJson().apply { remove("ambientMotion"); remove("screenSpeed") }
         assertEquals(AppSettings(), AppSettings.fromJson(JSONObject(old.toString())))
-        val odd = AppSettings().toJson().put("ambientMotion", "x")
+        val odd = AppSettings().toJson().put("ambientMotion", "x").put("screenSpeed", "500")
         assertEquals(AppSettings(), AppSettings.fromJson(JSONObject(odd.toString())))
     }
 
-    @Test fun itDoesNotTurnAQuickThemeIntoCustom() {
+    @Test fun neitherSettingTurnsAQuickThemeIntoCustom() {
         val plain = AppSettings()
-        val changed = plain.copy(ambientMotion = AppSettings.AMBIENT_MOVING)
+        val changed = plain.copy(ambientMotion = AppSettings.AMBIENT_MOVING, screenSpeed = AppSettings.SCREEN_SPEED_60)
         assertEquals(QuickThemes.matching(plain), QuickThemes.matching(changed))
     }
 }

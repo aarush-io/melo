@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.presentation.components.ListScrollBar
 import `in`.melo.ui.theme.MeloMotion
 import `in`.melo.ui.glass.MeloSegmentedControl
 import `in`.melo.presentation.icons.meloPainter
@@ -78,6 +79,7 @@ import `in`.melo.ui.theme.MeloLayout
 import `in`.melo.R
 import `in`.melo.MeloModel
 import `in`.melo.searchKind
+import `in`.melo.data.HiddenArtists
 import `in`.melo.data.Music
 import `in`.melo.data.MusicKind
 import `in`.melo.data.isPodcastSearchContainer
@@ -116,6 +118,9 @@ fun SearchScreen(
     val google = `in`.melo.ui.theme.isMaterialDesign()
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
     val discovery by model.discovery.collectAsStateWithLifecycle()
+    // Hidden artists are still found; their rows say that they are hidden.
+    val hiddenArtists by HiddenArtists.list.collectAsStateWithLifecycle()
+    val hiddenLabel = stringResource(R.string.search_hidden)
     val history by ui.searchHistory.collectAsStateWithLifecycle()
     val visibleHistory = remember(history) { history.filterNot { it.isPodcastSearchContainer() } }
     val stable by ui.stablePlayerState.collectAsStateWithLifecycle()
@@ -346,7 +351,7 @@ fun SearchScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(top = 4.dp),
                     ) {
-                        items(filters) { type -> SearchFilterChip(type, filter, model::setSearchFilter) }
+                        items(filters, key = { it.name }) { type -> SearchFilterChip(type, filter, model::setSearchFilter) }
                     } else if (!brutal) FlowRow(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -379,94 +384,102 @@ fun SearchScreen(
                                 MeloSpinner()
                             }
                             results.isEmpty() -> EmptySearchResults(searchQuery = searchQuery, colorScheme = colorScheme)
-                            else -> LazyColumn(
-                                state = listState,
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(
-                                    top = if (brutal) 0.dp else 8.dp,
-                                    bottom = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(if (google || brutal) 0.dp else 8.dp),
-                            ) {
-                                // No keys: results of a search arrive from several sources and re-rank, and a list that is
-                                // at the top must stay there when they do, not follow the row it was showing.
-                                val row: @Composable (Music) -> Unit = { item ->
-                                    when (item.kind) {
-                                        MusicKind.Track -> {
-                                            val song = item.toSong(item.id in saved)
-                                            val current = stable.currentSong?.id == song.id
-                                            EnhancedSongListItem(
-                                                song = song,
-                                                isPlaying = current && stable.isPlaying,
-                                                isCurrentSong = current,
-                                                onMoreOptionsClick = { selected = it },
-                                                onLongPress = { selected = song },
-                                                onClick = {
-                                                    ui.rememberSearchResult(item)
-                                                    ui.playTrack(item)
-                                                },
-                                                showSourceBadge = true,
-                                                tag = if (item.isVideo) stringResource(R.string.search_result_video) else null,
-                                            )
-                                        }
-                                        MusicKind.Album -> SearchResultAlbumItem(
-                                            album = item.toAlbum(),
-                                            onOpenClick = { open(item) },
-                                            onPlayClick = { ui.shuffleItem(item) },
-                                            onLongPress = { showOptions(item) },
-                                        )
-                                        MusicKind.Artist -> SearchResultArtistItem(
-                                            artist = item.toArtist(),
-                                            onOpenClick = { open(item) },
-                                            onPlayClick = { ui.shuffleItem(item) },
-                                            onLongPress = { showOptions(item) },
-                                        )
-                                        else -> SearchResultPlaylistItem(
-                                            playlist = item.toPlaylist(),
-                                            onOpenClick = { open(item) },
-                                            onPlayClick = { ui.shuffleItem(item) },
-                                            onLongPress = { showOptions(item) },
-                                        )
-                                    }
-                                }
-                                if (filter == SearchFilterType.ALL) {
-                                    topResult?.let { top ->
-                                        item(contentType = "top") {
-                                            val play = {
-                                                ui.rememberSearchResult(top)
-                                                if (top.kind == MusicKind.Track) ui.playTrack(top) else ui.shuffleItem(top)
+                            else -> Box(Modifier.fillMaxSize()) {
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        top = if (brutal) 0.dp else 8.dp,
+                                        bottom = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(if (google || brutal) 0.dp else 8.dp),
+                                ) {
+                                    // No keys: results of a search arrive from several sources and re-rank, and a list that is
+                                    // at the top must stay there when they do, not follow the row it was showing.
+                                    val row: @Composable (Music) -> Unit = { item ->
+                                        when (item.kind) {
+                                            MusicKind.Track -> {
+                                                val song = item.toSong(item.id in saved)
+                                                val current = stable.currentSong?.id == song.id
+                                                EnhancedSongListItem(
+                                                    song = song,
+                                                    isPlaying = current && stable.isPlaying,
+                                                    isCurrentSong = current,
+                                                    onMoreOptionsClick = { selected = it },
+                                                    onLongPress = { selected = song },
+                                                    onClick = {
+                                                        ui.rememberSearchResult(item)
+                                                        ui.playTrack(item)
+                                                    },
+                                                    showSourceBadge = true,
+                                                    tag = listOfNotNull(
+                                                        stringResource(R.string.search_result_video).takeIf { item.isVideo },
+                                                        hiddenLabel.takeIf { HiddenArtists.hiding(item, hiddenArtists) != null },
+                                                    ).joinToString(" · ").ifEmpty { null },
+                                                )
                                             }
-                                            SearchTopResultCard(
-                                                title = top.title,
-                                                subtitle = when (top.kind) {
-                                                    MusicKind.Artist -> stringResource(R.string.search_artist_kind)
-                                                    MusicKind.Track, MusicKind.Album -> top.subtitle
-                                                    else -> top.subtitle.ifBlank { stringResource(R.string.search_playlist_kind) }
-                                                },
-                                                imageModel = if (top.kind == MusicKind.Track) top.toSong().albumArtUriString else top.imageUrl,
-                                                round = top.kind == MusicKind.Artist,
-                                                onOpen = { if (top.kind == MusicKind.Track) play() else open(top) },
-                                                onPlay = play,
-                                                onMenu = { if (top.kind == MusicKind.Track) selected = top.toSong(top.id in saved) else showOptions(top) },
+                                            MusicKind.Album -> SearchResultAlbumItem(
+                                                album = item.toAlbum(),
+                                                hidden = HiddenArtists.hiding(item, hiddenArtists) != null,
+                                                onOpenClick = { open(item) },
+                                                onPlayClick = { ui.shuffleItem(item) },
+                                                onLongPress = { showOptions(item) },
+                                            )
+                                            MusicKind.Artist -> SearchResultArtistItem(
+                                                artist = item.toArtist(),
+                                                hidden = HiddenArtists.hiding(item, hiddenArtists) != null,
+                                                onOpenClick = { open(item) },
+                                                onPlayClick = { ui.shuffleItem(item) },
+                                                onLongPress = { showOptions(item) },
+                                            )
+                                            else -> SearchResultPlaylistItem(
+                                                playlist = item.toPlaylist(),
+                                                onOpenClick = { open(item) },
+                                                onPlayClick = { ui.shuffleItem(item) },
+                                                onLongPress = { showOptions(item) },
                                             )
                                         }
                                     }
-                                    sections.forEach { (type, rows) ->
-                                        item(contentType = "header") {
-                                            SearchResultSectionHeader(
-                                                title = stringResource(type.labelRes()),
-                                                onOpen = { model.setSearchFilter(type) },
-                                            )
+                                    if (filter == SearchFilterType.ALL) {
+                                        topResult?.let { top ->
+                                            item(contentType = "top") {
+                                                val play = {
+                                                    ui.rememberSearchResult(top)
+                                                    if (top.kind == MusicKind.Track) ui.playTrack(top) else ui.shuffleItem(top)
+                                                }
+                                                SearchTopResultCard(
+                                                    title = top.title,
+                                                    subtitle = when (top.kind) {
+                                                        MusicKind.Artist -> stringResource(R.string.search_artist_kind)
+                                                        MusicKind.Track, MusicKind.Album -> top.subtitle
+                                                        else -> top.subtitle.ifBlank { stringResource(R.string.search_playlist_kind) }
+                                                    }.let { if (HiddenArtists.hiding(top, hiddenArtists) != null) "$hiddenLabel · $it" else it },
+                                                    imageModel = if (top.kind == MusicKind.Track) top.toSong().albumArtUriString else top.imageUrl,
+                                                    round = top.kind == MusicKind.Artist,
+                                                    onOpen = { if (top.kind == MusicKind.Track) play() else open(top) },
+                                                    onPlay = play,
+                                                    onMenu = { if (top.kind == MusicKind.Track) selected = top.toSong(top.id in saved) else showOptions(top) },
+                                                )
+                                            }
                                         }
-                                        itemsIndexed(rows, contentType = { _, item -> item.kind }) { at, item ->
-                                            `in`.melo.presentation.components.RowSlot(at, rows.size) { row(item) }
+                                        sections.forEach { (type, rows) ->
+                                            item(contentType = "header") {
+                                                SearchResultSectionHeader(
+                                                    title = stringResource(type.labelRes()),
+                                                    onOpen = { model.setSearchFilter(type) },
+                                                )
+                                            }
+                                            itemsIndexed(rows, contentType = { _, item -> item.kind }) { at, item ->
+                                                `in`.melo.presentation.components.RowSlot(at, rows.size) { row(item) }
+                                            }
                                         }
-                                    }
-                                } else {
-                                    itemsIndexed(results, contentType = { _, item -> item.kind }) { at, item ->
-                                        `in`.melo.presentation.components.RowSlot(at, results.size) { row(item) }
+                                    } else {
+                                        itemsIndexed(results, contentType = { _, item -> item.kind }) { at, item ->
+                                            `in`.melo.presentation.components.RowSlot(at, results.size) { row(item) }
+                                        }
                                     }
                                 }
+                                ListScrollBar(listState, bottom = paddingValues.calculateBottomPadding() + MiniPlayerHeight)
                             }
                         }
                     }

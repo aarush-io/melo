@@ -33,15 +33,18 @@ class MeloApplication : Application(), ImageLoaderFactory {
         `in`.melo.data.MeloTelemetry.initialize(this)
         CoroutineScope(Dispatchers.IO).launch { runCatching { `in`.melo.data.preferences.OldLyricsBlur.move(this@MeloApplication) } }
         `in`.melo.together.Together.init(this)
+        `in`.melo.data.sources.SourcePicks.init(this)
         UsageAnalytics.setEnabled(this, analyticsEnabled)
         `in`.melo.data.diagnostics.DiagnosticLog.init(this)
         `in`.melo.data.diagnostics.DiagnosticLog.catchCrashes()
-        `in`.melo.data.diagnostics.DiagnosticLog.recordPastExits(this)
+        // Asks the system about earlier runs; the log takes the answer whenever it comes.
+        CoroutineScope(Dispatchers.IO).launch { `in`.melo.data.diagnostics.DiagnosticLog.recordPastExits(this@MeloApplication) }
         NetworkMonitor.start(this)
         `in`.melo.utils.Formats.init(this)
         `in`.melo.data.settings.MixSettings.bind(this)
         `in`.melo.playback.smart.AutomixModels.install(this)
         `in`.melo.data.scrobbling.ScrobbleRetry.install(this)
+        `in`.melo.data.lyrics.latin.JapaneseDictionary.install(this)
         `in`.melo.data.lyrics.LyricsTranslation.cacheDir = cacheDir
         `in`.melo.data.youtube.YouTubeMusic.init(this)
         `in`.melo.data.youtube.TrackMatcher.init(this)

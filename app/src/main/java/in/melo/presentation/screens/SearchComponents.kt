@@ -250,6 +250,8 @@ fun SearchResultAlbumItem(
     album: Album,
     onOpenClick: () -> Unit,
     onPlayClick: () -> Unit,
+    /** By an artist hidden from suggestions: still found, and said so. */
+    hidden: Boolean = false,
     isSelected: Boolean = false,
     selectionIndex: Int? = null,
     isSelectionMode: Boolean = false,
@@ -258,7 +260,7 @@ fun SearchResultAlbumItem(
 ) {
     MeloListRow(
         title = album.title,
-        subtitle = album.artist,
+        subtitle = if (hidden) stringResource(R.string.search_hidden) + " · " + album.artist else album.artist,
         imageModel = album.albumArtUriString,
         artContentDescription = stringResource(R.string.common_album_art_for_title, album.title),
         playContentDescription = stringResource(R.string.common_play_album),
@@ -277,6 +279,7 @@ fun SearchResultArtistItem(
     artist: Artist,
     onOpenClick: () -> Unit,
     onPlayClick: () -> Unit,
+    hidden: Boolean = false,
     onLongPress: () -> Unit = {},
 ) {
     val imageUrl = artist.effectiveImageUrl.takeUnless { it.isNullOrBlank() }
@@ -287,7 +290,7 @@ fun SearchResultArtistItem(
     }
     MeloListRow(
         title = artist.name,
-        subtitle = stringResource(R.string.search_artist_kind),
+        subtitle = stringResource(R.string.search_artist_kind).let { if (hidden) stringResource(R.string.search_hidden) + " · " + it else it },
         imageModel = imageUrl,
         artContentDescription = imageDescription,
         playContentDescription = stringResource(R.string.search_cd_play_artist),

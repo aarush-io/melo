@@ -65,6 +65,7 @@ internal fun GoogleSongRow(
     supportingText: String?,
     trackNumber: Int?,
     tag: String?,
+    showLength: Boolean,
     onLongPress: () -> Unit,
     onMoreOptionsClick: () -> Unit,
     onClick: () -> Unit,
@@ -123,8 +124,9 @@ internal fun GoogleSongRow(
                             .background(MaterialTheme.colorScheme.tertiaryContainer).padding(horizontal = 8.dp, vertical = 1.dp),
                     )
                     TrackDownloadIndicator(song.id, song.title)
-                    Text(
-                        supportingText ?: listOfNotNull(song.displayArtist, LocalTrackQuality.current(song)).filter { it.isNotBlank() }.joinToString(" · "),
+                    val under = supportingText ?: listOfNotNull(song.displayArtist, LocalTrackQuality.current(song)).filter { it.isNotBlank() }.joinToString(" · ")
+                    if (under.isNotBlank()) Text(
+                        under,
                         style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         color = quiet, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -134,6 +136,7 @@ internal fun GoogleSongRow(
             if (isCurrentSong && !isSelectionMode && !showAlbumArt && trackNumber == null) PlayingEqIcon(
                 Modifier.size(width = 18.dp, height = 16.dp), color = MaterialTheme.colorScheme.onSecondaryContainer, isPlaying = isPlaying,
             )
+            if (showLength) `in`.melo.presentation.components.TrackLength(song, googleSupportingColor(active))
             if (showMoreOptionsButton && !isSelectionMode) IconButton(onClick = onMoreOptionsClick) {
                 Icon(MeloIcons.MoreVert, stringResource(R.string.common_more_options_for, song.title), tint = googleSupportingColor(active))
             }

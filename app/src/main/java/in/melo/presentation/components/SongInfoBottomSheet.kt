@@ -170,6 +170,7 @@ fun SongInfoBottomSheet(
                     label = stringResource(if (dislikedNow) R.string.song_menu_dislike_undo else R.string.song_menu_dislike),
                     tint = if (dislikedNow) MaterialTheme.colorScheme.primary else null,
                 ) { playerViewModel.toggleDislike(song); if (!dislikedNow) onDismiss() }
+                HideArtistRow(song.toMusic(), playerViewModel, onDismiss)
             }
             val canFavorite = spotifyPages || song.source == `in`.melo.data.MusicSource.YouTubeMusic
             if (menu) {
@@ -270,6 +271,7 @@ fun SongInfoBottomSheet(
                             else -> stringResource(R.string.download_progress, entry.percent.toInt().coerceAtLeast(0))
                         },
                     ) { playerViewModel.toggleDownloadItem(item) }
+                    MusicFolderRow(playerViewModel, item, onDismiss)
                     androidx.compose.runtime.LaunchedEffect(song.id) { playerViewModel.refreshCachedAudio() }
                     val cached by playerViewModel.cachedAudioIds.collectAsStateWithLifecycle()
                     if (song.id in cached) {
@@ -331,6 +333,11 @@ fun SongInfoBottomSheet(
                 ActionRow(MeloIcons.Speed, stringResource(R.string.speed_title), value = speedValue, enabled = speedOff == null, reason = speedOff) { page = PAGE_SPEED }
             }
             onAudioEffects?.let { open -> ActionRow(MeloIcons.Tune, stringResource(R.string.song_menu_audio_effects)) { onDismiss(); open() } }
+            if (`in`.melo.data.sources.SourcePicks.canChange(item)) {
+                var changingSource by remember { mutableStateOf(false) }
+                if (changingSource) `in`.melo.presentation.components.sources.ChangeSourceSheet(song, playerViewModel) { changingSource = false; onDismiss() }
+                ActionRow(MeloIcons.SwapHoriz, stringResource(R.string.source_change)) { changingSource = true }
+            }
             lyricsOffsetPage?.let { ActionRow(MeloIcons.Lyrics, stringResource(R.string.song_menu_lyrics_offset)) { page = PAGE_LYRICS } }
             if (preferredCanvas != null || onResetLyrics != null) {
                 ActionRow(MeloIcons.Settings, stringResource(R.string.song_menu_fixes)) { page = PAGE_FIXES }
@@ -406,7 +413,7 @@ fun SongInfoBottomSheet(
         }
     } else {
         `in`.melo.presentation.components.MeloBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) { body() }
+            Column(Modifier.fillMaxWidth().belowStatusBar().verticalScroll(rememberScrollState()).navigationBarsPadding()) { body() }
         }
     }
 }
@@ -464,7 +471,7 @@ private fun OptionsSheetHeader(artwork: String?, title: String, subtitle: String
 }
 
 @Composable
-private fun RadioAndPinRow(item: Music, playerViewModel: PlayerViewModel, onStartRadio: (() -> Unit)?) {
+private fun RadioAndPinRow(item: Music, playerViewModel: PlayerViewModel, onDismiss: () -> Unit, onStartRadio: (() -> Unit)?) {
     val pins by playerViewModel.model.pins.collectAsStateWithLifecycle()
     val isPinned = pins.any { it.id == item.id }
     val downloads by playerViewModel.downloadCollections.collectAsStateWithLifecycle()
@@ -485,6 +492,17 @@ private fun RadioAndPinRow(item: Music, playerViewModel: PlayerViewModel, onStar
             icon = if (entry?.isComplete == true) MeloIcons.DownloadDone else MeloIcons.Download,
             style = MeloButtonStyle.Tonal,
         )
+        val saveToMusic = rememberMusicFolderSave(onDismiss)
+        rememberMusicFolderOffer(playerViewModel, item)?.let { offer ->
+            MeloButton(
+                text = stringResource(if (offer.refused) R.string.music_folder_refused else R.string.music_folder_save),
+                onClick = { saveToMusic(offer, item.title) },
+                modifier = Modifier.fillMaxWidth(),
+                icon = MeloIcons.Save,
+                enabled = !offer.refused,
+                style = MeloButtonStyle.Tonal,
+            )
+        }
     }
     var addingToPlaylist by remember { mutableStateOf(false) }
     if (addingToPlaylist) AddToLocalPlaylistSheet(item, playerViewModel) { addingToPlaylist = false }
@@ -538,7 +556,7 @@ fun EntityOptionsSheet(
     }
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         MeloBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            Column(Modifier.fillMaxWidth().belowStatusBar().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
                 EntityMenuRows(item, playerViewModel, onOpen, onStartRadio, onRemoveFromDial, onDismiss)
                 Spacer(Modifier.height(24.dp))
             }
@@ -556,6 +574,7 @@ fun EntityOptionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .belowStatusBar()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .navigationBarsPadding(),
@@ -586,7 +605,7 @@ fun EntityOptionsSheet(
                 icon = MeloIcons.Shuffle,
                 style = MeloButtonStyle.Tonal,
             )
-            RadioAndPinRow(item, playerViewModel, if (isLiked || item.id.startsWith("local:")) null else onStartRadio)
+            RadioAndPinRow(item, playerViewModel, onDismiss, if (isLiked || item.id.startsWith("local:")) null else onStartRadio)
             MeloButton(
                 text = when (item.kind) {
                     MusicKind.Artist -> stringResource(R.string.open_artist)
@@ -602,6 +621,17 @@ fun EntityOptionsSheet(
                 },
                 style = MeloButtonStyle.Tonal,
             )
+            if (item.kind == MusicKind.Artist) {
+                val hidden by `in`.melo.data.HiddenArtists.list.collectAsStateWithLifecycle()
+                val hiddenNow = `in`.melo.data.HiddenArtists.hiding(item, hidden) != null
+                MeloButton(
+                    text = stringResource(if (hiddenNow) R.string.artist_show_again else R.string.artist_hide),
+                    onClick = { playerViewModel.toggleHiddenArtist(item); onDismiss() },
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = if (hiddenNow) MeloIcons.Visibility else MeloIcons.VisibilityOff,
+                    style = MeloButtonStyle.Tonal,
+                )
+            }
             if (item.kind == MusicKind.Playlist) {
                 val library by playerViewModel.model.library.collectAsStateWithLifecycle()
                 val discovery by playerViewModel.model.discovery.collectAsStateWithLifecycle()
@@ -1113,6 +1143,19 @@ private fun IntrinsicFree(content: @Composable () -> Unit) {
 }
 
 /** An album, artist or playlist's actions as menu rows, under the tile they were held from. */
+/** Hides the artist of [item] from suggestions, or shows them again; nothing for a song whose artist isn't known. */
+@Composable
+private fun HideArtistRow(item: Music, playerViewModel: PlayerViewModel, onDismiss: () -> Unit) {
+    val hidden by `in`.melo.data.HiddenArtists.list.collectAsStateWithLifecycle()
+    val hiddenNow = `in`.melo.data.HiddenArtists.hiding(item, hidden) != null
+    if (!hiddenNow && `in`.melo.data.HiddenArtists.leadOf(item) == null) return
+    ActionRow(
+        icon = if (hiddenNow) MeloIcons.Visibility else MeloIcons.VisibilityOff,
+        label = stringResource(if (hiddenNow) R.string.artist_show_again else R.string.artist_hide),
+        tint = if (hiddenNow) MaterialTheme.colorScheme.primary else null,
+    ) { playerViewModel.toggleHiddenArtist(item); onDismiss() }
+}
+
 @Composable
 private fun ColumnScope.EntityMenuRows(
     item: Music,
@@ -1196,7 +1239,9 @@ private fun ColumnScope.EntityMenuRows(
                 else -> stringResource(R.string.download_progress, entry.percent.toInt().coerceAtLeast(0))
             },
         ) { playerViewModel.toggleDownloadItem(item) }
+        MusicFolderRow(playerViewModel, item, onDismiss)
     }
+    if (item.kind == MusicKind.Artist) HideArtistRow(item, playerViewModel, onDismiss)
     open()
     if (canShare && !firstRow) ActionRow(MeloIcons.Share, stringResource(R.string.detail_share)) { context.shareMusic(item) }
     val pins by playerViewModel.model.pins.collectAsStateWithLifecycle()

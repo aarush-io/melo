@@ -472,7 +472,7 @@ private fun PresetTabsRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) {
-      itemsIndexed(presets) { index, preset ->
+      itemsIndexed(presets, key = { index, preset -> "$index:${preset.name}" }) { index, preset ->
             val isPinnedCustom = preset.isCustom
             
             TabAnimation(

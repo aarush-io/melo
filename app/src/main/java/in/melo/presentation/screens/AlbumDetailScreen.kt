@@ -68,7 +68,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import `in`.melo.MeloModel
 import `in`.melo.data.Music
+import `in`.melo.data.model.toMusic
 import `in`.melo.data.model.toSong
+import `in`.melo.presentation.navigation.Screen
+import `in`.melo.presentation.navigation.navigateSafely
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
+import `in`.melo.sharedui.components.ShelfRow
 import `in`.melo.presentation.components.SmartImage
 import `in`.melo.presentation.components.MeloIconButton
 import `in`.melo.presentation.components.SongOptionsHost
@@ -106,6 +113,8 @@ fun AlbumDetailScreen(
     LaunchedEffect(item.id) { model.loadDetail(item) }
     val detail = details[item.id]
     val current = detail?.content?.item ?: item
+    var moreBy by remember(albumId) { mutableStateOf<Pair<Music, List<Music>>?>(null) }
+    var optionsFor by remember { mutableStateOf<Music?>(null) }
     var selectedSong by remember { mutableStateOf<Song?>(null) }
     val songs = remember(detail?.content?.tracks, saved) {
         detail?.content?.tracks.orEmpty().map { it.toSong(it.id in saved) }
@@ -118,8 +127,10 @@ fun AlbumDetailScreen(
     val isSaved = current.id in saved
     val isPinned = pins.any { it.id == current.id }
     val download = downloadAction(ui, current)
+    val saveToMusic = musicFolderAction(ui, current)
     val menuActions = buildList {
         add(download)
+        saveToMusic?.let(::add)
         if (spotifyAlbum) add(ActionSpec(`in`.melo.data.preferences.DetailAction.SAVE,
             if (isSaved) MeloIcons.Favorite else MeloIcons.FavoriteBorder,
             stringResource(if (isSaved) R.string.saved_remove else R.string.saved_add), { model.toggleFavorite(current) }, selected = isSaved))
@@ -133,7 +144,8 @@ fun AlbumDetailScreen(
     }
     val google = `in`.melo.ui.theme.isMaterialDesign()
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
-    // Google and Neo-Brutalism keep the star in the bar, beside the menu.
+    val apple = `in`.melo.ui.theme.isAppleDesign()
+    // The Apple, Google and Neo-Brutalist looks keep the star in the bar, beside the menu.
     val star: (@Composable () -> Unit)? = if (spotifyAlbum) ({
         GlassCircleButton(
             icon = if (isSaved) MeloIcons.Star else MeloIcons.StarBorder,
@@ -144,11 +156,21 @@ fun AlbumDetailScreen(
         )
     }) else null
     CollectionDetailLayout(current, detail?.content?.total ?: songs.size, ui, navController, listState,
-        trailing = { if (google || brutal) star?.invoke(); DetailMoreMenu(`in`.melo.data.preferences.DetailPage.ALBUM, menuActions, ui) }) {
+        trailing = {
+            if (google || brutal || star == null) { if (google || brutal) star?.invoke(); DetailMoreMenu(`in`.melo.data.preferences.DetailPage.ALBUM, menuActions, ui) }
+            else androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (apple) star()
+                DetailMoreMenu(`in`.melo.data.preferences.DetailPage.ALBUM, menuActions, ui)
+            }
+        },
+        runtime = remember(detail?.content) { `in`.melo.utils.listLength(detail?.content?.tracks.orEmpty().map(Music::durationMs), detail?.content?.total ?: 0) },
+        plain = if (detail?.content == null || !current.imageUrl.isNullOrBlank()) null else remember { PlainHead(MeloIcons.Album) },
+        labels = remember(songs.size) { `in`.melo.presentation.components.ScrollLabels(songs.size) }) {
         item(key = "album_actions") {
           Column(Modifier.pageEntrance(0, entrance)) {
             // Play loads the tracks itself, so it waits only on an album that came back empty.
-            DetailPlayRow(onPlay = { ui.playItem(current) }, onShuffle = { ui.shuffleItem(current) },
+            if (apple) PlainHeadControls({ ui.playItem(current) }, { ui.shuffleItem(current) }, detail?.content == null || songs.isNotEmpty(), null)
+            else DetailPlayRow(onPlay = { ui.playItem(current) }, onShuffle = { ui.shuffleItem(current) },
                 enabled = detail?.content == null || songs.isNotEmpty(),
                 trailing = star.takeIf { !google && !brutal })
             `in`.melo.presentation.components.CollectionDownloadProgress(ui, current)
@@ -166,13 +188,33 @@ fun AlbumDetailScreen(
             else if (brutal) `in`.melo.presentation.brutal.BrutalRowSkeleton(6)
             else Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { MeloSpinner() }
         }
-        itemsIndexed(songs, key = { index, song -> "album:$index:${song.id}" }) { index, song ->
+        itemsIndexed(songs, key = { index, song -> "album:$index:${song.id}" }, contentType = { _, _ -> "album_song" }) { index, song ->
             val isCurrent = stablePlayerState.currentSong?.id == song.id
-            `in`.melo.presentation.components.RowSlot(index, songs.size) { EnhancedSongListItem(modifier = Modifier.pageEntrance(index + 1, entrance), song = song, isCurrentSong = isCurrent, trackNumber = index + 1,
+            `in`.melo.presentation.components.RowSlot(index, songs.size) { EnhancedSongListItem(modifier = Modifier.pageEntrance(index + 1, entrance), song = song, isCurrentSong = isCurrent, trackNumber = index + 1, showLength = true,
+                // The album's own artist is named once, at the top of the page.
+                supportingText = if (song.displayArtist == current.subtitle) `in`.melo.presentation.components.subcomps.LocalTrackQuality.current(song).orEmpty() else null,
                 isPlaying = isCurrent && stablePlayerState.isPlaying, showAlbumArt = false,
                 onMoreOptionsClick = { selectedSong = it }, onLongPress = { selectedSong = song },
                 onClick = { ui.playSongs(songs, song, current.title) }) }
         }
+        if (songs.isNotEmpty()) item(key = "album_more_by") {
+            // Read only once the end of the list is near, so an album costs nothing more to open.
+            LaunchedEffect(current.id) { if (moreBy == null) moreBy = model.moreByArtistOf(songs.first().toMusic(), current) }
+            moreBy?.let { (artist, releases) ->
+                Column(Modifier.padding(top = 16.dp)) {
+                    ArtistShelfHeader(stringResource(R.string.album_more_by, artist.title), releases.size) {
+                        navController.navigateSafely(Screen.ArtistReleases.createRoute(ui.register(artist), `in`.melo.data.ReleaseSection.ALL))
+                    }
+                    if (brutal) ArtistShelf(releases, false, { navController.openMusic(ui, it) }) { optionsFor = it }
+                    else ShelfRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(releases, key = Music::id) { release ->
+                            ShelfCard(release, round = false, Modifier.width(SHELF_CARD_WIDTH), { navController.openMusic(ui, release) }, { optionsFor = release })
+                        }
+                    }
+                }
+            }
+        }
     }
+    `in`.melo.presentation.components.MusicOptionsHost(ui, navController, optionsFor) { optionsFor = null }
     SongOptionsHost(ui, navController, selectedSong, songs, current.title) { selectedSong = null }
 }

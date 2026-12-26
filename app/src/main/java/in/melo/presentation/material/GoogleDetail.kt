@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import coil.size.Size
 import `in`.melo.R
 import `in`.melo.ui.theme.MeloStatusBarStyle
+import `in`.melo.presentation.components.ListScrollBar
 import `in`.melo.presentation.components.SmartImage
 import `in`.melo.presentation.components.scoped.rememberBatchAnimatedColorScheme
 import `in`.melo.presentation.icons.MeloIcons
@@ -126,6 +127,8 @@ internal fun GoogleDetailPage(
     /** How bright the picture's top is, for the clock over it; null until it has been read. */
     photoLuminance: Float? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    labels: `in`.melo.presentation.components.ScrollLabels? = null,
+    perRow: Int = 1,
     header: @Composable () -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
@@ -152,6 +155,7 @@ internal fun GoogleDetailPage(
             item(key = "detail_header", contentType = "detail_header") { header() }
             content()
         }
+        ListScrollBar(listState, labels, bar, bottomPadding, perRow = perRow)
         val scrolled by remember(listState) { derivedStateOf { listState.canScrollBackward } }
         val clear = photo && !folded
         val fill by animateColorAsState(
@@ -183,35 +187,47 @@ internal fun GoogleDetailPage(
     }
 }
 
-/** The head of an album, playlist, show or book: the cover, then its name; beside each other where there is little height. */
+/** The head of an album, playlist, show or book: its cover and its name together on one card. */
 @Composable
 internal fun GoogleCoverHeader(image: Any?, title: String, subtitle: String, meta: String) {
     val window = currentWindowLayout
-    val beside = window.isShortAndWide
-    val words: @Composable (TextAlign) -> Unit = { align ->
-        val colors = MaterialTheme.colorScheme
-        Text(title, headingModifier, style = MaterialTheme.typography.headlineMedium, color = colors.onSurface, textAlign = align,
-            maxLines = 3, overflow = TextOverflow.Ellipsis)
-        if (subtitle.isNotBlank()) Text(subtitle, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleMedium, color = colors.primary,
-            textAlign = align, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (meta.isNotBlank()) Text(meta, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
-            textAlign = align, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-    val cover: @Composable (Dp) -> Unit = { size ->
-        SmartImage(image, contentDescription = null, shape = GoogleTokens.Large, targetSize = CoverArt, modifier = Modifier.size(size))
-    }
-    if (beside) Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically,
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)
+            .clip(GoogleTokens.Large).background(colors.surfaceContainer).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        cover(136.dp)
-        Column(Modifier.weight(1f)) { words(TextAlign.Start) }
-    } else Column(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        val size = minOf(window.width * 0.36f, window.height * 0.4f, 200.dp).coerceAtLeast(112.dp)
+        SmartImage(image, contentDescription = null, shape = GoogleTokens.Group, targetSize = CoverArt, modifier = Modifier.size(size))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title, headingModifier, style = if (title.length > 26) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                color = colors.onSurface, maxLines = 4, overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) Text(subtitle, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, color = colors.primary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (meta.isNotBlank()) Text(meta, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The head of a list with no picture: its mark on a soft shape, and its name beside it. */
+@Composable
+internal fun GooglePlainHeader(icon: androidx.compose.ui.graphics.vector.ImageVector?, title: String, subtitle: String, meta: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        cover(minOf(window.width * 0.6f, window.height * 0.3f, 300.dp).coerceAtLeast(128.dp))
-        Column(Modifier.padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) { words(TextAlign.Center) }
+        if (icon != null) Box(Modifier.size(88.dp).clip(googleCookieShape()).background(colors.primary), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, Modifier.size(36.dp), colors.onPrimary)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, headingModifier, style = if (icon == null) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium, color = colors.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.titleMedium, color = colors.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

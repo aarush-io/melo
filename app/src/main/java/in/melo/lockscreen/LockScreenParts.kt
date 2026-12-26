@@ -73,6 +73,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -448,7 +449,7 @@ internal fun LockLyricLines(
         ) { at ->
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
                 if (roomy) lines.lines.getOrNull(at - 1)?.takeIf { it.line.isNotBlank() }?.let {
-                    Text(it.line, color = ink.copy(alpha = 0.6f), fontFamily = family, fontWeight = weight, fontSize = (words * 0.62f).sp, lineHeight = (words * 0.8f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it.line, Modifier.graphicsLayer { alpha = 0.6f }, color = ink, fontFamily = family, fontWeight = weight, fontSize = (words * 0.62f).sp, lineHeight = (words * 0.8f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val sung = lines.lines.getOrNull(at)
                 Text(
@@ -456,10 +457,10 @@ internal fun LockLyricLines(
                     fontSize = words.sp, lineHeight = (words * 1.2f).sp, maxLines = 4, overflow = TextOverflow.Ellipsis,
                 )
                 (sung?.romanization ?: sung?.translation)?.takeIf(String::isNotBlank)?.let {
-                    Text(it, color = ink.copy(alpha = 0.75f), fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 17.sp * ui.lyricsScale, lineHeight = 22.sp * ui.lyricsScale, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(it, Modifier.graphicsLayer { alpha = 0.75f }, color = ink, fontFamily = family, fontWeight = FontWeight.Medium, fontSize = 17.sp * ui.lyricsScale, lineHeight = 22.sp * ui.lyricsScale, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (roomy) lines.lines.drop(at + 1).filter { it.line.isNotBlank() }.take(after).forEach {
-                    Text(it.line, color = ink.copy(alpha = 0.6f), fontFamily = family, fontWeight = weight, fontSize = (words * 0.62f).sp, lineHeight = (words * 0.8f).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(it.line, Modifier.graphicsLayer { alpha = 0.6f }, color = ink, fontFamily = family, fontWeight = weight, fontSize = (words * 0.62f).sp, lineHeight = (words * 0.8f).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

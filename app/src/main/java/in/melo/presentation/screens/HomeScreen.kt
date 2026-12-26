@@ -86,7 +86,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.drawWithContent
@@ -129,6 +128,7 @@ import `in`.melo.data.YouTubeHomeShelf
 import `in`.melo.data.YouTubeHomeChip
 import `in`.melo.data.MixesDial
 import `in`.melo.data.ArtistDialFill
+import `in`.melo.data.HiddenArtists
 import `in`.melo.data.source
 import `in`.melo.data.model.toSong
 import `in`.melo.data.preferences.CollagePattern
@@ -219,9 +219,18 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
     val library by model.library.collectAsStateWithLifecycle()
     val discovery by model.discovery.collectAsStateWithLifecycle()
     val online by model.online.collectAsStateWithLifecycle()
-    val homeRecommendations by model.homeRecommendations.collectAsStateWithLifecycle()
-    val homeDetails by model.details.collectAsStateWithLifecycle()
-    val youTubeHome by model.youTubeHome.collectAsStateWithLifecycle()
+    // Hidden artists stay out of everything Home suggests; what was played and the pins stay whole.
+    val hiddenArtists by HiddenArtists.list.collectAsStateWithLifecycle()
+    val allRecommendations by model.homeRecommendations.collectAsStateWithLifecycle()
+    val homeRecommendations = remember(allRecommendations, hiddenArtists) { HiddenArtists.recommendations(allRecommendations) }
+    val homeDetails = model.details.collectAsStateWithLifecycle()
+    val wholeYouTubeHome by model.youTubeHome.collectAsStateWithLifecycle()
+    val youTubeHome = remember(wholeYouTubeHome, hiddenArtists) {
+        wholeYouTubeHome.copy(
+            shelves = HiddenArtists.shelves(wholeYouTubeHome.shelves),
+            personalizedShelves = HiddenArtists.shelves(wholeYouTubeHome.personalizedShelves),
+        )
+    }
     val recordedHistory by model.listeningHistory.entries.collectAsStateWithLifecycle()
     var spotifyHistory by remember(model) { mutableStateOf<List<Music>>(emptyList()) }
     LaunchedEffect(model) {
@@ -318,7 +327,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
     // and artists. Spotify's picks go ahead of the YouTube dial, which fills what they can't.
     val livePool = remember(
         personalizedHome, playedLately, dialHistory, content, activeDialSource, discovery.spotifyEnabled,
-        spotifyHistory, spotifyDialRefreshKey, settings.homeDialLocalFiles, settings.homeArtistDialEnabled, hiddenFromDial,
+        spotifyHistory, spotifyDialRefreshKey, settings.homeDialLocalFiles, settings.homeArtistDialEnabled, hiddenFromDial, hiddenArtists,
     ) {
         val youTubeDial = buildList {
             addAll(shelvesRanked(0))
@@ -343,7 +352,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
             .filter { settings.homeDialLocalFiles || it.source != `in`.melo.data.MusicSource.Local }
             // With the artist dial on, artists have their own page.
             .filterNot { settings.homeArtistDialEnabled && it.kind == MusicKind.Artist }
-            .filterNot { it.id in hiddenFromDial }
+            .filter { HiddenArtists.onDial(it, hiddenFromDial) }
             .distinctBy(Music::id)
             .distinctBy(::dialSameness)
             .toList()
@@ -368,7 +377,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
         else -> livePicks
     }
     val speedDialEntries = remember(
-        filteredHome, youTubeHome.shelves, pins, speedDialPicks, livePicks.takeIf { speedDialPicks.size < SPEED_DIAL_SIZE }, newReleaseIds, settings.homeArtistDialEnabled, hiddenFromDial,
+        filteredHome, youTubeHome.shelves, pins, speedDialPicks, livePicks.takeIf { speedDialPicks.size < SPEED_DIAL_SIZE }, newReleaseIds, settings.homeArtistDialEnabled, hiddenFromDial, hiddenArtists,
     ) {
         if (filteredHome) {
             // A mood's dial is its songs; a mood with no songs keeps its playlists so the page isn't blank.
@@ -380,7 +389,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
             val dialPins = if (settings.homeArtistDialEnabled) pins.filterNot { it.kind == MusicKind.Artist } else pins
             // Only the round's deal: what was just played doesn't move its tiles. Only a deal
             // too short for the dial is topped up with the live picks.
-            val picks = speedDialPicks.filterNot { item -> item.id in hiddenFromDial || pins.any { it.id == item.id } }
+            val picks = speedDialPicks.filter { item -> HiddenArtists.onDial(item, hiddenFromDial) && pins.none { it.id == item.id } }
             val fill = if (dialPins.size + picks.size < SPEED_DIAL_SIZE) livePicks.filterNot { item -> pins.any { it.id == item.id } } else emptyList()
             (dialPins + picks + fill)
                 .distinctBy(Music::id)
@@ -402,7 +411,9 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
             homeRecommendations.youtubeArtists + content?.artists.orEmpty() + feedArtists,
         )
     }
-    val artistDialEntries = remember(pins, playedMostArtists, homeRecommendations.youtubeArtists, content?.artists, feedArtists, settings.homeArtistDialOrder, homeDetails, hiddenFromDial) {
+    val pinnedIds = remember(pins) { pins.mapTo(HashSet(), Music::id) }
+    val pinnedArtistIds = remember(pins) { pins.filter { it.kind == MusicKind.Artist }.mapTo(HashSet(), Music::id) }
+    val artistTiles = remember(pins, playedMostArtists, homeRecommendations.youtubeArtists, content?.artists, feedArtists, settings.homeArtistDialOrder, hiddenFromDial, hiddenArtists) {
         val artistPins = pins.filter { it.kind == MusicKind.Artist }
         val artists = ArtistDialFill.tiles(
             pins = artistPins,
@@ -412,13 +423,16 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
             feed = feedArtists,
             hidden = hiddenFromDial,
         ).map { HomeSpeedDialEntry(it) }
-        val pinnedArtistIds = artistPins.mapTo(HashSet(), Music::id)
-        (artists.filter { it.item.id in pinnedArtistIds } +
-            orderDialEntries(artists.filterNot { it.item.id in pinnedArtistIds }, settings.homeArtistDialOrder))
-            .map { entry ->
-                val photo = homeDetails[entry.item.id]?.content?.item?.imageUrl
-                if (entry.artworkUrl.isNullOrBlank() && photo != null) entry.copy(artworkUrl = photo) else entry
-            }
+        artists.filter { it.item.id in pinnedArtistIds } +
+            orderDialEntries(artists.filterNot { it.item.id in pinnedArtistIds }, settings.homeArtistDialOrder)
+    }
+    // Every page that loads anywhere changes the details: Home follows only the photos its artists miss.
+    val artistPhotos by remember(artistTiles) {
+        derivedStateOf { missingPhotos(artistTiles) { id -> homeDetails.value[id]?.content?.item?.imageUrl } }
+    }
+    val artistDialEntries = remember(artistTiles, artistPhotos) {
+        if (artistPhotos.isEmpty()) artistTiles
+        else artistTiles.map { entry -> artistPhotos[entry.item.id]?.let { entry.copy(artworkUrl = it) } ?: entry }
     }
     val showArtistDial = !filteredHome && settings.homeSpeedDialEnabled && settings.homeArtistDialEnabled && artistDialEntries.isNotEmpty()
     var refreshRequested by remember { mutableStateOf(false) }
@@ -433,7 +447,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
     var displayedMixEntries by remember(model) { mutableStateOf(roundMixEntries) }
     val hasLuckyPick = settings.homeLuckyTileEnabled && (
         homeRecommendations.picks.any { it.type != HomeRecommendationType.LATEST_RELEASE } ||
-            homeRecent.isNotEmpty() || pins.any { it.kind == MusicKind.Track }
+            homeRecent.any(HiddenArtists::allows) || pins.any { it.kind == MusicKind.Track }
         )
     var displayedLuckyTile by remember(model) { mutableStateOf(hasLuckyPick) }
     val roundReady = feedFresh && !refreshRequested && !servicesBusy
@@ -511,6 +525,8 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
     }
     val showHomeSkeleton = homeRequestBusy || completingLoad
     val showSpeedDialSkeleton = showHomeSkeleton && displayedSpeedDialEntries.isEmpty()
+    // Tells Android when the start is over: Home shows its content, or that there is none.
+    androidx.activity.compose.ReportDrawnWhen { !showHomeSkeleton }
     val pullState = rememberPullToRefreshState()
     val hasArtistPage = showArtistDial && !showHomeSkeleton
     val hasArtistPageState = rememberUpdatedState(hasArtistPage)
@@ -556,10 +572,6 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
         homeScope.launch { listState.animateScrollToItem(0) }
     }
     val density = LocalDensity.current
-    val scrollThresholdPx = remember(density) { with(density) { 180.dp.toPx() } }
-    val isScrolled by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > scrollThresholdPx }
-    }
     var requestedHomePage by remember(model) { mutableStateOf<String?>(null) }
     LaunchedEffect(youTubeHome.selected?.params) { requestedHomePage = null }
     LaunchedEffect(listState, youTubeHome.selected?.params, youTubeHome.continuation, youTubeHome.personalizedContinuation) {
@@ -619,7 +631,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
         if (pick != null) {
             model.playHomeRecommendation(pick)
         } else {
-            (homeRecent + pins.filter { it.kind == MusicKind.Track })
+            (homeRecent.filter(HiddenArtists::allows) + pins.filter { it.kind == MusicKind.Track })
                 .distinctBy(Music::id)
                 .randomOrNull()
                 ?.let(ui::playTrack)
@@ -794,7 +806,6 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                     spotifyConnected = discovery.spotifyEnabled,
                     spotifyProfile = spotifyProfile,
                     onProfileClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("account")) },
-                    isScrolled = isScrolled,
                     titleFold = { headerFold },
                     transparentContainer = true,
                     refreshing = showHomeSkeleton,
@@ -908,7 +919,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                             key(youTubeHome.selected?.params, HomeReselect.entries) {
                                 `in`.melo.presentation.material.GoogleSpeedDial(
                                     entries = displayedSpeedDialEntries,
-                                    pinnedIds = if (filteredHome) emptySet() else pins.mapTo(HashSet(), Music::id),
+                                    pinnedIds = if (filteredHome) emptySet() else pinnedIds,
                                     rows = settings.homeDialRows,
                                     look = dialLook,
                                     lucky = !filteredHome && displayedLuckyTile,
@@ -935,7 +946,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                         if (hasArtistPage) item(key = "artist_dial", contentType = "artist_dial") {
                             `in`.melo.presentation.material.GoogleArtists(
                                 entries = artistDialEntries,
-                                pinnedIds = pins.filter { it.kind == MusicKind.Artist }.mapTo(HashSet(), Music::id),
+                                pinnedIds = pinnedArtistIds,
                                 look = dialLook,
                                 onOpen = { entry -> open(entry.item) },
                                 onLongPress = { entry -> showDialOptions(entry.item) },
@@ -951,7 +962,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                             key(youTubeHome.selected?.params, HomeReselect.entries) {
                                 BrutalSpeedDial(
                                     entries = displayedSpeedDialEntries,
-                                    pinnedIds = if (filteredHome) emptySet() else pins.mapTo(HashSet(), Music::id),
+                                    pinnedIds = if (filteredHome) emptySet() else pinnedIds,
                                     rows = settings.homeDialRows,
                                     look = brutalLook,
                                     lucky = !filteredHome && displayedLuckyTile,
@@ -978,7 +989,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                         if (hasArtistPage) item(key = "artist_dial", contentType = "artist_dial") {
                             BrutalArtists(
                                 entries = artistDialEntries,
-                                pinnedIds = pins.filter { it.kind == MusicKind.Artist }.mapTo(HashSet(), Music::id),
+                                pinnedIds = pinnedArtistIds,
                                 look = brutalLook,
                                 onOpen = { entry -> open(entry.item) },
                                 onLongPress = { entry -> showDialOptions(entry.item) },
@@ -997,7 +1008,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                                     speedDial = {
                                         HomeSpeedDial(
                                             entries = displayedSpeedDialEntries,
-                                            pinnedIds = if (filteredHome) emptySet() else pins.mapTo(HashSet(), Music::id),
+                                            pinnedIds = if (filteredHome) emptySet() else pinnedIds,
                                             categoryChips = emptyList(),
                                             selectedCategory = null,
                                             onCategoryClick = {},
@@ -1076,7 +1087,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                         item(key = "artist_dial", contentType = "artist_dial") {
                             HomeSpeedDial(
                                 entries = artistDialEntries,
-                                pinnedIds = pins.filter { it.kind == MusicKind.Artist }.mapTo(HashSet(), Music::id),
+                                pinnedIds = pinnedArtistIds,
                                 categoryChips = emptyList(),
                                 selectedCategory = null,
                                 onCategoryClick = {},
@@ -1365,7 +1376,7 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
         order = settings.homeArtistDialOrder,
         onOrderChange = { order -> ui.updateSettings { it.copy(homeArtistDialOrder = order) } },
         onDismiss = { reorderingArtists = false },
-        pinnedIds = pins.filter { it.kind == MusicKind.Artist }.mapTo(HashSet(), Music::id),
+        pinnedIds = pinnedArtistIds,
         onTogglePin = model::togglePin,
     )
     MusicOptionsHost(
@@ -1666,10 +1677,28 @@ private fun PinsReorderSheet(pins: List<Music>, ui: PlayerViewModel, model: Melo
  * Draws a dial [by] higher than the list's section gap would put it, so the grid sits close
  * under the pinned chips while the rest of the feed keeps its wider gaps.
  */
-private fun Modifier.pullUnderChips(by: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val shift = by.roundToPx().coerceAtMost(placeable.height)
-    layout(placeable.width, placeable.height - shift) { placeable.place(0, -shift) }
+private fun Modifier.pullUnderChips(by: androidx.compose.ui.unit.Dp): Modifier = this then PullUnderChipsElement(by)
+
+/** Equal from one recomposition to the next, so a dial pulled up by it can be skipped. */
+private data class PullUnderChipsElement(val by: androidx.compose.ui.unit.Dp) : androidx.compose.ui.node.ModifierNodeElement<PullUnderChipsNode>() {
+    override fun create() = PullUnderChipsNode(by)
+    // A changed modifier is measured again by itself.
+    override fun update(node: PullUnderChipsNode) { node.by = by }
+}
+
+private class PullUnderChipsNode(var by: androidx.compose.ui.unit.Dp) : Modifier.Node(), androidx.compose.ui.node.LayoutModifierNode {
+    override fun androidx.compose.ui.layout.MeasureScope.measure(
+        measurable: androidx.compose.ui.layout.Measurable, constraints: androidx.compose.ui.unit.Constraints,
+    ): androidx.compose.ui.layout.MeasureResult {
+        val placeable = measurable.measure(constraints)
+        val shift = by.roundToPx().coerceAtMost(placeable.height)
+        return layout(placeable.width, placeable.height - shift) { placeable.place(0, -shift) }
+    }
+}
+
+/** The photos that came with an artist's page, by artist id, for the [entries] that have none of their own. */
+internal fun missingPhotos(entries: List<HomeSpeedDialEntry>, photoOf: (String) -> String?): Map<String, String> = buildMap {
+    entries.forEach { entry -> if (entry.artworkUrl.isNullOrBlank()) photoOf(entry.item.id)?.let { put(entry.item.id, it) } }
 }
 
 /** The names Home's dials are saved under for the next launch. */

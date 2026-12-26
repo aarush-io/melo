@@ -224,6 +224,7 @@ Bug reports, device testing, documentation and code are all welcome. Start with 
 - Orchard by SFG545 and AutoMix by David Finnegan — AutoMix's audio engine (AGPL v3), with [Beat This!](https://github.com/CPJKU/beat_this), [open-unmix](https://github.com/sigsep/open-unmix-pytorch), [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) and [ONNX Runtime](https://onnxruntime.ai).
 - [Resona](https://github.com/code-saksham-hash/Resona) — YouTube Music integration.
 - [Kizzy](https://github.com/dead8309/Kizzy) — Discord Rich Presence.
+- [Kuromoji](https://github.com/atilika/kuromoji) (Apache 2.0) and the IPADIC dictionary — how Japanese lyrics are read.
 - [Doto](https://github.com/google/fonts/tree/main/ofl/doto) — wordmark font (SIL Open Font License).
 - [Google Sans Flex](https://github.com/google/fonts/tree/main/ofl/googlesansflex) — typeface of the Google theme (SIL Open Font License).
 

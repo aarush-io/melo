@@ -89,7 +89,9 @@ class LatinLyricsTest {
     fun availableOnlyWhereSomethingChanges() = runBlocking {
         assertTrue(LatinLyrics.isAvailable(wordTimed))
         assertTrue(LatinLyrics.isAvailable(Lyrics(plain = listOf("hello", "мир"))))
-        assertFalse(LatinLyrics.isAvailable(Lyrics(plain = listOf("hello", "我爱你", "君の名は"))))
+        assertFalse(LatinLyrics.isAvailable(Lyrics(plain = listOf("hello", "我爱你"))))
+        // Kanji can be read once their dictionary is here, so the choice is offered.
+        assertTrue(LatinLyrics.isAvailable(Lyrics(plain = listOf("hello", "君の名は"))))
         assertFalse(LatinLyrics.isAvailable(Lyrics()))
         assertSame(wordTimed, LatinLyrics.shown(wordTimed, LatinLyricsMode.Off))
     }

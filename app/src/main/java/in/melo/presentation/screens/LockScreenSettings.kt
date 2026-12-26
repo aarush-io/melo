@@ -120,7 +120,7 @@ internal fun LockScreenSettings(model: MeloModel, navController: NavHostControll
                 ),
             ) { key -> update { it.copy(lockScreenArt = key) } }
             if (LockOption.ANIMATED in options) SwitchSettingItem(
-                stringResource(R.string.settings_lock_screen_animated_title), stringResource(R.string.settings_lock_screen_animated_subtitle),
+                stringResource(R.string.settings_lock_screen_animated_title), orPaused(`in`.melo.presentation.utils.PerformancePause.COVERS, stringResource(R.string.settings_lock_screen_animated_subtitle)),
                 s.lockScreenAnimated, { on -> update { it.copy(lockScreenAnimated = on) } }, leadingIcon = { RowGlyph(MeloIcons.PlayCircle) },
             )
         }

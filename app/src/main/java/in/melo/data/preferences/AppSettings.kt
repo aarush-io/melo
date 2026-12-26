@@ -34,6 +34,12 @@ data class AppSettings(
     val ambientBackground: Boolean = true,
     /** Whether that colour comes to rest ([AMBIENT_SETTLES]) or never stops drifting ([AMBIENT_MOVING]). */
     val ambientMotion: String = AMBIENT_SETTLES,
+    /** The refresh rate asked of the screen, one of [SCREEN_SPEEDS]. */
+    val screenSpeed: String = SCREEN_SPEED_AUTO,
+    /** Whether Melo rests what is heavy to draw: [PERFORMANCE_OFF], [PERFORMANCE_AUTO] or [PERFORMANCE_ON]. */
+    val performanceMode: String = PERFORMANCE_AUTO,
+    /** What goes on all the same while it does, by the keys of PerformancePause. */
+    val performanceKeeps: Set<String> = emptySet(),
     val playerTheme: String = ThemePreference.GLOBAL,
     val playerArtworkGradient: Boolean = true,
     /** Album, playlist and artist pages are painted in their cover's colours. */
@@ -177,6 +183,8 @@ data class AppSettings(
     val streamingQualityMobile: String = "high",
     val downloadQualityWifi: String = "high",
     val downloadQualityMobile: String = "high",
+    /** Songs are copied to the phone's Music folder as their downloads finish. */
+    val saveDownloadsToMusic: Boolean = false,
     /** Loudness normalization of Spotify and YouTube Music tracks from the loudness each service publishes. */
     val audioNormalization: Boolean = false,
     /** [`in`.melo.data.settings.OutputPcmMode] name: the PCM format asked of Android where the route can take it. */
@@ -294,7 +302,8 @@ data class AppSettings(
     fun toJson(): JSONObject = JSONObject()
         .put("themeMode", themeMode).put("designSystem", designSystem).put("language", language)
         .put("disableBlur", disableBlur).put("ambientBackground", ambientBackground).put("playerTheme", playerTheme)
-        .put("ambientMotion", ambientMotion)
+        .put("ambientMotion", ambientMotion).put("screenSpeed", screenSpeed)
+        .put("performanceMode", performanceMode).put("performanceKeeps", performanceKeeps.sorted().joinToString(","))
         .put("playerArtworkGradient", playerArtworkGradient)
         .put("detailPageTint", detailPageTint)
         .put("fullScreenCoverArt", fullScreenCoverArt).put("playerHideStatusBar", playerHideStatusBar)
@@ -341,7 +350,7 @@ data class AppSettings(
         .put("albumActions", albumActions).put("playlistActions", playlistActions)
         .put("swipeRight", swipeRight).put("swipeLeft", swipeLeft)
         .put("streamingQualityWifi", streamingQualityWifi).put("streamingQualityMobile", streamingQualityMobile)
-        .put("downloadQualityWifi", downloadQualityWifi).put("downloadQualityMobile", downloadQualityMobile).put("audioNormalization", audioNormalization)
+        .put("downloadQualityWifi", downloadQualityWifi).put("downloadQualityMobile", downloadQualityMobile).put("saveDownloadsToMusic", saveDownloadsToMusic).put("audioNormalization", audioNormalization)
         .put("outputPcmMode", outputPcmMode).put("preferUsbDac", preferUsbDac)
         .put("bitPerfectMode", bitPerfectMode).put("usbAllowFixedVolume", usbAllowFixedVolume).put("convertForLimitedDac", convertForLimitedDac)
         .put("animatedCanvas", animatedCanvas).put("canvasOverCellular", canvasOverCellular)
@@ -396,6 +405,14 @@ data class AppSettings(
         private const val APPLE_DESIGN_KNOWN = "appleDesignKnown"
         const val AMBIENT_SETTLES = "settles"
         const val AMBIENT_MOVING = "moving"
+        const val SCREEN_SPEED_AUTO = "auto"
+        const val SCREEN_SPEED_HIGHEST = "highest"
+        const val SCREEN_SPEED_90 = "90"
+        const val SCREEN_SPEED_60 = "60"
+        const val PERFORMANCE_OFF = "off"
+        const val PERFORMANCE_AUTO = "auto"
+        const val PERFORMANCE_ON = "on"
+        val SCREEN_SPEEDS = setOf(SCREEN_SPEED_AUTO, SCREEN_SPEED_HIGHEST, SCREEN_SPEED_90, SCREEN_SPEED_60)
         const val LANGUAGE_SYSTEM = "system"
         const val TAB_HOME = "home"
         const val TAB_EXPLORE = "explore"
@@ -438,6 +455,11 @@ data class AppSettings(
                 ambientBackground = json.optBoolean("ambientBackground", d.ambientBackground),
                 ambientMotion = json.optString("ambientMotion", d.ambientMotion)
                     .takeIf { it == AMBIENT_SETTLES || it == AMBIENT_MOVING } ?: d.ambientMotion,
+                screenSpeed = json.optString("screenSpeed", d.screenSpeed)
+                    .takeIf { it in SCREEN_SPEEDS } ?: d.screenSpeed,
+                performanceMode = json.optString("performanceMode", d.performanceMode)
+                    .takeIf { it == PERFORMANCE_OFF || it == PERFORMANCE_AUTO || it == PERFORMANCE_ON } ?: d.performanceMode,
+                performanceKeeps = json.optString("performanceKeeps", "").split(',').filterTo(LinkedHashSet()) { it.isNotBlank() },
                 playerTheme = json.optString("playerTheme", d.playerTheme),
                 playerArtworkGradient = json.optBoolean("playerArtworkGradient", d.playerArtworkGradient),
                 detailPageTint = json.optBoolean("detailPageTint", d.detailPageTint),
@@ -550,6 +572,7 @@ data class AppSettings(
                 streamingQualityMobile = json.optString("streamingQualityMobile", d.streamingQualityMobile),
                 downloadQualityWifi = json.optString("downloadQualityWifi", d.downloadQualityWifi),
                 downloadQualityMobile = json.optString("downloadQualityMobile", d.downloadQualityMobile),
+                saveDownloadsToMusic = json.optBoolean("saveDownloadsToMusic", d.saveDownloadsToMusic),
                 audioNormalization = json.optBoolean("audioNormalization", d.audioNormalization),
                 outputPcmMode = `in`.melo.data.settings.OutputPcmMode.of(json.optString("outputPcmMode", d.outputPcmMode)).name,
                 preferUsbDac = json.optBoolean("preferUsbDac", d.preferUsbDac),

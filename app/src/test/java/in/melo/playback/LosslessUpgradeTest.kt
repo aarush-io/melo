@@ -65,6 +65,23 @@ class LosslessUpgradeTest {
         assertTrue(LosslessUpgrade.enoughLeft(positionMs = 0, durationMs = 0))
     }
 
+    @Test fun everyTapIsANewPlay() {
+        fun newPlay(replaced: Boolean, own: Boolean = false, same: Boolean = false, at: Long = 0) =
+            LosslessUpgrade.isNewPlay(replaced, own, same, at)
+        // A tapped song arrives as a changed queue, whether another song or the same one was playing.
+        assertTrue(newPlay(replaced = true))
+        assertTrue(newPlay(replaced = true, same = true))
+        // Next, Previous and running on.
+        assertTrue(newPlay(replaced = false, own = true, same = true, at = 90_000))
+    }
+
+    @Test fun melosOwnExchangesAreNotANewPlay() {
+        assertFalse(LosslessUpgrade.isNewPlay(replaced = true, ownExchange = true, sameTrack = true, positionMs = 0))
+        assertFalse(LosslessUpgrade.isNewPlay(replaced = true, ownExchange = true, sameTrack = true, positionMs = 90_000))
+        // The players rebuilt for another output go on with the same track where it was.
+        assertFalse(LosslessUpgrade.isNewPlay(replaced = true, ownExchange = false, sameTrack = true, positionMs = 90_000))
+    }
+
     @Test fun theMarkerRoundTrips() {
         val track = "ytm://track/abc"
         val match = "ytm://match/spotify:track:x?title=T&duration=200000"

@@ -147,6 +147,10 @@ import `in`.melo.data.inCustomOrder
 import `in`.melo.data.librarySourceOf
 import `in`.melo.data.movedInOrder
 import `in`.melo.data.sortedForLibrary
+import `in`.melo.presentation.components.GridScrollBar
+import `in`.melo.presentation.components.ListScrollBar
+import `in`.melo.presentation.components.ScrollLabels
+import `in`.melo.presentation.components.rememberSortLabels
 import `in`.melo.data.sourceCounts
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -764,6 +768,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                                         // Keyed on the sort: a new sort starts the list from its top.
                                         LibraryTabId.PLAYLISTS -> PlaylistsTab(
                                             playlists = filteredPlaylists.orEmpty(),
+                                            labels = rememberSortLabels(filteredPlaylists.orEmpty(), playlistSort, prefs.firstSeen),
                                             reorderable = playlistSort == SortOption.PlaylistCustom,
                                             folderIds = folderIds,
                                             bottom = listBottom, open = open, onLongPress = pin,
@@ -772,11 +777,12 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                                                 model.libraryPrefs.setPlaylistOrder(movedInOrder(full, visible, from, to))
                                             },
                                         )
-                                        LibraryTabId.LIKED -> LikedTab(model, ui, navController, content, filteredLikedTracks.orEmpty(), listBottom, searchQuery, likedNeedsAll, selection, toggle)
-                                        LibraryTabId.ALBUMS -> AlbumsTab(filteredAlbums.orEmpty(), albumsAsList, ui, listBottom, open, pin)
-                                        LibraryTabId.ARTISTS -> ArtistsTab(filteredArtists.orEmpty(), listBottom, open, pin)
+                                        LibraryTabId.LIKED -> LikedTab(model, ui, navController, content, filteredLikedTracks.orEmpty(),
+                                            rememberSortLabels(filteredLikedTracks.orEmpty(), likedSort, count = if (searchQuery.isBlank() && likedSources.isEmpty()) content.savedTrackUris.size else 0), listBottom, searchQuery, likedNeedsAll, selection, toggle)
+                                        LibraryTabId.ALBUMS -> AlbumsTab(filteredAlbums.orEmpty(), rememberSortLabels(filteredAlbums.orEmpty(), albumSort, prefs.firstSeen), albumsAsList, ui, listBottom, open, pin)
+                                        LibraryTabId.ARTISTS -> ArtistsTab(filteredArtists.orEmpty(), rememberSortLabels(filteredArtists.orEmpty(), artistSort, prefs.firstSeen), listBottom, open, pin)
                                         LibraryTabId.DOWNLOADS -> DownloadsTab(ui, navController, downloadsTitle, listBottom, filteredDownloadCollections, searchQuery, selection, toggle)
-                                        LibraryTabId.LOCAL -> LocalTab(model, ui, navController, filteredLocalTracks.orEmpty(), localTitle, listBottom, searchQuery, selection, toggle)
+                                        LibraryTabId.LOCAL -> LocalTab(model, ui, navController, filteredLocalTracks.orEmpty(), rememberSortLabels(filteredLocalTracks.orEmpty(), localSort), localTitle, listBottom, searchQuery, selection, toggle)
                                     } }
                                 }
                             }
@@ -866,6 +872,7 @@ private fun listTop(): Dp = if (`in`.melo.ui.theme.isBrutalDesign()) 0.dp else 4
 @Composable
 private fun PlaylistsTab(
     playlists: List<Music>,
+    labels: ScrollLabels,
     reorderable: Boolean,
     folderIds: Set<String>,
     bottom: Dp,
@@ -885,71 +892,101 @@ private fun PlaylistsTab(
         rows = rows.toMutableList().apply { add(end, removeAt(start)) }
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = listTop(), bottom = bottom),
-        verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
-    ) {
-        if (reorderable && rows.size > 1) item(key = "reorder_hint") {
-            Text(
-                stringResource(R.string.library_reorder_hint),
-                Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        itemsIndexed(rows, key = { _, item -> item.id }) { index, item ->
-            ReorderableItem(reorderState, key = item.id, enabled = reorderable) { dragging ->
-                `in`.melo.presentation.components.RowSlot(index, rows.size) {
-                val lift by androidx.compose.animation.core.animateDpAsState(if (dragging && !`in`.melo.ui.theme.isBrutalDesign()) 6.dp else 0.dp, label = "playlistLift")
-                Surface(
-                    color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                    shadowElevation = lift,
-                    shape = MeloLayout.CardShape,
-                ) {
-                    PlaylistItem(
-                        playlist = item.toPlaylist(),
-                        onClick = { open(item) },
-                        onLongPress = { onLongPress(item) },
-                        isFolder = item.id in folderIds,
-                        trailing = if (reorderable) ({
-                            Box(
-                                Modifier.size(if (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()) 48.dp else 40.dp).draggableHandle(
-                                    onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
-                                ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(MeloIcons.DragHandle, stringResource(R.string.reorder), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }) else null,
-                    )
-                }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = listTop(), bottom = bottom),
+            verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
+        ) {
+            if (reorderable && rows.size > 1) item(key = "reorder_hint") {
+                Text(
+                    stringResource(R.string.library_reorder_hint),
+                    Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            itemsIndexed(rows, key = { _, item -> item.id }, contentType = { _, item -> item.kind }) { index, item ->
+                ReorderableItem(reorderState, key = item.id, enabled = reorderable) { dragging ->
+                    `in`.melo.presentation.components.RowSlot(index, rows.size) {
+                    val lift by androidx.compose.animation.core.animateDpAsState(if (dragging && !`in`.melo.ui.theme.isBrutalDesign()) 6.dp else 0.dp, label = "playlistLift")
+                    Surface(
+                        color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+                        shadowElevation = lift,
+                        shape = MeloLayout.CardShape,
+                    ) {
+                        PlaylistItem(
+                            playlist = item.toPlaylist(),
+                            onClick = { open(item) },
+                            onLongPress = { onLongPress(item) },
+                            isFolder = item.id in folderIds,
+                            trailing = if (reorderable) ({
+                                Box(
+                                    Modifier.size(if (`in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()) 48.dp else 40.dp).draggableHandle(
+                                        onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                                    ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(MeloIcons.DragHandle, stringResource(R.string.reorder), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }) else null,
+                        )
+                    }
+                    }
                 }
             }
         }
+        ListScrollBar(listState, labels, bottom = bottom)
     }
 }
 
 @Composable
 private fun AlbumsTab(
     albums: List<Music>,
+    labels: ScrollLabels,
     asList: Boolean,
     ui: PlayerViewModel,
     bottom: Dp,
     open: (Music) -> Unit,
     onLongPress: (Music) -> Unit,
 ) {
-    if (!asList && `in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalLazyGrid(brutalCards(albums, ui, open, onLongPress), bottom)
+    if (!asList && `in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalLazyGrid(brutalCards(albums, ui, open, onLongPress), bottom, labels = labels)
     else if (asList) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = listTop(), bottom = bottom),
-            verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
-        ) {
-            itemsIndexed(albums, key = { _, item -> item.id }) { index, item ->
-                `in`.melo.presentation.components.RowSlot(index, albums.size) {
-                    AlbumListItem(
+        val listState = rememberLazyListState()
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = listTop(), bottom = bottom),
+                verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
+            ) {
+                itemsIndexed(albums, key = { _, item -> item.id }, contentType = { _, _ -> "album" }) { index, item ->
+                    `in`.melo.presentation.components.RowSlot(index, albums.size) {
+                        AlbumListItem(
+                            album = item.toAlbum(),
+                            albumColorSchemePairFlow = ui.getAlbumColorSchemeFlow(item.imageUrl.orEmpty()),
+                            onClick = { open(item) },
+                            onLongPress = { onLongPress(item) },
+                        )
+                    }
+                }
+            }
+            ListScrollBar(listState, labels, bottom = bottom)
+        }
+    } else {
+        val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+        Box(Modifier.fillMaxSize()) {
+            LazyVerticalGrid(
+                state = gridState,
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = MeloLayout.Space4, end = MeloLayout.Space4, top = 4.dp, bottom = bottom),
+                verticalArrangement = Arrangement.spacedBy(if (`in`.melo.presentation.components.LocalCompactLists.current) 8.dp else 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (`in`.melo.presentation.components.LocalCompactLists.current) 8.dp else 14.dp),
+            ) {
+                items(albums, key = Music::id) { item ->
+                    AlbumGridItemRedesigned(
                         album = item.toAlbum(),
                         albumColorSchemePairFlow = ui.getAlbumColorSchemeFlow(item.imageUrl.orEmpty()),
                         onClick = { open(item) },
@@ -957,39 +994,28 @@ private fun AlbumsTab(
                     )
                 }
             }
-        }
-    } else {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = MeloLayout.Space4, end = MeloLayout.Space4, top = 4.dp, bottom = bottom),
-            verticalArrangement = Arrangement.spacedBy(if (`in`.melo.presentation.components.LocalCompactLists.current) 8.dp else 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (`in`.melo.presentation.components.LocalCompactLists.current) 8.dp else 14.dp),
-        ) {
-            items(albums, key = Music::id) { item ->
-                AlbumGridItemRedesigned(
-                    album = item.toAlbum(),
-                    albumColorSchemePairFlow = ui.getAlbumColorSchemeFlow(item.imageUrl.orEmpty()),
-                    onClick = { open(item) },
-                    onLongPress = { onLongPress(item) },
-                )
-            }
+            GridScrollBar(gridState, labels, bottom = bottom)
         }
     }
 }
 
 @Composable
-private fun ArtistsTab(artists: List<Music>, bottom: Dp, open: (Music) -> Unit, onLongPress: (Music) -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = listTop(), bottom = bottom),
-        verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
-    ) {
-        itemsIndexed(artists, key = { _, item -> item.id }) { index, item ->
-            `in`.melo.presentation.components.RowSlot(index, artists.size) {
-                ArtistListItem(artist = item.toArtist(), onClick = { open(item) }, onLongPress = { onLongPress(item) })
+private fun ArtistsTab(artists: List<Music>, labels: ScrollLabels, bottom: Dp, open: (Music) -> Unit, onLongPress: (Music) -> Unit) {
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = listTop(), bottom = bottom),
+            verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
+        ) {
+            itemsIndexed(artists, key = { _, item -> item.id }, contentType = { _, _ -> "artist" }) { index, item ->
+                `in`.melo.presentation.components.RowSlot(index, artists.size) {
+                    ArtistListItem(artist = item.toArtist(), onClick = { open(item) }, onLongPress = { onLongPress(item) })
+                }
             }
         }
+        ListScrollBar(listState, labels, bottom = bottom)
     }
 }
 
@@ -1000,6 +1026,7 @@ private fun LikedTab(
     navController: NavHostController,
     content: HomeLibrary,
     tracks: List<Music>,
+    labels: ScrollLabels,
     bottom: Dp,
     searchQuery: String,
     readingAll: Boolean,
@@ -1036,43 +1063,46 @@ private fun LikedTab(
             )
         }
     } else {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = listTop(), bottom = bottom),
-            verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
-        ) {
-            if (searchQuery.isBlank() && selection == null && songs.isNotEmpty() && ui.likedSongs.id !in downloadCollections) {
-                item(key = "liked_download_all") {
-                    if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalPageLine(
-                        MeloIcons.DownloadForOffline, stringResource(R.string.download_all), { ui.downloadItem(ui.likedSongs) },
-                    ) else TextButton(
-                        onClick = { ui.downloadItem(ui.likedSongs) },
-                        modifier = Modifier.padding(start = 8.dp),
-                    ) {
-                        Icon(MeloIcons.DownloadForOffline, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.download_all))
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = listTop(), bottom = bottom),
+                verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
+            ) {
+                if (searchQuery.isBlank() && selection == null && songs.isNotEmpty() && ui.likedSongs.id !in downloadCollections) {
+                    item(key = "liked_download_all") {
+                        if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalPageLine(
+                            MeloIcons.DownloadForOffline, stringResource(R.string.download_all), { ui.downloadItem(ui.likedSongs) },
+                        ) else TextButton(
+                            onClick = { ui.downloadItem(ui.likedSongs) },
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) {
+                            Icon(MeloIcons.DownloadForOffline, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.download_all))
+                        }
                     }
                 }
+                itemsIndexed(songs, key = { index, song -> "$index-${song.id}" }, contentType = { _, _ -> "song" }) { index, song ->
+                    val current = stable.currentSong?.id == song.id
+                    `in`.melo.presentation.components.RowSlot(index, songs.size) { EnhancedSongListItem(
+                        song = song,
+                        isPlaying = current && stable.isPlaying,
+                        isCurrentSong = current,
+                        isSelectionMode = selection != null,
+                        isSelected = selection?.contains(song.id) == true,
+                        onMoreOptionsClick = { selected = it },
+                        onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
+                        onClick = { if (selection != null) onToggle(song.id) else ui.playSongs(songs, song, ui.likedSongs.title) },
+                    ) }
+                }
+                // Pages still being read for a sort or filter: say so at the list's end.
+                if (readingAll && moreToRead) item(key = "liked_reading") {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { MeloSpinner() }
+                }
             }
-            itemsIndexed(songs, key = { index, song -> "$index-${song.id}" }) { index, song ->
-                val current = stable.currentSong?.id == song.id
-                `in`.melo.presentation.components.RowSlot(index, songs.size) { EnhancedSongListItem(
-                    song = song,
-                    isPlaying = current && stable.isPlaying,
-                    isCurrentSong = current,
-                    isSelectionMode = selection != null,
-                    isSelected = selection?.contains(song.id) == true,
-                    onMoreOptionsClick = { selected = it },
-                    onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
-                    onClick = { if (selection != null) onToggle(song.id) else ui.playSongs(songs, song, ui.likedSongs.title) },
-                ) }
-            }
-            // Pages still being read for a sort or filter: say so at the list's end.
-            if (readingAll && moreToRead) item(key = "liked_reading") {
-                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { MeloSpinner() }
-            }
+            ListScrollBar(listState, labels, bottom = bottom)
         }
     }
     SongOptionsHost(ui, navController, selected, songs, ui.likedSongs.title) { selected = null }
@@ -1084,6 +1114,7 @@ private fun LocalTab(
     ui: PlayerViewModel,
     navController: NavHostController,
     tracks: List<Music>,
+    labels: ScrollLabels,
     title: String,
     bottom: Dp,
     searchQuery: String,
@@ -1128,24 +1159,29 @@ private fun LocalTab(
                 Text(stringResource(R.string.local_empty))
             }
         }
-        else -> LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = listTop(), bottom = bottom),
-            verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
-        ) {
-            itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-                val current = stable.currentSong?.id == song.id
-                `in`.melo.presentation.components.RowSlot(index, songs.size) { EnhancedSongListItem(
-                    song = song,
-                    isPlaying = current && stable.isPlaying,
-                    isCurrentSong = current,
-                    isSelectionMode = selection != null,
-                    isSelected = selection?.contains(song.id) == true,
-                    onMoreOptionsClick = { selected = it },
-                    onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
-                    onClick = { if (selection != null) onToggle(song.id) else ui.playSongs(songs, song, title) },
-                ) }
+        else -> Box(Modifier.fillMaxSize()) {
+            val listState = rememberLazyListState()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = listTop(), bottom = bottom),
+                verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
+            ) {
+                itemsIndexed(songs, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
+                    val current = stable.currentSong?.id == song.id
+                    `in`.melo.presentation.components.RowSlot(index, songs.size) { EnhancedSongListItem(
+                        song = song,
+                        isPlaying = current && stable.isPlaying,
+                        isCurrentSong = current,
+                        isSelectionMode = selection != null,
+                        isSelected = selection?.contains(song.id) == true,
+                        onMoreOptionsClick = { selected = it },
+                        onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
+                        onClick = { if (selection != null) onToggle(song.id) else ui.playSongs(songs, song, title) },
+                    ) }
+                }
             }
+            ListScrollBar(listState, labels, bottom = bottom)
         }
     }
     SongOptionsHost(ui, navController, selected, songs, title) { selected = null }
@@ -1175,6 +1211,8 @@ private fun DownloadsTab(
     val songs = singles.filter { it.isComplete }.map { it.collection.item.toSong() }
     var selected by remember { mutableStateOf<Song?>(null) }
     var options by remember { mutableStateOf<Music?>(null) }
+    val saving by `in`.melo.playback.MusicFolder.saving.collectAsStateWithLifecycle()
+    val saved by `in`.melo.playback.MusicFolder.result.collectAsStateWithLifecycle()
     if (entries.isEmpty()) {
         if (searchQuery.isNotBlank()) LibrarySearchEmptyState(searchQuery, Modifier.fillMaxSize())
         else if (`in`.melo.ui.theme.isMaterialDesign()) `in`.melo.presentation.material.GoogleStateView(MeloIcons.Downloaded, stringResource(R.string.downloads_empty), Modifier.padding(top = 48.dp))
@@ -1182,47 +1220,53 @@ private fun DownloadsTab(
         else Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.downloads_empty)) }
         return
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = listTop(), bottom = bottom),
-        verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
-    ) {
-        val groups = listOf(
-            R.string.downloads_playlists to entries.filter { it.collection.item.kind != MusicKind.Track && it.collection.item.kind != MusicKind.Album },
-            R.string.downloads_albums to entries.filter { it.collection.item.kind == MusicKind.Album },
-        )
-        groups.forEach { (heading, group) ->
-            if (group.isNotEmpty()) item(key = "heading:$heading") {
-                GroupHeading(stringResource(heading))
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = listTop(), bottom = bottom),
+            verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
+        ) {
+            if (saving != null || saved != null) item(key = "music_folder") { `in`.melo.presentation.components.MusicFolderStatus(Modifier.padding(horizontal = MeloLayout.PageGutter)) }
+            val groups = listOf(
+                R.string.downloads_playlists to entries.filter { it.collection.item.kind != MusicKind.Track && it.collection.item.kind != MusicKind.Album },
+                R.string.downloads_albums to entries.filter { it.collection.item.kind == MusicKind.Album },
+            )
+            groups.forEach { (heading, group) ->
+                if (group.isNotEmpty()) item(key = "heading:$heading") {
+                    GroupHeading(stringResource(heading))
+                }
+                itemsIndexed(group, key = { _, entry -> entry.collection.item.id }, contentType = { _, entry -> entry.collection.item.kind }) { index, entry ->
+                    val item = entry.collection.item
+                    `in`.melo.presentation.components.RowSlot(index, group.size) { Column {
+                        if (item.kind == MusicKind.Album) AlbumListItem(
+                            album = item.toAlbum().copy(songCount = entry.total),
+                            albumColorSchemePairFlow = ui.getAlbumColorSchemeFlow(item.imageUrl.orEmpty()),
+                            onClick = { navController.openMusic(ui, item) }, onLongPress = { options = item })
+                        else PlaylistItem(playlist = item.toPlaylist().copy(description = formatSongCount(entry.total)),
+                            onClick = { navController.openMusic(ui, item) }, onLongPress = { options = item })
+                        `in`.melo.presentation.components.CollectionDownloadProgress(ui, item)
+                    } }
+                }
             }
-            itemsIndexed(group, key = { _, entry -> entry.collection.item.id }) { index, entry ->
-                val item = entry.collection.item
-                `in`.melo.presentation.components.RowSlot(index, group.size) { Column {
-                    if (item.kind == MusicKind.Album) AlbumListItem(
-                        album = item.toAlbum().copy(songCount = entry.total),
-                        albumColorSchemePairFlow = ui.getAlbumColorSchemeFlow(item.imageUrl.orEmpty()),
-                        onClick = { navController.openMusic(ui, item) }, onLongPress = { options = item })
-                    else PlaylistItem(playlist = item.toPlaylist().copy(description = formatSongCount(entry.total)),
-                        onClick = { navController.openMusic(ui, item) }, onLongPress = { options = item })
-                    `in`.melo.presentation.components.CollectionDownloadProgress(ui, item)
+            if (singles.isNotEmpty()) item(key = "single_heading") {
+                GroupHeading(stringResource(R.string.downloads_singles))
+            }
+            itemsIndexed(singles, key = { _, entry -> entry.collection.item.id }, contentType = { _, _ -> "song" }) { index, entry ->
+                val song = entry.collection.item.toSong()
+                val current = stable.currentSong?.id == song.id
+                `in`.melo.presentation.components.RowSlot(index, singles.size) { Column {
+                    EnhancedSongListItem(song = song, isPlaying = current && stable.isPlaying, isCurrentSong = current,
+                        isSelectionMode = selection != null, isSelected = selection?.contains(song.id) == true,
+                        onMoreOptionsClick = { selected = it },
+                        onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
+                        onClick = { if (selection != null) onToggle(song.id) else if (entry.isComplete) ui.playSongs(songs, song, title) })
+                    `in`.melo.presentation.components.CollectionDownloadProgress(ui, entry.collection.item)
                 } }
             }
         }
-        if (singles.isNotEmpty()) item(key = "single_heading") {
-            GroupHeading(stringResource(R.string.downloads_singles))
-        }
-        itemsIndexed(singles, key = { _, entry -> entry.collection.item.id }) { index, entry ->
-            val song = entry.collection.item.toSong()
-            val current = stable.currentSong?.id == song.id
-            `in`.melo.presentation.components.RowSlot(index, singles.size) { Column {
-                EnhancedSongListItem(song = song, isPlaying = current && stable.isPlaying, isCurrentSong = current,
-                    isSelectionMode = selection != null, isSelected = selection?.contains(song.id) == true,
-                    onMoreOptionsClick = { selected = it },
-                    onLongPress = { if (selection != null) onToggle(song.id) else selected = song },
-                    onClick = { if (selection != null) onToggle(song.id) else if (entry.isComplete) ui.playSongs(songs, song, title) })
-                `in`.melo.presentation.components.CollectionDownloadProgress(ui, entry.collection.item)
-            } }
-        }
+        ListScrollBar(listState, bottom = bottom)
     }
     SongOptionsHost(ui, navController, selected, songs, title) { selected = null }
     MusicOptionsHost(ui, navController, options) { options = null }

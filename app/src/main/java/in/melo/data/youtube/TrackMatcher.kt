@@ -28,7 +28,9 @@ object TrackMatcher {
         if (app != null) return
         app = context.applicationContext
         // Older matches may be another artist's song, or a music video where the song exists.
-        RETIRED_STORES.forEach { context.applicationContext.deleteSharedPreferences(it) }
+        // Nothing reads those stores any more, so nobody waits for them to go.
+        val retired = context.applicationContext
+        kotlin.concurrent.thread(name = "old-matches") { RETIRED_STORES.forEach { retired.deleteSharedPreferences(it) } }
     }
     private val preferences get() = app?.getSharedPreferences(STORE, Context.MODE_PRIVATE)
 

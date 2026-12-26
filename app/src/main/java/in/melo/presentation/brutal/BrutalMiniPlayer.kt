@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -166,9 +168,16 @@ fun Modifier.brutalMiniProgress(positionMs: () -> Long, durationMs: () -> Long):
     )
 }
 
-/** What stands in the mini player's place after it is swiped away: the way back, for as long as its bar lasts. */
+/**
+ * What stands in the mini player's place after it is swiped away: the way back, for as long as its bar lasts.
+ * With [wraps] it grows with its message instead of keeping the mini player's height.
+ */
 @Composable
-fun BrutalUndoBar(message: String, onUndo: () -> Unit, onClose: () -> Unit, durationMillis: Long, modifier: Modifier = Modifier) {
+fun BrutalUndoBar(
+    message: String, onUndo: () -> Unit, onClose: () -> Unit, durationMillis: Long, modifier: Modifier = Modifier, wraps: Boolean = false,
+    /** What its key does instead of taking something back. */
+    action: String? = null,
+) {
     val left = remember { Animatable(1f) }
     LaunchedEffect(onUndo) {
         left.snapTo(1f)
@@ -176,7 +185,9 @@ fun BrutalUndoBar(message: String, onUndo: () -> Unit, onClose: () -> Unit, dura
     }
     val ink = Brutal.ink
     Row(
-        modifier.fillMaxWidth().height(MiniPlayerHeight).background(Brutal.cell)
+        modifier.fillMaxWidth()
+            .then(if (wraps) Modifier.heightIn(min = MiniPlayerHeight).height(IntrinsicSize.Min) else Modifier.height(MiniPlayerHeight))
+            .background(Brutal.cell)
             .drawWithContent {
                 drawContent()
                 drawRect(ink, Offset.Zero, Size(size.width, BrutalTokens.Heavy.toPx()))
@@ -187,11 +198,11 @@ fun BrutalUndoBar(message: String, onUndo: () -> Unit, onClose: () -> Unit, dura
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            message, Modifier.weight(1f).padding(horizontal = Brutal.Edge), color = ink,
-            style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            message, Modifier.weight(1f).padding(horizontal = Brutal.Edge, vertical = if (wraps) 8.dp else 0.dp), color = ink,
+            style = MaterialTheme.typography.titleMedium, maxLines = if (wraps) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
         )
         BrutalCell(Modifier.fillMaxHeight().ruleBefore(ink), onClick = onUndo) {
-            Text(stringResource(R.string.common_undo), Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.labelLarge)
+            Text(action ?: stringResource(R.string.common_undo), Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.labelLarge)
         }
         BrutalCell(Modifier.width(52.dp).fillMaxHeight().ruleBefore(ink), onClick = onClose, description = stringResource(R.string.common_close)) {
             Icon(MeloIcons.Close, null, Modifier.size(22.dp))

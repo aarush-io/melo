@@ -21,6 +21,8 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import `in`.melo.data.NetworkMonitor
 import `in`.melo.data.addons.AddonMatcher
 import `in`.melo.data.addons.AddonResolver
+import `in`.melo.data.sources.SourcePicks
+import androidx.media3.exoplayer.offline.DownloadRequest
 import `in`.melo.data.addons.AddonUris
 
 /**
@@ -52,7 +54,21 @@ internal class MeloMediaSourceFactory(
     }
     override fun getSupportedTypes(): IntArray = intArrayOf(C.CONTENT_TYPE_OTHER)
 
-    override fun createMediaSource(item: MediaItem): MediaSource {
+    override fun createMediaSource(item: MediaItem): MediaSource =
+        // The listener's own pick comes before every rule below.
+        if (SourcePicks.inEffect(item.mediaId) != null) PickedMediaSource(item, app, { openPicked(item, it) }, { usualSource(item) })
+        else usualSource(item)
+
+    private fun openPicked(item: MediaItem, copy: PickedCopy): MediaSource = when (copy) {
+        is PickedCopy.Stream -> addonStreams.create(item, copy.stream)
+        is PickedCopy.Video -> youtube.createMediaSource(copy.item)
+        is PickedCopy.Kept -> keptFile(item, copy.request)
+    }
+
+    /** The copy Melo chooses by itself. */
+    private fun usualSource(item: MediaItem): MediaSource {
+        // Offline a file kept from an earlier pick still plays its song.
+        DownloadCenter.usualFile(app, item.mediaId)?.takeIf { PickFiles.isPicked(it.customCacheKey) }?.let { return keptFile(item, it) }
         keptAddonFile(item, item.mediaId)?.let { return it }
         val mediaItem = fullCopyIfKept(item)
         val uri = mediaItem.localConfiguration?.uri
@@ -101,7 +117,7 @@ internal class MeloMediaSourceFactory(
         }
     }
 
-    private fun kept(trackId: String): Boolean = runCatching { AudioCache.isAvailableOffline(app, trackId) }.getOrDefault(false)
+    private fun kept(trackId: String): Boolean = runCatching { AudioCache.isUsualCopyKept(app, trackId) }.getOrDefault(false)
 
     /**
      * A track asked for at a capped quality still plays its full copy when one is already on the
@@ -112,7 +128,7 @@ internal class MeloMediaSourceFactory(
         val uri = item.localConfiguration?.uri ?: return item
         if (uri.scheme != YouTubeUris.SCHEME) return item
         // A download plays from the file it was kept as, whatever the streaming quality asks for.
-        DownloadCenter.finished(app, trackId)?.let { request ->
+        DownloadCenter.usualFile(app, trackId)?.takeUnless { PickFiles.isPicked(it.customCacheKey) }?.let { request ->
             val key = request.customCacheKey ?: return item
             // A video's download holds the video or its song, whichever it was made from.
             val file = request.uri.takeIf { it.scheme == YouTubeUris.SCHEME && it.authority == "track" }?.let(YouTubeUris::trackId)
@@ -129,8 +145,14 @@ internal class MeloMediaSourceFactory(
     private fun keptAddonFile(item: MediaItem, trackId: String): MediaSource? {
         val uri = item.localConfiguration?.uri ?: return null
         if (uri.scheme != YouTubeUris.SCHEME && AddonUris.parse(uri) == null) return null
-        val request = DownloadCenter.finished(app, trackId) ?: return null
-        val key = request.customCacheKey?.takeIf(DownloadCenter::isAddonFileKey) ?: return null
+        val request = DownloadCenter.usualFile(app, trackId)?.takeIf { isAddonFileKey(it.customCacheKey) } ?: return null
+        return keptFile(item, request)
+    }
+
+    /** The finished download [request], read from the device. */
+    private fun keptFile(item: MediaItem, request: DownloadRequest): MediaSource {
+        val key = request.customCacheKey
+        if (!isAddonFileKey(key)) return youtube.createMediaSource(item.buildUpon().setUri(request.uri).setCustomCacheKey(key).build())
         // The key alone finds the file, so the item keeps its own address in the queue.
         val kept = item.buildUpon().setCustomCacheKey(key).build()
         val factory = ProgressiveMediaSource.Factory(keptAddonFiles)
@@ -139,7 +161,7 @@ internal class MeloMediaSourceFactory(
         return factory.createMediaSource(kept)
     }
 
-    private fun isDownloaded(trackId: String): Boolean = DownloadCenter.finished(app, trackId) != null
+    private fun isDownloaded(trackId: String): Boolean = DownloadCenter.usualFile(app, trackId) != null
 }
 
 /** [addonTargetOf], once a video's song has been looked for. */

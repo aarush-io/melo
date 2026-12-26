@@ -40,7 +40,9 @@ import `in`.melo.presentation.components.MeloBottomSheet as ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -54,8 +56,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import `in`.melo.R
+import `in`.melo.data.lyrics.latin.JapaneseDictionary
 import `in`.melo.data.lyrics.latin.LatinLyricsMode
 import `in`.melo.data.model.Lyrics
 import `in`.melo.presentation.components.MeloButton
@@ -93,6 +97,8 @@ fun LyricsMoreBottomSheet(
     hasTranslatedLyrics: Boolean,
     /** How Latin letters show; null when these lyrics have none to show. */
     latinMode: LatinLyricsMode?,
+    /** Whether some of these lyrics can only be read with the Japanese dictionary. */
+    needsJapanese: Boolean,
     showTranslation: Boolean,
     onShowTranslationChange: (Boolean) -> Unit,
     onLatinModeChange: (LatinLyricsMode) -> Unit,
@@ -368,6 +374,7 @@ fun LyricsMoreBottomSheet(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                    if (needsJapanese && latinMode != LatinLyricsMode.Off) JapaneseDictionaryOffer(contentColor, accentColor)
                 }
             }
 
@@ -553,6 +560,30 @@ fun LyricsMoreBottomSheet(
                     onFavoriteToggle = onFavoriteToggle
                 )
             }
+        }
+    }
+}
+
+/** Offers the dictionary kanji are read with, and is gone once it is here. */
+@Composable
+private fun JapaneseDictionaryOffer(contentColor: Color, accentColor: Color) {
+    val state by JapaneseDictionary.state.collectAsStateWithLifecycle()
+    if (state == JapaneseDictionary.State.Ready) return
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when (val now = state) {
+                is JapaneseDictionary.State.Downloading -> stringResource(R.string.lyrics_japanese_downloading, (now.fraction * 100).toInt())
+                JapaneseDictionary.State.Failed -> stringResource(R.string.lyrics_japanese_failed)
+                else -> stringResource(R.string.lyrics_japanese_missing)
+            },
+            Modifier.weight(1f), color = contentColor.copy(alpha = MeloAlpha.Secondary), style = MaterialTheme.typography.bodyMedium,
+        )
+        if (state !is JapaneseDictionary.State.Downloading) TextButton(onClick = JapaneseDictionary::download) {
+            Text(
+                if (state == JapaneseDictionary.State.Failed) stringResource(R.string.settings_automix_model_retry)
+                else stringResource(R.string.settings_automix_model_download, JapaneseDictionary.MEGABYTES),
+                color = accentColor,
+            )
         }
     }
 }

@@ -8,6 +8,8 @@
  */
 package `in`.melo.playback
 
+import `in`.melo.data.HiddenArtist
+import `in`.melo.data.HiddenArtists
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -41,5 +43,20 @@ class AutoLibraryTest {
         assertEquals(1, AutoLibrary.queueIndex(listOf("a", "spotify:track:b/1", "c", "d", "spotify:track:b/1"), row))
         assertNull(AutoLibrary.queueIndex(listOf("a", "c"), row))
         assertNull(AutoLibrary.queueIndex(listOf("a"), "a"))
+    }
+
+    @Test
+    fun theCarsHomeLeavesHiddenArtistsOut() {
+        fun row(id: String, artist: String) = """{"id":"$id","title":"Song $id","subtitle":"$artist","kind":"Track"}"""
+        val feed = """{"version":1,"shelves":[{"title":"Quick picks","items":[${row("a", "Drake")},${row("b", "Sia")}]},
+            {"title":"Only Drake","items":[${row("c", "Drake")}]}]}"""
+        fun shown() = AutoLibrary.homeShelves(feed).map { (title, items) -> title to items.map { it.id } }
+        try {
+            assertEquals(listOf("Quick picks" to listOf("a", "b"), "Only Drake" to listOf("c")), shown())
+            HiddenArtists.set(listOf(HiddenArtist("Drake")))
+            assertEquals(listOf("Quick picks" to listOf("b")), shown())
+        } finally {
+            HiddenArtists.set(emptyList())
+        }
     }
 }

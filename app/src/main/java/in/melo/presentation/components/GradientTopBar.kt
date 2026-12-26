@@ -175,7 +175,6 @@ fun HomeGradientTopBar(
     spotifyConnected: Boolean = false,
     spotifyProfile: SpotifyUserProfile? = null,
     onProfileClick: (() -> Unit)? = null,
-    isScrolled: Boolean = false,
     /** 0 to 1 as the page scrolls: the large title shrinks into the bar. */
     titleFold: () -> Float = { 0f },
     transparentContainer: Boolean = false,

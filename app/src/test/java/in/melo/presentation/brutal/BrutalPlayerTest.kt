@@ -11,6 +11,7 @@ package `in`.melo.presentation.brutal
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
+import `in`.melo.presentation.components.quieted
 import `in`.melo.ui.theme.BrutalPalette
 import `in`.melo.ui.theme.BrutalQuietContrast
 import `in`.melo.ui.theme.brutalModeInk
@@ -55,5 +56,21 @@ class BrutalPlayerTest {
 
     @Test fun waitingLinesStayQuietOnTheLooksOwnPages() {
         assertEquals(0.62f, brutalQuietInk(BrutalPalette.Yellow, BrutalPalette.Ink).alpha, 0.01f)
+    }
+
+    @Test fun waitingWordsAreSolidAndAsReadableAsBefore() {
+        for (night in listOf(false, true)) {
+            val paint = sungLinePaint(night)
+            assertEquals(1f, paint.waiting.alpha, 0f)
+            val seeThrough = if (night) BrutalPalette.Ink.copy(alpha = 0.6f) else BrutalPalette.Paper.copy(alpha = 0.67f)
+            assertEquals(contrastRatio(seeThrough.compositeOver(paint.ground), paint.ground), contrastRatio(paint.waiting, paint.ground), 0.01f)
+        }
+    }
+
+    @Test fun aDimmedLineIsSolidOnlyWhereOneColourIsBehindIt() {
+        val quiet = Color.White.quieted(0.45f, BrutalPalette.Ink)
+        assertEquals(1f, quiet.alpha, 0f)
+        assertEquals(Color.White.copy(alpha = 0.45f).compositeOver(BrutalPalette.Ink), quiet)
+        assertEquals(0.45f, Color.White.quieted(0.45f, Color.Unspecified).alpha, 0.01f)
     }
 }

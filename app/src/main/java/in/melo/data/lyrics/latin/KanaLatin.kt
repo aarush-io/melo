@@ -69,7 +69,8 @@ internal object KanaLatin {
         }
     }
 
-    private fun sound(c: Char): String = kana[c] ?: c.toString()
+    /** One kana on its own. */
+    fun sound(c: Char): String = kana[c] ?: c.toString()
 
     /** The small tsu doubles the consonant after it, which for ch is a t: "kitto", "matchi". */
     private fun doubled(next: Char?): String {
@@ -100,7 +101,7 @@ internal object KanaLatin {
     }
 
     /** Katakana, full and half width, read as hiragana. */
-    private fun hiragana(c: Char): Char = when (c) {
+    fun hiragana(c: Char): Char = when (c) {
         HALF_LONG -> LONG
         in '\uFF66'..'\uFF9D' -> hiragana(Normalizer.normalize(c.toString(), Normalizer.Form.NFKC)[0])
         in '\u30A1'..'\u30F6' -> c - 0x60

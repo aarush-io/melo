@@ -457,7 +457,6 @@
     <string name="artist_world_rank">Platz #%1$d weltweit</string>
     <string name="artist_subscribers">%1$s Abonnenten</string>
     <string name="artist_stats_failed">Werte nicht geladen. Zum Wiederholen tippen</string>
-    <string name="artist_show_less">Weniger anzeigen</string>
     <string name="artist_recent_album">Neuestes Album</string>
     <string name="artist_recent_single">Neueste Single</string>
     <string name="artist_recent_ep">Neueste EP</string>

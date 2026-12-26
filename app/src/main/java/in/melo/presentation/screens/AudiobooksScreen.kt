@@ -8,6 +8,8 @@
  */
 package `in`.melo.presentation.screens
 
+import androidx.compose.foundation.layout.Box
+import `in`.melo.presentation.components.ListScrollBar
 import `in`.melo.presentation.components.MeloTopBar
 import android.content.Context
 import androidx.compose.animation.animateContentSize
@@ -506,51 +508,56 @@ fun AudiobookDetailScreen(model: MeloModel, navController: NavHostController, bo
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = MeloLayout.PageGutter,
-                end = MeloLayout.PageGutter,
-                top = innerPadding.calculateTopPadding() + 12.dp,
-                bottom = 38.dp + MiniPlayerHeight,
-            ),
-            verticalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
-        ) {
-            val shown = book
-            if (shown == null) {
-                if (loading) item(key = "book_loading") { ListeningShelfPlaceholder(label = stringResource(R.string.audiobooks_loading_book)) }
-                else if (failed) item(key = "book_error") {
-                    ListeningStatusCard(
-                        title = stringResource(R.string.audiobooks_error_title),
-                        message = stringResource(R.string.audiobooks_book_error_body),
-                        action = stringResource(R.string.podcasts_retry),
-                        onAction = { retry += 1 },
-                    )
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = MeloLayout.PageGutter,
+                    end = MeloLayout.PageGutter,
+                    top = innerPadding.calculateTopPadding() + 12.dp,
+                    bottom = 38.dp + MiniPlayerHeight,
+                ),
+                verticalArrangement = Arrangement.spacedBy(MeloLayout.Space3),
+            ) {
+                val shown = book
+                if (shown == null) {
+                    if (loading) item(key = "book_loading") { ListeningShelfPlaceholder(label = stringResource(R.string.audiobooks_loading_book)) }
+                    else if (failed) item(key = "book_error") {
+                        ListeningStatusCard(
+                            title = stringResource(R.string.audiobooks_error_title),
+                            message = stringResource(R.string.audiobooks_book_error_body),
+                            action = stringResource(R.string.podcasts_retry),
+                            onAction = { retry += 1 },
+                        )
+                    }
+                    return@LazyColumn
                 }
-                return@LazyColumn
-            }
-            item(key = "book_header") {
-                Row(horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space4), verticalAlignment = Alignment.CenterVertically) {
-                    SmartImage(
-                        model = shown.coverUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        shape = MeloLayout.ArtworkShape,
-                        modifier = Modifier.size(128.dp).artworkOutline(MeloLayout.ArtworkShape),
-                    )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MeloLayout.Space1)) {
-                        Text(shown.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        if (shown.author.isNotBlank()) Text(shown.author, style = MaterialTheme.typography.bodyMedium)
-                        val facts = listOf(
-                            pluralStringResource(R.plurals.audiobooks_chapter_count, shown.chapters.size, shown.chapters.size),
-                            runtimeLabel(shown.runtime),
-                            languageName(shown.language),
-                        ).filter(String::isNotBlank).joinToString(" · ")
-                        Text(facts, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                item(key = "book_header") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space4), verticalAlignment = Alignment.CenterVertically) {
+                        SmartImage(
+                            model = shown.coverUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            shape = MeloLayout.ArtworkShape,
+                            modifier = Modifier.size(128.dp).artworkOutline(MeloLayout.ArtworkShape),
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MeloLayout.Space1)) {
+                            Text(shown.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            if (shown.author.isNotBlank()) Text(shown.author, style = MaterialTheme.typography.bodyMedium)
+                            val facts = listOf(
+                                pluralStringResource(R.plurals.audiobooks_chapter_count, shown.chapters.size, shown.chapters.size),
+                                runtimeLabel(shown.runtime),
+                                languageName(shown.language),
+                            ).filter(String::isNotBlank).joinToString(" · ")
+                            Text(facts, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
+                body(shown)
             }
-            body(shown)
+            ListScrollBar(listState, top = innerPadding.calculateTopPadding(), bottom = MiniPlayerHeight)
         }
     }
 }

@@ -1035,7 +1035,7 @@ fun meloNoticeAccent(): Color =
 
 /** A message as iOS shows a passing notice: a rounded dark or light card with its action in accent. */
 @Composable
-fun MeloSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
+fun MeloSnackbar(data: SnackbarData, modifier: Modifier = Modifier, maxLines: Int = 3) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         androidx.compose.material3.Snackbar(data, modifier.padding(MeloLayout.Space3))
         return
@@ -1057,7 +1057,7 @@ fun MeloSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
             Modifier.weight(1f).padding(vertical = MeloLayout.Space3),
             style = MaterialTheme.typography.bodyMedium,
             color = ink,
-            maxLines = 3,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )
         data.visuals.actionLabel?.let { action ->

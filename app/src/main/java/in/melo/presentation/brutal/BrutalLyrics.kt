@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -49,16 +50,22 @@ internal data class LyricPaint(val ground: Color, val words: Color, val waiting:
 /** The line being sung: black with its words turning yellow by day, yellow with its words turning black at night. */
 @Composable
 @ReadOnlyComposable
-internal fun sungLinePaint(): LyricPaint =
-    if (Brutal.night) LyricPaint(BrutalPalette.Yellow, BrutalPalette.Ink, BrutalPalette.Ink.copy(alpha = 0.6f))
-    else LyricPaint(BrutalPalette.Ink, BrutalPalette.Yellow, BrutalPalette.Paper.copy(alpha = 0.67f))
+internal fun sungLinePaint(): LyricPaint = sungLinePaint(Brutal.night)
+
+/** Every ink here is solid: letters that overlap, as Devanagari's do, would show their seams through a see-through one. */
+internal fun sungLinePaint(night: Boolean): LyricPaint {
+    val ground = if (night) BrutalPalette.Yellow else BrutalPalette.Ink
+    val words = if (night) BrutalPalette.Ink else BrutalPalette.Yellow
+    val waiting = if (night) BrutalPalette.Ink.copy(alpha = 0.6f) else BrutalPalette.Paper.copy(alpha = 0.67f)
+    return LyricPaint(ground, words, waiting.compositeOver(ground))
+}
 
 /** Every other line: the page's ink, quieter, but never fainter than large text may be on a cover's colour. */
 @Composable
 internal fun quietLyricInk(): Color {
     val page = Brutal.page
     val ink = Brutal.ink
-    return remember(page, ink) { brutalQuietInk(page, ink) }
+    return remember(page, ink) { brutalQuietInk(page, ink).compositeOver(page) }
 }
 
 /** The song over its lyrics, with sharing and the lyrics' options. */

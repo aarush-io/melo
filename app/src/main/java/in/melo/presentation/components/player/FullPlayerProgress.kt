@@ -442,7 +442,8 @@ private fun MaterialSeekBar(
     wavy: Boolean,
     trackEdgePadding: Dp,
 ) {
-    val reduceMotion = `in`.melo.presentation.utils.LocalReducedMotion.current
+    val reduceMotion = `in`.melo.presentation.utils.LocalReducedMotion.current ||
+        `in`.melo.presentation.utils.PerformancePause.BARS in `in`.melo.presentation.utils.LocalPerformancePauses.current
     val colors = androidx.compose.material3.SliderDefaults.colors(
         thumbColor = activeTrackColor,
         activeTrackColor = activeTrackColor,

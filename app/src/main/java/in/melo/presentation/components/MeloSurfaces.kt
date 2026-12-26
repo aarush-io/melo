@@ -16,6 +16,7 @@ import `in`.melo.ui.glass.meloGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.layout.layout
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -211,6 +212,20 @@ fun barMaterialColor(): Color {
 
 private const val BarAlpha = 0.88f
 private val BarShadow = 3.dp
+
+/**
+ * Keeps what fills a sheet from reaching under the status bar: the most height it may take is the
+ * sheet's, less the bar. Goes before the scroll, so what does not fit scrolls.
+ */
+@Composable
+fun Modifier.belowStatusBar(): Modifier {
+    val bar = WindowInsets.statusBars
+    return layout { measurable, constraints ->
+        val most = if (constraints.hasBoundedHeight) (constraints.maxHeight - bar.getTop(this)).coerceAtLeast(constraints.minHeight) else constraints.maxHeight
+        val placed = measurable.measure(constraints.copy(maxHeight = most))
+        layout(placed.width, placed.height) { placed.place(0, 0) }
+    }
+}
 
 /**
  * Keeps Material's dismissal, focus, insets and drag behavior with Melo's shared surface.

@@ -61,6 +61,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
@@ -204,6 +205,8 @@ fun SettingsSection(
     title: String?,
     icon: @Composable () -> Unit = {},
     footer: String? = null,
+    /** The footer tells how things stand now, so a change of it is read out. */
+    footerLive: Boolean = false,
     /** Under Google, the colour every icon of the group stands on. */
     tone: `in`.melo.presentation.material.GoogleTone = `in`.melo.presentation.material.GoogleTone.SECONDARY,
     content: @Composable () -> Unit,
@@ -236,7 +239,11 @@ fun SettingsSection(
                     if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalTable(title = title) { content() }
                     else `in`.melo.presentation.components.MeloGroupedList { content() }
                 }
-                if (showFooter) SettingsFootnote(footer!!, Modifier.padding(top = MeloLayout.Space1))
+                if (showFooter) SettingsFootnote(
+                    footer!!,
+                    Modifier.padding(top = MeloLayout.Space1)
+                        .then(if (footerLive) Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite } else Modifier),
+                )
             }
         }
     }
@@ -499,6 +506,8 @@ fun ThemeSelectorItem(
         selectedKey: String,
         onSelectionChanged: (String) -> Unit,
         enabled: Boolean = true,
+        /** A line under an option in the sheet, by its key. */
+        details: Map<String, String> = emptyMap(),
         leadingIcon: @Composable () -> Unit
 ) {
     if (!settingsShown(label, description, *options.values.toTypedArray())) return
@@ -536,6 +545,7 @@ fun ThemeSelectorItem(
                 showSheet = false
             },
             onDismiss = { showSheet = false },
+            details = details,
         )
     }
 }

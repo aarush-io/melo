@@ -33,10 +33,14 @@ enum class LatinLyricsMode(val key: String) {
 object LatinLyrics {
     /** Whether any line of [lyrics] can be written in Latin letters here. */
     suspend fun isAvailable(lyrics: Lyrics): Boolean = withContext(Dispatchers.Default) {
-        val writer = writerFor(lyrics)
-        lyrics.synced?.any { writer.write(it.line).isChanged } == true ||
+        // Told without opening the dictionary: this is asked of every song, with Latin letters off too.
+        val writer = writerFor(lyrics) { null }
+        writer.needsDictionary || lyrics.synced?.any { writer.write(it.line).isChanged } == true ||
             lyrics.plain?.any { writer.write(it.substringBefore('\n')).isChanged } == true
     }
+
+    /** Whether some of [lyrics] can only be read with the Japanese dictionary. */
+    suspend fun needsJapanese(lyrics: Lyrics): Boolean = withContext(Dispatchers.Default) { writerFor(lyrics).needsDictionary }
 
     suspend fun shown(lyrics: Lyrics, mode: LatinLyricsMode): Lyrics =
         if (mode == LatinLyricsMode.Off) lyrics else withContext(Dispatchers.Default) { apply(lyrics, mode) }
@@ -52,8 +56,8 @@ object LatinLyrics {
         )
     }
 
-    private fun writerFor(lyrics: Lyrics) = LatinWriter(
-        (lyrics.synced?.map { it.line } ?: lyrics.plain).orEmpty().joinToString("\n"),
+    private fun writerFor(lyrics: Lyrics, japanese: () -> JapaneseReader? = JapaneseDictionary::reader) = LatinWriter(
+        (lyrics.synced?.map { it.line } ?: lyrics.plain).orEmpty().joinToString("\n"), HanSounds.system, japanese,
     )
 
     private fun latinOf(line: String, writer: LatinWriter): String? =
@@ -91,8 +95,10 @@ object LatinLyrics {
         var startsNewWord = false
         words.forEachIndexed { i, word ->
             val from = if (i == 0) 0 else ends[i - 1]
-            val text = latin.slice(from, ends[i]).trim()
-            startsNewWord = startsNewWord || word.startsNewWord
+            val cut = latin.slice(from, ends[i])
+            val text = cut.trim()
+            // Chinese and Japanese have no spaces of their own; their Latin letters do.
+            startsNewWord = startsNewWord || word.startsNewWord || (out.isNotEmpty() && cut.startsWith(' '))
             // A piece whose sound went to its neighbour has nothing left to show.
             if (text.isEmpty()) return@forEachIndexed
             out += word.copy(word = text, startsNewWord = startsNewWord)

@@ -457,7 +457,6 @@
     <string name="artist_world_rank">#%1$d nel mondo</string>
     <string name="artist_subscribers">%1$s iscritti</string>
     <string name="artist_stats_failed">Dati non caricati. Tocca per riprovare</string>
-    <string name="artist_show_less">Mostra meno</string>
     <string name="artist_recent_album">Album recente</string>
     <string name="artist_recent_single">Singolo recente</string>
     <string name="artist_recent_ep">EP recente</string>

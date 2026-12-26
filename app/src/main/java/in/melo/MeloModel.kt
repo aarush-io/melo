@@ -94,6 +94,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -865,6 +866,9 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
             `in`.melo.playback.PlaybackSkips.skips.collect { skip -> mutableMessage.value = `in`.melo.playback.PlaybackSkips.message(app, skip) }
         }
         viewModelScope.launch {
+            `in`.melo.playback.PickedPlayback.notices.collect { mutableMessage.value = `in`.melo.playback.PickedPlayback.message(app, it) }
+        }
+        viewModelScope.launch {
             spotifyAccountProfile.collect { profile -> `in`.melo.together.Together.setProfile(profile?.displayName, profile?.imageUrl) }
         }
         if (mutableGuest.value) installLibrary(emptyLibrary(), false)
@@ -883,6 +887,8 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         }
         refreshLocalTracks()
         localSync.watch()
+        // A song saved to the Music folder, or its download removed: the phone's own list leaves it out, or takes it in.
+        viewModelScope.launch { `in`.melo.playback.MusicFolder.changes.collectLatest { kotlinx.coroutines.delay(500); refreshLocalTracks() } }
         refreshYouTubeLibrary()
         loadPodcastFeed()
         viewModelScope.launch {
@@ -2120,12 +2126,14 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
             mutableMessage.value = app.getString(`in`.melo.R.string.home_mood_offline)
             return null
         }
+        val mayPlay = player.lateStarts.wait()
         return viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { listeningHistory.load() }
                 val localHistory = listeningHistory.entries.value.map { it.track }
-                val tracks = HomeRecommendationEngine.queue(pick, localHistory)
+                val tracks = HomeRecommendationEngine.queue(pick, localHistory).filter(`in`.melo.data.HiddenArtists::allowsNext)
                 if (tracks.isEmpty()) throw YouTubeFailure("YouTube Music did not return tracks for this recommendation.")
+                if (!mayPlay()) return@launch
                 play(tracks)
                 // Top Picks starts from a generated recommendation queue. Mark that context so
                 // the player can extend it with another radio batch before the queue runs out.
@@ -2275,9 +2283,14 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** [upNext] of [seed] cut down to [limit] songs that are not in [existing] (nor played, with "Don't repeat songs"). */
-    private suspend fun autoplayBatch(seed: Music, existing: List<Music>, limit: Int): List<Music> {
+    private suspend fun autoplayBatch(seed: Music, existing: List<Music>, limit: Int): List<Music> =
+        autoplayBatch(listOf(seed), emptySet(), existing, limit)
+
+    private suspend fun autoplayBatch(seeds: List<Music>, excludedIds: Set<String>, existing: List<Music>, limit: Int): List<Music> {
         val taken = if (ui.settings.value.dontRepeatSuggestions) existing + sessionPlayed else existing
-        return `in`.melo.data.AutoplayQueue.extend(taken, upNext(seed), limit)
+        return `in`.melo.data.AutoplayQueue.fill(seeds, taken, excludedIds, limit, ::upNext) {
+            listeningHistory.entries.value.map { it.track }
+        }
     }
 
     /** The foot of the queue was reached: one more batch of autoplay songs goes on from its last song. */
@@ -2344,14 +2357,22 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** One batch of autoplay songs for the last of [seeds], without what [excludedIds] or [existing] already hold. */
-    private suspend fun freshRadioBatch(seeds: List<Music>, excludedIds: Set<String>, existing: List<Music>): List<Music> {
-        val fresh = ArrayList<Music>()
-        for (seed in seeds) {
-            val batch = autoplayBatch(seed, existing + fresh, RADIO_REFILL_BATCH_SIZE - fresh.size)
-            fresh += batch.filter { it.id !in excludedIds }
-            if (fresh.size >= RADIO_REFILL_BATCH_SIZE) break
-        }
-        return fresh
+    private suspend fun freshRadioBatch(seeds: List<Music>, excludedIds: Set<String>, existing: List<Music>): List<Music> =
+        autoplayBatch(seeds, excludedIds, existing, RADIO_REFILL_BATCH_SIZE)
+
+    /**
+     * Keeps [artist] out of what is suggested from now on. The song that plays goes on; autoplay songs by them
+     * still to come leave the queue, unless others in a room hear it too, and are returned for [showArtist].
+     */
+    fun hideArtist(artist: `in`.melo.data.HiddenArtist): List<Music> {
+        libraryPrefs.hideArtist(artist)
+        return player.removeAutoplay { !`in`.melo.data.HiddenArtists.allowsNext(it) }
+    }
+
+    /** Suggests [artist] again, with the autoplay songs [hideArtist] took out put back when it is undone. */
+    fun showArtist(artist: `in`.melo.data.HiddenArtist, removed: List<Music> = emptyList()) {
+        libraryPrefs.showArtist(artist)
+        if (removed.isNotEmpty()) player.restoreAutoplay(removed)
     }
 
     /** Fetches a fresh radio tail while keeping the current song and the user's queued tracks. */
@@ -2411,6 +2432,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         if (seed.source == `in`.melo.data.MusicSource.YouTubeMusic ||
             (seed.source == `in`.melo.data.MusicSource.Spotify && catalog == null)) {
             if (!online.value || seed.source == `in`.melo.data.MusicSource.Local) return
+            val mayPlay = player.lateStarts.wait()
             viewModelScope.launch {
                 try {
                     val videoId = seed.youTubeVideoId ?: withContext(Dispatchers.IO) {
@@ -2421,9 +2443,9 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
                     } ?: throw YouTubeFailure("YouTube Music could not find this radio seed.")
                     val tracks = withContext(Dispatchers.IO) {
                         YouTubeMusic.watchQueue("RDAMVM$videoId", videoId, limit = 100)
-                    }
+                    }.let { `in`.melo.data.HiddenArtists.station(it, seed) }
                     val firstTrack = tracks.indexOfFirst { it.kind == MusicKind.Track }
-                    if (firstTrack >= 0) {
+                    if (firstTrack >= 0 && mayPlay()) {
                         play(tracks, firstTrack)
                         player.markRadioContext()
                     }
@@ -2436,13 +2458,14 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
             return
         }
         val source = radio ?: return
+        val mayPlay = player.lateStarts.wait()
         viewModelScope.launch {
             try {
-                val result = source.station(seed)
+                val result = source.station(seed).let { it.copy(tracks = `in`.melo.data.HiddenArtists.station(it.tracks, seed)) }
                 mutableDetails.update { it + (result.item.id to DetailUi(result)) }
                 open(result.item)
                 val firstTrack = result.tracks.indexOfFirst { it.kind == MusicKind.Track }
-                if (firstTrack >= 0) {
+                if (firstTrack >= 0 && mayPlay()) {
                     play(result.tracks, firstTrack)
                     player.markRadioContext()
                 }
@@ -2468,6 +2491,17 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
             ?: return emptyList()
         return listOfNotNull(found.album) + found.artists
     }
+    /** The artist of an album's [track] and what else they released, without [album]; null when neither can be read. */
+    suspend fun moreByArtistOf(track: Music, album: Music): Pair<Music, List<Music>>? = try {
+        val artist = trackRelations(track).firstOrNull { it.kind == MusicKind.Artist }
+        val page = artist?.let { detailForActions(it) }
+        val own = page?.let { `in`.melo.data.withAllReleases(`in`.melo.data.releaseSections(it.artist, it.related)) }?.firstOrNull()
+            ?.takeIf { it.first != `in`.melo.data.ReleaseSection.APPEARS_ON }?.second.orEmpty()
+            .filter { it.id != album.id && !it.title.equals(album.title, ignoreCase = true) }.take(12)
+        if (artist == null || own.isEmpty()) null else artist to own.onEach(ui::register)
+    } catch (cancelled: CancellationException) { throw cancelled }
+    catch (_: Exception) { null }
+
     /** Menu actions read the stored page first, so they work the same without network. */
     private suspend fun detailForActions(item: Music): CatalogDetail? {
         mutableDetails.value[item.id]?.content?.let { return it }
@@ -2502,6 +2536,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     }
     internal suspend fun playlistSuggestions(playlist: Music, tracks: List<Music>): List<Music> =
         spotifyPlaylists.recommendations(playlist.id, tracks, mutableLibrary.value.content?.savedTracks.orEmpty())
+            .filter(`in`.melo.data.HiddenArtists::allows)
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     internal suspend fun addSpotifyPlaylistTracks(playlist: Music, tracks: List<Music>) {
@@ -2559,7 +2594,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     /** Downloads follow the account's own right to keep music offline. */
     fun lyricsSource(): SpotifyLyricsSource? = lyrics
     fun showMessage(text: String) { mutableMessage.value = text }
-    suspend fun tracksOf(item: Music): List<Music> { return when {
+    suspend fun tracksOf(item: Music): List<Music> { return `in`.melo.data.HiddenArtists.songsOf(item, when {
         item.id == LIKED_SONGS -> {
             if (online.value) collections?.let { completeSavedTracks(it) }
             mutableLibrary.value.content?.savedTracks.orEmpty()
@@ -2588,7 +2623,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
                 complete.tracks
             })
         }
-    }
+    })
     }
     /** Without a Spotify account, Spotify tracks play through their YouTube Music match. */
     fun play(queue: List<Music>, index: Int = 0, positionMs: Long = 0) {
@@ -3287,7 +3322,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         }
         val files = localLibrary.loadFolder(folder)
         // Folders inside it that are excluded stay out of the playlist too.
-        val hidden = localSync.lastScan.value?.let { scan -> scan.allIds - scan.tracks.mapTo(HashSet(), Music::id) }.orEmpty()
+        val hidden = localSync.lastScan.value?.let { scan -> scan.allIds - scan.tracks.mapTo(HashSet(), Music::id) - scan.copies }.orEmpty()
         val tracks = files.filterNot { it.id in hidden }
         if (tracks.isEmpty()) throw IllegalArgumentException(app.getString(`in`.melo.R.string.import_folder_empty))
         refreshLocalTracks()

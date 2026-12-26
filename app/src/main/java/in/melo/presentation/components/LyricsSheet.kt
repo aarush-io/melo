@@ -25,6 +25,7 @@ import android.widget.Toast
 import `in`.melo.data.model.Song
 import `in`.melo.data.model.Lyrics
 import `in`.melo.data.lyrics.LyricsTranslation
+import `in`.melo.data.lyrics.latin.JapaneseDictionary
 import `in`.melo.data.lyrics.latin.LatinLyrics
 import `in`.melo.data.lyrics.latin.LatinLyricsMode
 import `in`.melo.data.lyrics.translationLanguageName
@@ -360,10 +361,15 @@ fun LyricsSheet(
 
     // Latin letters are for the screen only: saving and translating keep to [lyrics].
     val savedSettings by remember(context) { SettingsStore.get(context).settings }.collectAsStateWithLifecycle()
+    val blurResting = `in`.melo.presentation.utils.PerformancePause.BLUR in `in`.melo.presentation.utils.LocalPerformancePauses.current
     val latinMode = LatinLyricsMode.of(savedSettings.lyricsLatin)
     val shownLyrics = rememberShownLyrics(lyrics, latinMode)
     var latinAvailable by remember(sourceLyrics) { mutableStateOf(false) }
-    LaunchedEffect(sourceLyrics) { latinAvailable = sourceLyrics?.let { LatinLyrics.isAvailable(it) } == true }
+    var needsJapanese by remember(sourceLyrics) { mutableStateOf(false) }
+    LaunchedEffect(sourceLyrics) {
+        latinAvailable = sourceLyrics?.let { LatinLyrics.isAvailable(it) } == true
+        needsJapanese = sourceLyrics?.let { LatinLyrics.needsJapanese(it) } == true
+    }
 
     // Read lyrics alignment preference internally from DataStore
     val lyricsAlignmentFlow = remember(context) {
@@ -895,6 +901,7 @@ fun LyricsSheet(
                                 positionOverrideMs = previewSeekPositionMs,
                                 isPlaying = isPlaying,
                                 ink = contentColor,
+                                ground = if (onArtwork) Color.Unspecified else containerColor,
                                 textStyle = syncedTextStyle,
                                 onLineClick = { syncedLine -> 
                                     onSeekTo(
@@ -906,8 +913,8 @@ fun LyricsSheet(
                                     resetImmersiveTimer()
                                 },
                                 highlightOffsetFraction = 0.08f,
-                                blurEnabled = savedSettings.lyricsBlur && !savedSettings.disableBlur,
-                                glowEnabled = !savedSettings.disableBlur,
+                                blurEnabled = savedSettings.lyricsBlur && !savedSettings.disableBlur && !blurResting,
+                                glowEnabled = !savedSettings.disableBlur && !blurResting,
                                 blurStrength = savedSettings.lyricsBlurStrength,
                                 textScale = textScale,
                                 lineRoom = room.timed.dp,
@@ -1274,6 +1281,7 @@ fun LyricsSheet(
                     },
                     hasTranslatedLyrics = hasTranslatedLyrics,
                     latinMode = latinMode.takeIf { latinAvailable },
+                    needsJapanese = needsJapanese,
                     showTranslation = showLyricsTranslation,
                     onShowTranslationChange = { enabled ->
                         resetImmersiveTimer()
@@ -1361,7 +1369,9 @@ private val LandscapeLyricsControlsWidth = 360.dp
 @Composable
 internal fun rememberShownLyrics(lyrics: Lyrics?, mode: LatinLyricsMode): Lyrics? {
     var shown by remember(lyrics, mode) { mutableStateOf(lyrics) }
-    LaunchedEffect(lyrics, mode) { if (lyrics != null) shown = LatinLyrics.shown(lyrics, mode) }
+    // Kanji can be read as soon as their dictionary has arrived.
+    val dictionary by JapaneseDictionary.state.collectAsStateWithLifecycle()
+    LaunchedEffect(lyrics, mode, dictionary == JapaneseDictionary.State.Ready) { if (lyrics != null) shown = LatinLyrics.shown(lyrics, mode) }
     return shown
 }
 
@@ -1439,7 +1449,9 @@ fun PlainLyricsLine(
             fontWeight = FontWeight.Normal
         )
     }
-    val translationColor = LocalContentColor.current.copy(alpha = MeloAlpha.Disabled)
+    // Dimmed as a layer, not in the ink: letters that overlap would show their seams through a see-through one.
+    val translationColor = LocalContentColor.current
+    val dimmed = Modifier.graphicsLayer { alpha = MeloAlpha.Disabled }
 
     Column(modifier = modifier, horizontalAlignment = horizontalAlignment) {
         if (primaryText.isNotBlank()) {
@@ -1451,7 +1463,7 @@ fun PlainLyricsLine(
                     style = translationStyle,
                     color = translationColor,
                     textAlign = textAlign,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 4.dp).then(dimmed)
                 )
             }
 
@@ -1461,7 +1473,7 @@ fun PlainLyricsLine(
                     style = translationStyle,
                     color = translationColor,
                     textAlign = textAlign,
-                    modifier = Modifier.padding(top = if (latinText.isNotBlank()) 2.dp else 4.dp)
+                    modifier = Modifier.padding(top = if (latinText.isNotBlank()) 2.dp else 4.dp).then(dimmed)
                 )
             }
         }

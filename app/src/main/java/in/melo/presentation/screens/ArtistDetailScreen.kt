@@ -96,6 +96,7 @@ import `in`.melo.presentation.components.SmartImage
 import `in`.melo.presentation.components.SongOptionsHost
 import `in`.melo.presentation.components.subcomps.EnhancedSongListItem
 import `in`.melo.presentation.components.subcomps.AutoSizingTextToFill
+import `in`.melo.presentation.navigation.navigateSafely
 import `in`.melo.presentation.navigation.openMusic
 import `in`.melo.ui.theme.LocalMeloDarkTheme
 import `in`.melo.ui.theme.GoogleSansRounded
@@ -223,36 +224,26 @@ fun ArtistDetailScreen(
             val exact = remember { java.text.NumberFormat.getIntegerInstance() }
             val short = remember { android.icu.text.CompactDecimalFormat.getInstance(java.util.Locale.getDefault(), android.icu.text.CompactDecimalFormat.CompactStyle.SHORT) }
             val numbers = remember(profile?.approximate) { { value: Long -> if (profile?.approximate == true) short.format(value) else exact.format(value) } }
-            // Release groups as the official page shows them; pages stored before profiles keep one list.
-            val albumsById = remember(albums) { albums.associateBy(Music::id) }
-            val sections = remember(profile, albums) {
-                if (profile == null) listOf(R.string.albums to albums)
-                else listOf(
-                    R.string.artist_popular_releases to profile.popularReleases,
-                    R.string.albums to profile.albums,
-                    R.string.artist_singles to profile.singles,
-                    R.string.artist_compilations to profile.compilations,
-                    R.string.artist_appears_on to profile.appearsOn,
-                ).map { (title, ids) -> title to ids.mapNotNull(albumsById::get) }
-            }.filter { it.second.isNotEmpty() }
-            val expanded = remember(item.id) { androidx.compose.runtime.mutableStateMapOf<Int, Boolean>() }
+            val sections = remember(profile, detail?.content?.related) { `in`.melo.data.releaseSections(profile, related) }
+            fun showAll(section: `in`.melo.data.ReleaseSection) =
+                navController.navigateSafely(`in`.melo.presentation.navigation.Screen.ArtistReleases.createRoute(artistId, section))
             // The newest release by the year its card gives; ties keep the page's own order.
             val newest = remember(sections) {
                 val yearOf = Regex("""\b(19|20)\d{2}\b""")
                 sections.withIndex()
                     .flatMap { (i, sec) -> sec.second.map { i to it } }
-                    .filter { (i, _) -> sections[i].first != R.string.artist_appears_on }
+                    .filter { (i, _) -> sections[i].first != `in`.melo.data.ReleaseSection.APPEARS_ON }
                     .withIndex()
                     .maxWithOrNull(compareBy<IndexedValue<Pair<Int, Music>>> { yearOf.find(it.value.second.subtitle)?.value?.toIntOrNull() ?: 0 }.thenByDescending { it.index })
                     ?.value?.let { (i, album) ->
                         val kind = album.subtitle.lowercase()
                         album to when {
-                            kind.contains("single") || sections[i].first == R.string.artist_singles -> if (Regex("""\bep\b""").containsMatchIn(kind)) R.string.artist_recent_ep else R.string.artist_recent_single
+                            kind.contains("single") || sections[i].first == `in`.melo.data.ReleaseSection.SINGLES -> if (Regex("""\bep\b""").containsMatchIn(kind)) R.string.artist_recent_ep else R.string.artist_recent_single
                             else -> R.string.artist_recent_album
                         }
                     }
             }
-            val listBackdrop = rememberPageBackdrop(blurAllowed = !pageSettings.disableBlur)
+            val listBackdrop = rememberPageBackdrop(blurAllowed = !pageSettings.disableBlur && `in`.melo.presentation.utils.PerformancePause.BLUR !in `in`.melo.presentation.utils.LocalPerformancePauses.current)
             val entrance = rememberEntranceRun(lazyListState)
             val menu: @Composable () -> Unit = {
                 val context = LocalContext.current
@@ -283,6 +274,12 @@ fun ArtistDetailScreen(
                                 stringResource(if (isSaved) R.string.saved_remove else R.string.saved_add),
                             ) { menuOpen = false; model.toggleFavorite(current) }
                         }
+                        val hiddenArtists by `in`.melo.data.HiddenArtists.list.collectAsStateWithLifecycle()
+                        val hiddenNow = `in`.melo.data.HiddenArtists.hiding(current, hiddenArtists) != null
+                        ArtistMenuItem(
+                            if (hiddenNow) MeloIcons.Visibility else MeloIcons.VisibilityOff,
+                            stringResource(if (hiddenNow) R.string.artist_show_again else R.string.artist_hide),
+                        ) { menuOpen = false; ui.toggleHiddenArtist(current) }
                         if (current.spotifyShareUrl() != null) ArtistMenuItem(
                             MeloIcons.Share, stringResource(R.string.share_item, current.title),
                         ) { menuOpen = false; context.shareMusic(current) }
@@ -386,57 +383,29 @@ fun ArtistDetailScreen(
                         }
                     }
                 }
-                sections.forEach { (title, list) ->
-                    val open = expanded[title] == true
-                    item(key = "artist_section_$title") {
-                        MeloSectionHeader(
-                            stringResource(title),
-                            Modifier.padding(top = MeloLayout.Space2),
-                            onOpen = if (list.size > 2) ({ expanded[title] = !open }) else null,
-                            trailing = {
-                                if (list.size > 2) Text(
-                                    stringResource(if (open) R.string.artist_show_less else R.string.artist_show_all_short),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                        )
-                        if (brutal) ArtistShelf(list, open, false, { navController.openMusic(ui, it) }) { optionsFor = it }
-                        else if (open) ShelfGrid(list, { navController.openMusic(ui, it) }, { optionsFor = it })
+                sections.forEach { (section, list) ->
+                    item(key = "artist_section_${section.name}") {
+                        ArtistShelfHeader(section, list.size) { showAll(section) }
+                        if (brutal) ArtistShelf(list, false, { navController.openMusic(ui, it) }) { optionsFor = it }
                         else ShelfRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(list, key = { "artist_section_${title}_" + it.id }) { album ->
+                            items(list, key = { "artist_section_${section.name}_" + it.id }) { album ->
                                 ShelfCard(album, round = false, Modifier.width(SHELF_CARD_WIDTH), { navController.openMusic(ui, album) }, { optionsFor = album })
                             }
                         }
                     }
                 }
-                if (artists.isNotEmpty()) {
-                    val similarOpen = expanded[R.string.similar_artists] == true
-                    item(key = "artist_related") {
-                        MeloSectionHeader(
-                            stringResource(R.string.similar_artists),
-                            Modifier.padding(top = MeloLayout.Space2),
-                            onOpen = if (artists.size > 2) ({ expanded[R.string.similar_artists] = !similarOpen }) else null,
-                            trailing = {
-                                if (artists.size > 2) Text(
-                                    stringResource(if (similarOpen) R.string.artist_show_less else R.string.artist_show_all_short),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                        )
-                        if (brutal) ArtistShelf(artists, similarOpen, true, { navController.openMusic(ui, it) }) { optionsFor = it }
-                        else if (similarOpen) ShelfGrid(artists, { navController.openMusic(ui, it) }, { optionsFor = it }, round = true)
-                        else ShelfRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            items(artists, key = { "artist_related_" + it.id }) { other ->
-                                ShelfCard(other, round = true, Modifier.width(SHELF_CARD_WIDTH), { navController.openMusic(ui, other) }, { optionsFor = other })
-                            }
+                if (artists.isNotEmpty()) item(key = "artist_related") {
+                    ArtistShelfHeader(`in`.melo.data.ReleaseSection.SIMILAR, artists.size) { showAll(`in`.melo.data.ReleaseSection.SIMILAR) }
+                    if (brutal) ArtistShelf(artists, true, { navController.openMusic(ui, it) }) { optionsFor = it }
+                    else ShelfRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(artists, key = { "artist_related_" + it.id }) { other ->
+                            ShelfCard(other, round = true, Modifier.width(SHELF_CARD_WIDTH), { navController.openMusic(ui, other) }, { optionsFor = other })
                         }
                     }
                 }
@@ -485,7 +454,7 @@ fun ArtistDetailScreen(
                 scrolled = { scrolledPx },
                 stop = stopPx,
                 wash = MaterialTheme.colorScheme.background,
-                soften = !pageSettings.disableBlur && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S,
+                soften = !pageSettings.disableBlur && `in`.melo.presentation.utils.PerformancePause.BLUR !in `in`.melo.presentation.utils.LocalPerformancePauses.current && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S,
             )
             LazyColumn(
                 state = lazyListState,
@@ -537,7 +506,26 @@ fun ArtistDetailScreen(
 }
 
 
-private val SHELF_CARD_WIDTH = 148.dp
+internal val SHELF_CARD_WIDTH = 148.dp
+
+/** A shelf's name, and the way to all of it where the shelf holds more than fits. */
+@Composable
+private fun ArtistShelfHeader(section: `in`.melo.data.ReleaseSection, count: Int, onShowAll: () -> Unit) =
+    ArtistShelfHeader(stringResource(section.title), count, onShowAll)
+
+@Composable
+internal fun ArtistShelfHeader(title: String, count: Int, onShowAll: () -> Unit) = MeloSectionHeader(
+    title,
+    Modifier.padding(top = MeloLayout.Space2),
+    onOpen = onShowAll.takeIf { count > 2 },
+    trailing = {
+        if (count > 2) Text(
+            stringResource(R.string.artist_show_all_short),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    },
+)
 
 @Composable
 private fun ArtistSectionTitle(text: String) {
@@ -707,11 +695,6 @@ internal fun ArtistArtLayer(
     stop: Float,
     wash: Color,
     soften: Boolean,
-    /**
-     * A square cover shown whole: it starts below [cover]'s top inset and only its last strip
-     * runs into the page colour. Null keeps the artist picture's full-height fade.
-     */
-    cover: CoverFrame? = null,
 ) {
     Box(
         Modifier
@@ -730,28 +713,13 @@ internal fun ArtistArtLayer(
             val request = remember(image, requestSize) {
                 ImageRequest.Builder(context).data(image).size(requestSize).crossfade(true).build()
             }
-            val frame = when {
-                cover == null -> Modifier.fillMaxSize()
-                cover.narrow -> Modifier.align(Alignment.TopCenter).padding(top = cover.top).size(cover.size)
-                else -> Modifier.padding(top = cover.top).fillMaxWidth().height(cover.size)
-            }
-            // A cover narrower than the screen: its own picture, blurred, fills the sides.
-            if (cover?.narrow == true && soften) AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = NARROW_COVER_BACKDROP_ALPHA }
-                    .blur(64.dp, BlurredEdgeTreatment.Rectangle),
-            )
             AsyncImage(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = frame,
+                modifier = Modifier.fillMaxSize(),
             )
-            if (soften && cover == null) AsyncImage(
+            if (soften) AsyncImage(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
@@ -772,15 +740,7 @@ internal fun ArtistArtLayer(
             Modifier
                 .fillMaxSize()
                 .background(
-                    if (cover != null) {
-                        // Clear over the cover; only its last strip and the tail under it run into the page.
-                        val clearTo = ((cover.top + cover.size - CoverFadeIn) / artHeight).coerceIn(0f, 0.99f)
-                        Brush.verticalGradient(
-                            clearTo to Color.Transparent,
-                            (clearTo + (1f - clearTo) * 0.5f) to wash.copy(alpha = 0.55f),
-                            1.00f to wash,
-                        )
-                    } else Brush.verticalGradient(
+                    Brush.verticalGradient(
                         0.45f to Color.Transparent,
                         0.65f to wash.copy(alpha = 0.30f),
                         0.82f to wash.copy(alpha = 0.72f),
@@ -791,19 +751,6 @@ internal fun ArtistArtLayer(
         )
     }
 }
-
-/**
- * Where a square cover sits in [ArtistArtLayer]: below [top], [size] tall. A [narrow] cover is
- * narrower than the screen and sits centred, its own picture blurred out to the sides.
- */
-internal data class CoverFrame(val top: Dp, val size: Dp, val narrow: Boolean = false)
-
-
-/** How strongly a narrow cover's blurred picture shows at its sides. */
-private const val NARROW_COVER_BACKDROP_ALPHA = 0.55f
-
-/** How much of a cover's foot runs into the page colour. */
-private val CoverFadeIn = 28.dp
 
 /** The bar over the page: back and menu always, its frost and the docked name once the header has held. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -817,6 +764,8 @@ internal fun CustomCollapsingTopBar(
     listBackdrop: LayerBackdrop?,
     onBackPressed: () -> Unit,
     trailing: @Composable () -> Unit = {},
+    /** The page's cover, small beside the docked name. */
+    cover: String? = null,
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
     // Over the picture its top band decides the glyph tone; once the bar is frosted, the page does.
@@ -854,22 +803,26 @@ internal fun CustomCollapsingTopBar(
             Box(Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 6.dp)) {
                 ChromeTheme(dark = chromeDark) { trailing() }
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
+            Row(
+                Modifier
                     .align(Alignment.TopCenter)
                     .padding(horizontal = 72.dp)
                     .padding(top = 6.dp)
                     .height(50.dp)
-                    .wrapContentHeight(Alignment.CenterVertically)
                     .graphicsLayer { alpha = barAlpha },
-            )
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!cover.isNullOrBlank()) SmartImage(cover, contentDescription = null, shape = RoundedCornerShape(MeloLayout.CornerSmall), modifier = Modifier.size(34.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -961,16 +914,6 @@ private enum class StatState { NUMBER, LOADING, FAILED, GONE }
 /** One count as its badge draws it; [retry] looks for it again. */
 private class ArtistStat(val value: String?, val state: StatState, val retry: () -> Unit)
 
-/** How long a count's lookup is given before its badge says it failed. A late answer still shows. */
-private const val STAT_LOOKUP_TIMEOUT_MS = 10_000L
-
-/** The least time a retry shows its placeholder, however quick the answer. */
-private const val STAT_RETRY_MIN_MS = 700L
-
-/** How many times the page asks on its own for a count it lacks, and the pause between asks. */
-private const val STAT_AUTO_TRIES = 3
-private const val STAT_AUTO_RETRY_GAP_MS = 1_500L
-
 /**
  * The subscribers and monthly listeners of an artist, each with its state. The page's own profile
  * answers first; for what it lacks (an artist from Spotify has no subscribers) YouTube Music's
@@ -985,58 +928,36 @@ private fun rememberArtistStats(
     listenerCount: (Long) -> String,
 ): Pair<ArtistStat, ArtistStat> {
     val scope = rememberCoroutineScope()
-    var found by remember(current.id) { mutableStateOf<Pair<Long?, Long?>?>(null) }
-    var running by remember(current.id) { mutableStateOf(false) }
-    var attempted by remember(current.id) { mutableStateOf(false) }
-    var autoTrying by remember(current.id) { mutableStateOf(false) }
     val browseId = remember(current.id) {
         current.id.takeIf { it.startsWith(`in`.melo.data.youtube.YTM_ARTIST_PREFIX) }?.removePrefix(`in`.melo.data.youtube.YTM_ARTIST_PREFIX)
     }
 
-    suspend fun look() {
-        running = true
-        val started = System.currentTimeMillis()
-        try {
-            val answer = kotlinx.coroutines.withTimeoutOrNull(STAT_LOOKUP_TIMEOUT_MS) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching { `in`.melo.data.youtube.YouTubePages.artistHeaderStats(current.title, browseId) }.getOrNull()
-                }
+    val lookup = remember(current.id) {
+        ArtistStatLookup {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { `in`.melo.data.youtube.YouTubePages.artistHeaderStats(current.title, browseId) }.getOrNull()
             }
-            if (answer != null) found = answer
-            kotlinx.coroutines.delay((STAT_RETRY_MIN_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0L))
-        } finally {
-            attempted = true
-            running = false
         }
     }
+    val found = lookup.found
 
     val ownSubscribers = profile?.subscribers
     // The page can give one count and not the other (a page read before listeners were kept, or
     // a header without them): the channel header is asked for whichever is missing.
     val missingOwn = ownSubscribers == null || profile?.monthlyListeners == null
     LaunchedEffect(current.id, pageLoading, missingOwn) {
-        if (pageLoading || !missingOwn || attempted || running) return@LaunchedEffect
-        // A lookup that came back empty is tried again twice, so a slow or refused first answer
-        // does not leave the badge failed until a tap.
-        autoTrying = true
-        try {
-            repeat(STAT_AUTO_TRIES) { attempt ->
-                if (attempt > 0) kotlinx.coroutines.delay(STAT_AUTO_RETRY_GAP_MS)
-                look()
-                if (found?.first != null && found?.second != null) return@LaunchedEffect
-            }
-        } finally { autoTrying = false }
+        if (!pageLoading && missingOwn) lookup.lookOnItsOwn()
     }
 
     val subscribers = (ownSubscribers ?: found?.first)?.let(shortCount)
     val listeners = profile?.monthlyListeners?.let(listenerCount) ?: found?.second?.let(shortCount)
-    val looking = pageLoading || running || autoTrying || !attempted && missingOwn
+    val looking = pageLoading || lookup.isLooking
     fun stateOf(value: String?) = when {
         value != null -> StatState.NUMBER
         looking -> StatState.LOADING
         else -> StatState.FAILED
     }
-    val retry: () -> Unit = { if (!running) scope.launch { look() } }
+    val retry: () -> Unit = { scope.launch { lookup.lookAgain() } }
     return ArtistStat(subscribers, stateOf(subscribers), retry) to ArtistStat(listeners, stateOf(listeners), retry)
 }
 
@@ -1130,7 +1051,7 @@ private fun RecentReleaseCard(album: Music, labelRes: Int, onClick: () -> Unit) 
 
 /** One release or artist on a shelf, in the app's shared shelf card. */
 @Composable
-private fun ShelfCard(item: Music, round: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit) {
+internal fun ShelfCard(item: Music, round: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit) {
     val shape = if (round) MeloLayout.ArtistShape else MeloLayout.ArtworkShape
     MeloShelfCard(
         title = item.title,
@@ -1145,9 +1066,9 @@ private fun ShelfCard(item: Music, round: Boolean, modifier: Modifier, onClick: 
     }
 }
 
-/** A shelf of releases or artists as Neo-Brutalism's joined shelf, or [open] as its ruled grid. */
+/** A shelf of releases or artists as Neo-Brutalism's joined shelf. */
 @Composable
-private fun ArtistShelf(items: List<Music>, open: Boolean, round: Boolean, onClick: (Music) -> Unit, onLongPress: (Music) -> Unit) {
+internal fun ArtistShelf(items: List<Music>, round: Boolean, onClick: (Music) -> Unit, onLongPress: (Music) -> Unit) {
     val click by androidx.compose.runtime.rememberUpdatedState(onClick)
     val hold by androidx.compose.runtime.rememberUpdatedState(onLongPress)
     val cards = remember(items, round) {
@@ -1155,18 +1076,5 @@ private fun ArtistShelf(items: List<Music>, open: Boolean, round: Boolean, onCli
             `in`.melo.presentation.brutal.BrutalCard(item.id, item.title, if (round) "" else item.subtitle, item.imageUrl, round, onClick = { click(item) }, onLongClick = { hold(item) })
         }
     }
-    if (open) `in`.melo.presentation.brutal.BrutalCardGrid(cards) else `in`.melo.presentation.brutal.BrutalShelf(cards)
-}
-
-/** A shelf opened out into a grid, two to a row. */
-@Composable
-private fun ShelfGrid(items: List<Music>, onClick: (Music) -> Unit, onLongPress: (Music) -> Unit, round: Boolean = false) {
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        items.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { ShelfCard(it, round, Modifier.weight(1f), { onClick(it) }, { onLongPress(it) }) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
+    `in`.melo.presentation.brutal.BrutalShelf(cards)
 }

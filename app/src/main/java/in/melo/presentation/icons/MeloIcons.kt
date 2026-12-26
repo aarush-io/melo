@@ -358,6 +358,7 @@ object MeloIcons {
     val PushPinFill: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.PushPin else sfPushPinFill
     private val sfPushPinFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPinFill) }
     val Quality: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.HighQuality else sfQuality
+    val Automatic: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.Rounded.AutoAwesome else sfQuality
     private val sfQuality: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSparkles) }
     val QueueMusic: ImageVector get() = if (MeloDesign.material) androidx.compose.material.icons.Icons.AutoMirrored.Rounded.QueueMusic else sfQueueMusic
     private val sfQueueMusic: ImageVector by lazy { bold(SfSymbols.Monochrome.SFListBullet) }
