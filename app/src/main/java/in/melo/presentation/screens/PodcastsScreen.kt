@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import `in`.melo.MeloModel
+import `in`.melo.presentation.components.underBar
 import `in`.melo.R
 import `in`.melo.data.Music
 import `in`.melo.data.youtube.YTM_PODCAST_PREFIX
@@ -154,10 +155,10 @@ fun PodcastsScreen(model: MeloModel, navController: NavHostController, paddingVa
     val visibleShelves = if (showingSearch) searchShelves else feed?.shelves.orEmpty()
     val bottomPadding = paddingValues.calculateBottomPadding() + 38.dp + if (hasSong) MiniPlayerHeight else 0.dp
 
-    // The title scrolls away with the page rather than staying as a filled bar over
-    // it, leaving only a soft fade under the status bar.
+    // The title and the buttons stay: clear at the top, the page blurred behind them once it scrolls.
     val fixedBar = `in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
+    val barPage = `in`.melo.presentation.components.rememberBarBackdrop()
     val topBarScroll = `in`.melo.presentation.components.rememberScrolledUnder()
     val tabBar: @Composable () -> Unit = {
         HomeGradientTopBar(
@@ -185,14 +186,13 @@ fun PodcastsScreen(model: MeloModel, navController: NavHostController, paddingVa
         topBar = {
             if (brutal) `in`.melo.presentation.brutal.BrutalStatusStrip(
                 `in`.melo.presentation.brutal.brutalTabColor(Screen.Podcasts.route), { listState.canScrollBackward },
-            ) else Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, if (fixedBar) 0 else topBarScroll.offsetPx.toInt()) }) { tabBar() }
-            if (!fixedBar) `in`.melo.presentation.components.StatusBarFade { topBarScroll.fraction }
+            ) else if (fixedBar) tabBar() else `in`.melo.presentation.components.StayingBar(topBarScroll, barPage, tabBar)
         },
     ) { innerPadding ->
         MeloPullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = { model.refreshPodcastFeed() },
-            modifier = Modifier.fillMaxSize().background(`in`.melo.presentation.components.pageBackground()),
+            modifier = Modifier.fillMaxSize().background(`in`.melo.presentation.components.pageBackground()).then(if (fixedBar) Modifier else Modifier.underBar(barPage)),
             indicatorTop = innerPadding.calculateTopPadding(),
         ) {
             LazyColumn(

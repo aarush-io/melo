@@ -86,7 +86,7 @@ fun MeloStatusBarStyle(
 // Every Material role is neutral, including fixed roles used by transport controls.
 // Explicit roles prevent Material's default lavender palette leaking into sheets.
 //
-// The greys follow the iOS system ladder Apple Music is drawn in: a black page,
+// The greys follow the iOS system ladder: a black page,
 // then #1C1C1E, #2C2C2E and #3A3A3C for each step a surface rises off it, with
 // #8E8E93 for second-line text and #38383A hairlines. Light mode mirrors it: a
 // white page, #F2F2F7 grouped surfaces, #6E6E73 second-line text.

@@ -189,7 +189,7 @@ internal fun GoogleSectionBar(
         actions = {
             IconButton(onSearch) { Icon(MeloIcons.Search, stringResource(R.string.library_search_hint, title)) }
             if (onSort != null) IconButton(onSort) {
-                Icon(MeloIcons.Sort, stringResource(R.string.library_cd_sort_options), tint = if (sorted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                Icon(MeloIcons.Sort, stringResource(if (sorted) R.string.library_cd_filter_on else R.string.library_cd_sort_options), tint = if (sorted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             }
             Box {
                 IconButton(onMore) { Icon(MeloIcons.MoreVert, stringResource(R.string.player_cd_more_options)) }

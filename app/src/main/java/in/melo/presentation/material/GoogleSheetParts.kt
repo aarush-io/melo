@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.material
 
+import androidx.compose.foundation.layout.widthIn
 import `in`.melo.presentation.components.LocalRowPlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -121,22 +122,39 @@ internal fun GoogleQuickActions(actions: List<GoogleQuickAction>, modifier: Modi
     }
 }
 
-/** An action of a sheet; what it is set to, or leads to, on its second line. */
+/** An action of a sheet: a second line under its name, and at the end what it is set to, an arrow or its switch. */
 @Composable
-internal fun GoogleActionRow(icon: ImageVector, label: String, value: String?, tone: GoogleTone, enabled: Boolean, reason: String? = null, onClick: () -> Unit) {
+internal fun GoogleActionRow(
+    icon: ImageVector,
+    label: String,
+    value: String?,
+    tone: GoogleTone,
+    enabled: Boolean,
+    reason: String? = null,
+    leads: Boolean = false,
+    checked: Boolean? = null,
+    red: Boolean = false,
+    modifier: Modifier = Modifier,
+    role: Role = Role.Button,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
     // Only the name is dimmed: the reason under it is what there is to read.
-    if (!enabled && reason != null) {
-        GoogleRow(Modifier.semantics(mergeDescendants = true) { disabled() }, endPadding = 16.dp) {
-            GoogleIconDisc(tone, Modifier.alpha(MeloAlpha.Disabled)) { Icon(icon, contentDescription = null, Modifier.size(GoogleTokens.IconSmall)) }
-            Column(Modifier.weight(1f)) {
-                Text(label, Modifier.alpha(MeloAlpha.Disabled), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    val dim = if (enabled) Modifier else Modifier.alpha(MeloAlpha.Disabled)
+    GoogleRow(
+        if (enabled) modifier else modifier.semantics(mergeDescendants = true) { disabled() },
+        onClick = onClick.takeIf { enabled }, role = role, endPadding = 16.dp,
+    ) {
+        GoogleIconDisc(tone, dim) { Icon(icon, contentDescription = null, Modifier.size(GoogleTokens.IconSmall), tint = if (red) scheme.error else androidx.compose.material3.LocalContentColor.current) }
+        Column(Modifier.weight(1f)) {
+            Text(label, dim, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = if (red) scheme.error else scheme.onSurface)
+            if (reason != null) Text(reason, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         }
-        return
-    }
-    GoogleRow(onClick = onClick, enabled = enabled, endPadding = 16.dp) {
-        GoogleIconDisc(icon, tone)
-        GoogleRowText(label, value, titleLines = 2)
+        if (value != null) Text(
+            value, Modifier.widthIn(max = 150.dp), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        if (checked != null) `in`.melo.ui.glass.MeloSwitch(checked, null, enabled = enabled)
+        if (leads) Icon(MeloIcons.KeyboardArrowRight, contentDescription = null, Modifier.size(GoogleTokens.IconSmall), tint = scheme.onSurfaceVariant)
     }
 }

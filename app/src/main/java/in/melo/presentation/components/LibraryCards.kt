@@ -134,17 +134,19 @@ fun PlaylistItem(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LibraryArtworkRow(
+internal fun LibraryArtworkRow(
     title: String, subtitle: String, image: String?, shape: Shape,
     loading: Boolean, selected: Boolean, selectionIndex: Int?, onClick: () -> Unit, onLongPress: () -> Unit,
     badge: (@Composable () -> Unit)? = null,
+    /** Before the second line, such as a tick. */
+    mark: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
         `in`.melo.presentation.material.GoogleArtworkRow(
             title = title, subtitle = `in`.melo.utils.localizeTrackCount(subtitle), image = image, round = shape == CircleShape,
             onClick = onClick, onLongClick = onLongPress, loading = loading, selected = selected,
-            selectionIndex = selectionIndex, badge = badge, trailing = trailing,
+            selectionIndex = selectionIndex, badge = badge, mark = mark, trailing = trailing,
         )
         return
     }
@@ -152,7 +154,7 @@ private fun LibraryArtworkRow(
         `in`.melo.presentation.brutal.BrutalArtworkRow(
             title = title, subtitle = `in`.melo.utils.localizeTrackCount(subtitle), image = image, round = shape == CircleShape,
             onClick = onClick, onLongClick = onLongPress, loading = loading, picked = true.takeIf { selected },
-            selectionIndex = selectionIndex, badge = badge, trailing = trailing,
+            selectionIndex = selectionIndex, badge = badge, mark = mark, trailing = trailing,
         )
         return
     }
@@ -176,8 +178,11 @@ private fun LibraryArtworkRow(
                     Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     badge?.invoke()
                 }
-                if (subtitle.isNotBlank()) Text(`in`.melo.utils.localizeTrackCount(subtitle), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MeloLayout.Space1)) {
+                    mark?.invoke()
+                    Text(`in`.melo.utils.localizeTrackCount(subtitle), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
         if (selected) SelectionMark(selectionIndex)

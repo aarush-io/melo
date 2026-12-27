@@ -163,7 +163,7 @@ internal fun BrutalSectionBand(
         Box(Modifier.weight(1f)) { if (folded && search == null) StretchText(title, BrutalNames.Header, Modifier.fillMaxWidth(), heading = true) }
         BandKeys {
             BrutalIconKey(MeloIcons.Search, stringResource(R.string.library_search_hint, title), onSearch, chosen = search != null)
-            if (onSort != null) BrutalIconKey(MeloIcons.Sort, stringResource(R.string.library_cd_sort_options), onSort)
+            if (onSort != null) BrutalIconKey(MeloIcons.Sort, stringResource(if (filter != null) R.string.library_cd_filter_on else R.string.library_cd_sort_options), onSort)
             Box {
                 BrutalIconKey(MeloIcons.MoreVert, stringResource(R.string.player_cd_more_options), onMore)
                 moreMenu()

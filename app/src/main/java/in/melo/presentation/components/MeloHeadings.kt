@@ -63,7 +63,7 @@ import `in`.melo.ui.theme.MeloTextSize
  */
 
 /**
- * A page's large title ("Home", "Library", "Search"), 34sp bold, Apple Music's way of
+ * A page's large title ("Home", "Library", "Search"), 34sp bold,
  * saying where you are. [trailing] holds the page's own buttons (profile, settings),
  * centred on the title's line.
  */
@@ -99,7 +99,7 @@ fun MeloLargeTitle(
 
 /**
  * The header over a section or shelf. When [onOpen] is given the whole header opens the
- * full list, shown by a quiet chevron after the title (as Apple Music does) instead of a
+ * full list, shown by a quiet chevron after the title instead of a
  * button of its own; the header stays [MeloLayout.ControlSize] tall so it is easy to hit.
  *
  * [contentPadding] is the page gutter by default; a list that already insets its items

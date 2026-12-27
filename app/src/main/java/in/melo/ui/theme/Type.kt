@@ -59,7 +59,7 @@ private fun sans(size: Int, height: Int, weight: FontWeight = FontWeight.Normal,
 )
 
 /**
- * Melo's type scale, after the iOS text styles Apple Music is set in.
+ * Melo's type scale, after the iOS text styles.
  *
  * Big text is bold and drawn slightly tight; small text is drawn at neutral
  * spacing so it stays readable. Each role has one job, so a page title, a

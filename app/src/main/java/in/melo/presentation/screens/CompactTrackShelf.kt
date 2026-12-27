@@ -93,7 +93,7 @@ internal fun CompactTrackShelf(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CompactTrackRow(track: Music, onClick: () -> Unit, onOptions: () -> Unit, showSeparator: Boolean) {
-    // A song row as Apple Music lays it out: small rounded cover, title over artist, a
+    // A song row: small rounded cover, title over artist, a
     // quiet horizontal "more" glyph, and a hairline under the text (not under the cover).
     val colors = MaterialTheme.colorScheme
     val separator = colors.separator

@@ -790,15 +790,17 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                 HomeGradientTopBar(
                     tab = `in`.melo.presentation.navigation.Screen.Home.route,
                     onSettingsClick = { navController.navigateSafely(Screen.Settings.route) },
-                    homeDialSettingsContent = {
-                        HomeDialSettingsMenuContent(
+                    menu = { close ->
+                        HomeMenuContent(
                             settings = settings,
                             spotifyConnected = discovery.spotifyEnabled,
                             onSettingsChange = { change -> ui.updateSettings { current -> change(current) } },
+                            onReorderPins = if (pins.size > 1) ({ close(); reordering = true }) else null,
+                            onRefresh = if (google || brutal) ({ close(); refresh() }) else null,
+                            onCustomizeForYou = { close(); customizingForYou = true },
+                            onAllSettings = { close(); navController.navigateSafely(Screen.SettingsCategory.createRoute(SPEED_DIAL_SETTINGS)) },
                         )
                     },
-                    onReorderPinsClick = if (pins.size > 1) ({ reordering = true }) else null,
-                    onCustomizeForYouClick = { customizingForYou = true },
                     onHistoryClick = { navController.navigateSafely(Screen.History.route) },
                     profileImageUrl = youTubeAccount?.photoUrl,
                     profileName = youTubeAccount?.name,
@@ -823,7 +825,6 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                             fadeEdges = true,
                         )
                     }) else null,
-                    onRefreshClick = refresh,
                     title = stringResource(
                         if (google || brutal) R.string.nav_bar_home else when (settledHomePage) {
                             HomeTitlePage.HOME -> R.string.nav_bar_home

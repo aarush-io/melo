@@ -620,7 +620,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** YouTube Music album and artist pages: kept on the device like Spotify's, read again when older than a day. */
+    /** YouTube Music album and artist pages: kept on the device, read again when older than a day. */
     private fun loadYouTubePage(item: Music, refresh: Boolean) {
         val shown = mutableDetails.value[item.id]
         if (!refresh && shown?.content != null && shown.error == null) return
@@ -2150,7 +2150,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
 
 
     /**
-     * A track chosen on its own plays at once and its radio follows it, as in YouTube Music and Spotify,
+     * A track chosen on its own plays at once and its radio follows it,
      * instead of leaving a queue of one. The song never waits for the network: a radio that cannot be
      * loaded is not worth a message, the track simply plays alone.
      */
@@ -2297,7 +2297,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     fun loadMoreAutoplay() {
         val playback = player.state.value
         val tailId = playback.contextTailId ?: return
-        // Like Spotify, autoplay carries on after any list, a restored one included, unless Repeat all
+        // Autoplay carries on after any list, a restored one included, unless Repeat all
         // starts the list over.
         if (!`in`.melo.playback.QueueOps.autoplayMayExtend(ui.settings.value.autoplaySimilarSongs, playback.repeat)) return
         startRadioAutoRefill(tailId)

@@ -110,7 +110,7 @@ fun MeloListRow(
     val artworkShape: Shape = if (artist) MeloLayout.ArtistShape else MeloLayout.ArtworkShape
     val interactionSource = remember { MutableInteractionSource() }
 
-    // A flat row, as Apple Music lists results: no card or rim, a pressed fill only while held.
+    // A flat row: no card or rim, a pressed fill only while held.
     Box(
         modifier = modifier
             .fillMaxWidth()

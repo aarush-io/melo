@@ -309,6 +309,8 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
         if (artist != null) mutableArtistNavigation.tryEmit(spotifyLongId(artist.id))
         else sendToast(context.getString(R.string.artist_not_found))
     } }
+    /** Opens who made an album, read from its first song. */
+    fun openArtistOfAlbum(album: Music) = withTracks(album) { openArtistOf(it.first().toSong()) }
 
     init {
         register(likedSongs)
@@ -471,12 +473,18 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     fun endHiddenNotice(notice: HiddenNotice) { mutableHiddenNotice.compareAndSet(notice, null) }
 
     private val mutableCachedIds = MutableStateFlow<Set<String>>(emptySet())
+    private val mutableCachedBytes = MutableStateFlow<Map<String, Long>>(emptyMap())
+    /** How much room each cached song takes. */
+    val cachedAudioBytes: StateFlow<Map<String, Long>> = mutableCachedBytes.asStateFlow()
     /** Whether the track has audio kept in the listening cache; read when a track's menu opens. */
     fun refreshCachedAudio() {
         scope.launch(kotlinx.coroutines.Dispatchers.IO) { 
-            val ids = AudioCache.entries(context).map { it.track.id }.toSet()
+            val sizes = AudioCache.entries(context).associate { it.track.id to it.sizeBytes }
+            val ids = sizes.keys
             // A song heard from a picked video is kept as that video.
-            mutableCachedIds.value = ids + `in`.melo.data.sources.SourcePicks.picks.value.filterValues { it.videoTrackId in ids }.keys
+            val picked = `in`.melo.data.sources.SourcePicks.picks.value.filterValues { it.videoTrackId in ids }
+            mutableCachedBytes.value = sizes + picked.mapValues { (id, pick) -> (sizes[id] ?: 0L) + (sizes[pick.videoTrackId] ?: 0L) }
+            mutableCachedIds.value = ids + picked.keys
         }
     }
     val cachedAudioIds: StateFlow<Set<String>> = mutableCachedIds.asStateFlow()
@@ -611,7 +619,22 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     fun rememberSearchResult(item: Music) =
         writeHistory((listOf(item) + mutableHistory.value.filterNot { it.id == item.id }).take(MAX_HISTORY))
     fun forgetSearch(item: Music) = writeHistory(mutableHistory.value.filterNot { it.id == item.id })
-    fun clearSearchHistory() = writeHistory(emptyList())
+    fun clearSearchHistory() {
+        val cleared = mutableHistory.value
+        if (cleared.isEmpty()) return
+        writeHistory(emptyList())
+        mutableClearedSearches.value = ClearedSearches(cleared)
+    }
+
+    /** What "Clear all" took away, until its notice goes. */
+    class ClearedSearches(val items: List<Music>)
+    private val mutableClearedSearches = MutableStateFlow<ClearedSearches?>(null)
+    val clearedSearches: StateFlow<ClearedSearches?> = mutableClearedSearches.asStateFlow()
+    fun undoClearSearches(cleared: ClearedSearches) {
+        writeHistory(`in`.melo.presentation.screens.restoredSearches(mutableHistory.value, cleared.items, MAX_HISTORY))
+        endClearedSearches(cleared)
+    }
+    fun endClearedSearches(cleared: ClearedSearches) { mutableClearedSearches.compareAndSet(cleared, null) }
 
     // Queue -------------------------------------------------------------------------------------
     fun addSongToQueue(song: Song) {
@@ -723,6 +746,15 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     private val downloadJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
     private val mutableDownloadPreparations = MutableStateFlow<Set<String>>(emptySet())
     val downloadPreparations = mutableDownloadPreparations.asStateFlow()
+    private val preparingItems = linkedMapOf<String, Music>()
+    private val mutablePreparingDownloads = MutableStateFlow<List<Music>>(emptyList())
+    /** What was asked for and has its songs looked up right now, before anything downloads. */
+    val preparingDownloads = mutablePreparingDownloads.asStateFlow()
+    private fun showPreparations() {
+        preparingItems.keys.retainAll(downloadJobs.keys)
+        mutablePreparingDownloads.value = preparingItems.values.toList()
+        mutableDownloadPreparations.value = downloadJobs.keys.toSet()
+    }
 
     /**
      * Keeps the tracks of [item] on this device. Spotify and YouTube Music tracks alike are saved
@@ -744,12 +776,13 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
             finally {
                 if (downloadJobs[item.id] === kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]) {
                     downloadJobs.remove(item.id)
-                    mutableDownloadPreparations.value = downloadJobs.keys.toSet()
+                    showPreparations()
                 }
             }
         }
         downloadJobs[item.id] = job
-        mutableDownloadPreparations.value = downloadJobs.keys.toSet()
+        preparingItems[item.id] = item
+        showPreparations()
         job.start()
     }
     fun toggleDownloadItem(item: Music) {
@@ -757,13 +790,17 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     }
     fun removeDownloads(item: Music) {
         downloadJobs.remove(item.id)?.cancel()
-        mutableDownloadPreparations.value = downloadJobs.keys.toSet()
+        showPreparations()
         if (downloadCollections.value[item.id]?.isComplete == true) DownloadCenter.remove(context, item.id)
         else DownloadCenter.cancel(context, item.id)
     }
+    /** Asks once more for the requests in which songs did not finish. */
+    fun retryDownloads(items: List<Music>) = items.forEach { downloadItem(it, quiet = true) }
+    /** Lets go of one song that did not finish. */
+    fun giveUpDownload(track: Music) = DownloadCenter.giveUp(context, track.id)
     fun removeAllDownloads() {
         val jobs = downloadJobs.values.toList()
-        downloadJobs.clear(); mutableDownloadPreparations.value = emptySet()
+        downloadJobs.clear(); showPreparations()
         jobs.forEach { it.cancel() }
         DownloadCenter.removeAll(context)
     }

@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import `in`.melo.MeloModel
+import `in`.melo.presentation.components.underBar
 import `in`.melo.R
 import `in`.melo.data.Music
 import `in`.melo.data.MusicKind
@@ -109,30 +110,30 @@ fun YouTubeExploreScreen(model: MeloModel, navController: NavHostController, pad
     var optionsFor by remember { mutableStateOf<Music?>(null) }
     BackHandler(enabled = state.selected != null) { model.closeYouTubeExploreCategory() }
     LaunchedEffect(model) { model.refreshYouTubeExplore() }
-    // The title scrolls away with the page rather than staying as a filled bar over
-    // it, leaving only a soft fade under the status bar.
+    // The title and the buttons stay: clear at the top, the page blurred behind them once it scrolls.
     val fixedBar = `in`.melo.ui.theme.isMaterialDesign() || `in`.melo.ui.theme.isBrutalDesign()
+    val barPage = `in`.melo.presentation.components.rememberBarBackdrop()
     val topBarScroll = `in`.melo.presentation.components.rememberScrolledUnder()
     LaunchedEffect(state.selected?.key) { topBarScroll.reset() }
     Scaffold(
         modifier = Modifier.fillMaxSize().then(if (fixedBar) Modifier else Modifier.nestedScroll(topBarScroll.connection)),
         containerColor = `in`.melo.presentation.components.pageBackground(),
         topBar = {
-            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, if (fixedBar) 0 else topBarScroll.offsetPx.toInt()) }) {
-            HomeGradientTopBar(
-                tab = `in`.melo.presentation.navigation.Screen.Search.route,
-                onSettingsClick = { navController.navigateSafely(Screen.Settings.route) },
-                onHistoryClick = { navController.navigateSafely(Screen.History.route) },
-                profileImageUrl = youtubeAccount?.photoUrl,
-                spotifyConnected = discovery.spotifyEnabled,
-                spotifyProfile = spotifyProfile,
-                onProfileClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("account")) },
-                transparentContainer = true,
-                settingsButtonDirect = true,
-                title = stringResource(R.string.explore_title),
-            )
+            val bar: @Composable () -> Unit = {
+                HomeGradientTopBar(
+                    tab = `in`.melo.presentation.navigation.Screen.Search.route,
+                    onSettingsClick = { navController.navigateSafely(Screen.Settings.route) },
+                    onHistoryClick = { navController.navigateSafely(Screen.History.route) },
+                    profileImageUrl = youtubeAccount?.photoUrl,
+                    spotifyConnected = discovery.spotifyEnabled,
+                    spotifyProfile = spotifyProfile,
+                    onProfileClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("account")) },
+                    transparentContainer = true,
+                    settingsButtonDirect = true,
+                    title = stringResource(R.string.explore_title),
+                )
             }
-            if (!fixedBar) `in`.melo.presentation.components.StatusBarFade { topBarScroll.fraction }
+            if (fixedBar) bar() else `in`.melo.presentation.components.StayingBar(topBarScroll, barPage, bar)
         },
     ) { innerPadding ->
         MeloPullToRefreshBox(
@@ -142,7 +143,7 @@ fun YouTubeExploreScreen(model: MeloModel, navController: NavHostController, pad
                 if (selected == null) model.refreshYouTubeExplore(force = true)
                 else model.selectYouTubeExploreCategory(selected)
             },
-            modifier = Modifier.fillMaxSize().background(`in`.melo.presentation.components.pageBackground()),
+            modifier = Modifier.fillMaxSize().background(`in`.melo.presentation.components.pageBackground()).then(if (fixedBar) Modifier else Modifier.underBar(barPage)),
             indicatorTop = innerPadding.calculateTopPadding(),
         ) {
             AnimatedContent(
@@ -469,7 +470,7 @@ private fun ExplorePlaylistTile(item: Music, onClick: () -> Unit, onLongClick: (
     }
 }
 
-private fun exploreFallbackColor(title: String): Color = when ((title.hashCode() and Int.MAX_VALUE) % 8) {
+internal fun exploreFallbackColor(title: String): Color = when ((title.hashCode() and Int.MAX_VALUE) % 8) {
     0 -> Color(0xFFCC6A55)
     1 -> Color(0xFFC07A92)
     2 -> Color(0xFF9C8AC0)

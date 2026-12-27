@@ -260,12 +260,13 @@ internal fun RowScope.BrutalTile(
 
 /** A row of a menu: its icon, then its name. What destroys something is red. */
 @Composable
-internal fun BrutalMenuRow(label: String, icon: @Composable () -> Unit, enabled: Boolean, red: Boolean, onClick: () -> Unit) {
+internal fun BrutalMenuRow(label: String, icon: @Composable () -> Unit, enabled: Boolean, red: Boolean, value: String?, onClick: () -> Unit) {
     BrutalRow(onClick = onClick, enabled = enabled, minHeight = 50.dp, startPadding = 0.dp, endPadding = 14.dp, ruleOver = false) {
         val held = LocalBrutalFill.current == BrutalFill.CHOSEN
         CompositionLocalProvider(LocalContentColor provides if (red && !held && enabled) Brutal.red else LocalContentColor.current) {
             Box(Modifier.padding(start = 12.dp).size(28.dp), contentAlignment = Alignment.Center) { icon() }
             Text(label, Modifier.weight(1f).padding(vertical = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (value != null) Text(value, style = MaterialTheme.typography.bodySmall, maxLines = 1)
         }
     }
 }
@@ -281,9 +282,14 @@ internal fun BrutalActionRow(
     minHeight: Dp = 52.dp,
     /** Why the row can't be used, under its name. */
     reason: String? = null,
+    leads: Boolean = false,
+    /** Given for a row that is a switch. */
+    checked: Boolean? = null,
+    modifier: Modifier = Modifier,
+    role: Role = Role.Button,
     onClick: () -> Unit,
 ) {
-    BrutalRow(onClick = onClick, enabled = enabled, minHeight = minHeight, startPadding = 0.dp, endPadding = 16.dp, ruleOver = false) {
+    BrutalRow(modifier, onClick = onClick, enabled = enabled, role = role, minHeight = minHeight, startPadding = 0.dp, endPadding = 16.dp, ruleOver = false) {
         val held = LocalBrutalFill.current == BrutalFill.CHOSEN
         val ink = if (red && !held) Brutal.red else LocalContentColor.current
         Box(Modifier.padding(start = 12.dp).width(28.dp), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, Modifier.size(22.dp), ink) }
@@ -295,6 +301,8 @@ internal fun BrutalActionRow(
             value, Modifier.widthIn(max = 150.dp), style = MaterialTheme.typography.titleSmall, color = LocalBrutalFill.current.second(),
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
+        if (checked != null) BrutalSwitch(checked, null, enabled = enabled)
+        if (leads) Icon(MeloIcons.KeyboardArrowRight, contentDescription = null, Modifier.size(18.dp))
     }
 }
 

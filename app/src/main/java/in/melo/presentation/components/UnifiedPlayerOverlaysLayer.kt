@@ -230,6 +230,7 @@ internal fun UnifiedPlayerSongInfoLayer(
         val settingsStore = `in`.melo.data.preferences.SettingsStore.get(androidx.compose.ui.platform.LocalContext.current)
         val settings by settingsStore.settings.collectAsStateWithLifecycle()
         val speed = rememberSpeedOf(liveSong)
+        val lyricsOffset by playerViewModel.lyricsSyncOffset.collectAsStateWithLifecycle()
         val speedHold = rememberSpeedHold()
         MaterialTheme(
             colorScheme = albumColorScheme,
@@ -287,6 +288,7 @@ internal fun UnifiedPlayerSongInfoLayer(
                 speedValue = if (speedHold == null) speedLabel(speed) else null,
                 speedOff = speedHoldReason(speedHold),
                 onAudioEffects = { showAudioEffects = true },
+                lyricsOffsetMillis = lyricsOffset,
                 lyricsOffsetPage = if (playing.currentSong?.id == liveSong.id) ({
                     val offset by playerViewModel.lyricsSyncOffset.collectAsStateWithLifecycle()
                     val onScreen by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()

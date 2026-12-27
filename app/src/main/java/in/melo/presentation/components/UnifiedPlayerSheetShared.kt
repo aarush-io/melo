@@ -112,7 +112,7 @@ internal fun MiniPlayerContentInternal(
         return
     }
     // The slim bar above the tabs: artwork, title over artist, then the transport as
-    // plain glyphs on the neutral bar material (no tinted circles), as Apple Music's is.
+    // plain glyphs on the neutral bar material (no tinted circles).
     val hapticFeedback = LocalHapticFeedback.current
     val rhythm = `in`.melo.presentation.utils.rememberHaptics()
     val controlsEnabled = !isCastConnecting

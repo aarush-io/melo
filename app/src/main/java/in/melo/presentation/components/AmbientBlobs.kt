@@ -263,8 +263,7 @@ private const val AMBIENT_TOUCH_HOLD_MS = 1_500L
 /**
  * How far a page has scrolled, read from the scrolls inside it: [offsetPx] is that distance
  * (zero or less, as a header's translation), [fraction] goes from 0 at the top to 1 a little
- * way down. A page's header rides up with it by [offsetPx] instead of sitting
- * over the content as a filled bar.
+ * way down: what a bar over the page shows behind itself.
  */
 class ScrolledUnder internal constructor(private val fullAfterPx: Float, initialOffsetPx: Float = 0f) {
     private var offset by mutableFloatStateOf(initialOffsetPx)
@@ -287,7 +286,7 @@ class ScrolledUnder internal constructor(private val fullAfterPx: Float, initial
 
 /**
  * Kept with the page's saved state, like its scroll position, so a page come back to from one
- * opened over it keeps its header where the scroll left it rather than over the content.
+ * opened over it keeps its bar as the scroll left it.
  */
 @Composable
 fun rememberScrolledUnder(): ScrolledUnder {
@@ -296,32 +295,6 @@ fun rememberScrolledUnder(): ScrolledUnder {
         px,
         saver = androidx.compose.runtime.saveable.Saver(save = { it.offsetPx }, restore = { ScrolledUnder(px, it) }),
     ) { ScrolledUnder(px) }
-}
-
-/**
- * The soft fade along the top of a page once it scrolls: the page colour under
- * the status bar easing to nothing a little below it, so content leaving the top doesn't run
- * hard into the clock. It is a fade, not a bar, so the colour background still shows through.
- */
-@Composable
-fun StatusBarFade(shown: () -> Float) {
-    val color = androidx.compose.material3.MaterialTheme.colorScheme.background
-    val inset = androidx.compose.foundation.layout.WindowInsets.statusBars
-        .asPaddingValues().calculateTopPadding()
-    val brush = remember(color) {
-        Brush.verticalGradient(
-            colorStops = Array(8) { i ->
-                val t = i / 7f
-                t to color.copy(alpha = 0.85f * (1f - t) * (1f - t))
-            },
-        )
-    }
-    androidx.compose.foundation.layout.Box(
-        Modifier
-            .fillMaxWidth()
-            .height(inset + 28.dp)
-            .drawBehind { val a = shown(); if (a > 0f) drawRect(brush, alpha = a) },
-    )
 }
 
 /**

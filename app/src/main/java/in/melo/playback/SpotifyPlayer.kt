@@ -161,8 +161,8 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
     private var queue: List<Music> = emptyList()
     private var queueChanged = true
     /**
-     * The player holds a window of the context around the current track, as Spotify's own player
-     * does: a few thousand media items would make every timeline change slow to copy between the
+     * The player holds a window of the context around the current
+     * track: a few thousand media items would make every timeline change slow to copy between the
      * controller and the session. The rest of the context waits here and is added as playback moves.
      */
     private var before: List<Music> = emptyList()
@@ -259,7 +259,7 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
         val (shown, earlier, later) = window(tracks, start)
         before = earlier; after = later
         queueChanged = true
-        // As in Spotify, the tracks the user queued survive a new context and play right after its first track.
+        // The tracks the user queued survive a new context and play right after its first track.
         val queued = userQueue(player)
         val first = start - windowStart(start)
         val items = shown.map(::mediaItem).toMutableList().apply { addAll(first + 1, queued.map { mediaItem(it, queued = true) }) }

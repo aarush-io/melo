@@ -8,6 +8,14 @@
  */
 package `in`.melo.presentation.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.compositeOver
+import `in`.melo.presentation.screens.foldedBar
+import `in`.melo.ui.glass.backdrop.backdrops.layerBackdrop
 import `in`.melo.presentation.brutal.brutalSheet
 import `in`.melo.ui.theme.brutalSurface
 import `in`.melo.ui.theme.brutalSurfaceFlat
@@ -157,19 +165,19 @@ fun Modifier.meloPageGlass(shape: Shape): Modifier = composed {
 /**
  * Every pushed page's frame (Settings and its pages, History, the audio cache, a show):
  * [pageBackground] under it, so the colour background shows through as it does on the tabs,
- * and [topBar] riding up with the content as it scrolls, with the soft fade under the status
- * bar rather than a filled bar. Give the bar [meloPageBarColors].
+ * and [topBar] staying where it is: clear at the top, with the page blurred behind it once the
+ * page scrolls. Give the bar [meloPageBarColors].
  */
 @Composable
 fun MeloPageScaffold(
     topBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    /** False keeps the bar in place while the page scrolls, for a page with something held under it. */
-    barScrollsAway: Boolean = true,
+    /** False for a page with something held under its bar: nothing passes under it, and Google's title stays small. */
+    scrollsUnderBar: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     if (`in`.melo.ui.theme.isMaterialDesign()) {
-        `in`.melo.presentation.material.GooglePageScaffold(topBar, modifier, collapsing = barScrollsAway, content = content)
+        `in`.melo.presentation.material.GooglePageScaffold(topBar, modifier, collapsing = scrollsUnderBar, content = content)
         return
     }
     if (`in`.melo.ui.theme.isBrutalDesign()) {
@@ -178,16 +186,59 @@ fun MeloPageScaffold(
         return
     }
     val scrolled = rememberScrolledUnder()
+    val page = rememberBarBackdrop()
     Scaffold(
-        modifier = modifier.fillMaxSize().then(if (barScrollsAway) Modifier.nestedScroll(scrolled.connection) else Modifier),
+        modifier = modifier.fillMaxSize().then(if (scrollsUnderBar) Modifier.nestedScroll(scrolled.connection) else Modifier),
         containerColor = pageBackground(),
-        topBar = {
-            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, scrolled.offsetPx.toInt()) }) { topBar() }
-            StatusBarFade { scrolled.fraction }
-        },
-        content = content,
-    )
+        topBar = { StayingBar(scrolled, page, topBar) },
+    ) { inner -> Box(Modifier.fillMaxSize().underBar(page)) { content(inner) } }
 }
+
+/** The page recorded for a [StayingBar] to blur, or null where nothing is blurred. */
+@Composable
+internal fun rememberBarBackdrop(): `in`.melo.ui.glass.backdrop.backdrops.LayerBackdrop? =
+    `in`.melo.presentation.screens.rememberPageBackdrop(blurAllowed = !`in`.melo.ui.glass.LocalMeloSurface.current.blurOff)
+
+/** Marks the page that passes under a [StayingBar]. */
+internal fun Modifier.underBar(page: `in`.melo.ui.glass.backdrop.backdrops.LayerBackdrop?): Modifier =
+    if (page == null) this else layerBackdrop(page)
+
+/**
+ * A page's bar that stays while the page scrolls under it: nothing behind it at the top, then the
+ * page blurred up to the clock. Melo's is washed in the colour background's light; Apple's is plain,
+ * over a thin line.
+ */
+@Composable
+internal fun StayingBar(
+    scrolled: ScrolledUnder,
+    page: `in`.melo.ui.glass.backdrop.backdrops.LayerBackdrop?,
+    bar: @Composable () -> Unit,
+) {
+    Box {
+        BarGlass(scrolled, page, Modifier.matchParentSize())
+        bar()
+    }
+}
+
+@Composable
+private fun BarGlass(scrolled: ScrolledUnder, page: `in`.melo.ui.glass.backdrop.backdrops.LayerBackdrop?, modifier: Modifier) {
+    val shown = scrolled.fraction
+    if (shown <= 0f) return
+    val colors = MaterialTheme.colorScheme
+    val apple = `in`.melo.ui.theme.isAppleDesign()
+    val light = LocalAmbientAccent.current.takeUnless { apple }
+    val fill = light?.copy(alpha = BarLight)?.compositeOver(colors.background) ?: colors.background
+    Box(modifier) {
+        Box(Modifier.fillMaxSize().foldedBar(page, fill, shown))
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(MeloLayout.Hairline)
+                .background(colors.separator.copy(alpha = colors.separator.alpha * shown * if (apple) 1f else 0.5f)),
+        )
+    }
+}
+
+/** How much of the colour background's light the bar takes on. */
+private const val BarLight = 0.12f
 
 /** A see-through top bar for [MeloPageScaffold], also once content has scrolled under it. */
 @OptIn(ExperimentalMaterial3Api::class)

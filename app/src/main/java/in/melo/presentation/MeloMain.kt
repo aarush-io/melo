@@ -195,7 +195,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     var isSearchBarActive by remember { mutableStateOf(false) }
     val routesWithHiddenNavigationBar = remember {
         setOf(Screen.Settings.route, Screen.Equalizer.route, Screen.SettingsCategory.route, Screen.AudioCache.route, Screen.DownloadedSongs.route, Screen.PlaylistDetail.route, Screen.AlbumDetail.route,
-            Screen.ArtistDetail.route, Screen.ArtistReleases.route, Screen.PodcastDetail.route, Screen.Convert.route, Screen.GoogleSignIn.route, Screen.DiscordLogin.route)
+            Screen.ArtistDetail.route, Screen.ArtistReleases.route, Screen.RecentSearches.route, Screen.PodcastDetail.route, Screen.Convert.route, Screen.GoogleSignIn.route, Screen.DiscordLogin.route)
     }
     val shouldHideNavigationBar by remember(currentRoute, isSearchBarActive) {
         derivedStateOf {
@@ -712,6 +712,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 // Above the bar and the mini player, or at the foot of the open player.
                 .padding(bottom = if (playerOpen) systemNavBarInset else miniPlayerMarginAt(0f) + if (hasMiniPlayer) MiniPlayerHeight else 0.dp)
             `in`.melo.presentation.components.HiddenArtistNotice(playerViewModel, noticePlace)
+            `in`.melo.presentation.components.ClearedSearchesNotice(playerViewModel, noticePlace)
             `in`.melo.presentation.components.MusicFolderNotice(
                 onShow = {
                     playerViewModel.collapsePlayerSheet()

@@ -96,7 +96,7 @@ object YouTubeMusic {
 
     // Catalogue ----------------------------------------------------------------------------------
 
-    /** Songs first, then official uploads of artists the songs already show, as YouTube Music does. */
+    /** Songs first, then official uploads of artists the songs already show. */
     fun search(query: String): YouTubePage {
         val songs = musicRequest("search", JSONObject().put("query", query).put("params", SONGS_FILTER))
         val videos = runCatching { musicRequest("search", JSONObject().put("query", query).put("params", VIDEOS_FILTER)) }.getOrNull()

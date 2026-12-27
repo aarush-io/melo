@@ -31,13 +31,26 @@ private const val NoticeMillis = 10_000L
 @Composable
 internal fun HiddenArtistNotice(playerViewModel: PlayerViewModel, modifier: Modifier = Modifier) {
     val notice by playerViewModel.hiddenNotice.collectAsStateWithLifecycle()
-    val host = remember { SnackbarHostState() }
     val message = notice?.let { stringResource(R.string.artist_hidden_message, it.artist.name) }
+    UndoNotice(notice, message.orEmpty(), playerViewModel::undoHideArtist, playerViewModel::endHiddenNotice, modifier)
+}
+
+/** Says that the old searches were cleared, with Undo. */
+@Composable
+internal fun ClearedSearchesNotice(playerViewModel: PlayerViewModel, modifier: Modifier = Modifier) {
+    val cleared by playerViewModel.clearedSearches.collectAsStateWithLifecycle()
+    UndoNotice(cleared, stringResource(R.string.search_cleared), playerViewModel::undoClearSearches, playerViewModel::endClearedSearches, modifier)
+}
+
+/** One line with Undo while [notice] is there; [onEnd] when it leaves without it. */
+@Composable
+private fun <T : Any> UndoNotice(notice: T?, message: String, onUndo: (T) -> Unit, onEnd: (T) -> Unit, modifier: Modifier) {
+    val host = remember { SnackbarHostState() }
     val undo = stringResource(R.string.common_undo)
     LaunchedEffect(notice) {
         val shown = notice ?: return@LaunchedEffect
-        val result = host.showSnackbar(message.orEmpty(), undo, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed) playerViewModel.undoHideArtist(shown) else playerViewModel.endHiddenNotice(shown)
+        val result = host.showSnackbar(message, undo, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) onUndo(shown) else onEnd(shown)
     }
     SnackbarHost(host, modifier) { data ->
         if (isBrutalDesign()) BrutalUndoBar(data.visuals.message, data::performAction, data::dismiss, NoticeMillis, wraps = true)

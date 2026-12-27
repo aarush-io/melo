@@ -209,6 +209,8 @@ internal fun BrutalArtworkRow(
     /** Beside the name: a folder, or where the item comes from. */
     badge: (@Composable () -> Unit)? = null,
     subtitleLines: Int = 1,
+    /** Before the second line, such as a tick. */
+    mark: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val compact = LocalCompactLists.current
@@ -238,10 +240,13 @@ internal fun BrutalArtworkRow(
                 )
                 badge?.invoke()
             }
-            if (subtitle.isNotBlank()) Text(
-                subtitle, style = MaterialTheme.typography.bodySmall, color = LocalBrutalFill.current.second(),
-                maxLines = subtitleLines, overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                mark?.invoke()
+                Text(
+                    subtitle, style = MaterialTheme.typography.bodySmall, color = LocalBrutalFill.current.second(),
+                    maxLines = subtitleLines, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (picked != null) BrutalCheck(picked, number = selectionIndex) else trailing?.invoke()
     }

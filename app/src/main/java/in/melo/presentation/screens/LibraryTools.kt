@@ -180,6 +180,9 @@ internal class LibraryMoreActions(
     val onRefreshYouTube: (() -> Unit)?,
     val onRescan: (() -> Unit)?,
     val onRefreshAll: () -> Unit,
+    /** Where downloads are sorted by size and removed, and what they take now. */
+    val onStorage: (() -> Unit)?,
+    val stored: String?,
     val onSettings: () -> Unit,
 )
 
@@ -188,18 +191,19 @@ internal fun LibraryMoreMenu(expanded: Boolean, actions: LibraryMoreActions, onD
     MeloMenu(expanded = expanded, onDismiss = onDismiss) {
         fun run(action: () -> Unit): () -> Unit = { onDismiss(); action() }
         @Composable
-        fun item(label: Int, icon: ImageVector, action: (() -> Unit)?) {
-            if (action != null) MeloMenuItem(stringResource(label), { Icon(icon, null) }, onClick = run(action))
+        fun item(label: Int, icon: ImageVector, action: (() -> Unit)?, value: String? = null) {
+            if (action != null) MeloMenuItem(stringResource(label), { Icon(icon, null) }, value = value, onClick = run(action))
         }
         item(R.string.library_select, MeloIcons.DoneAll, actions.onSelect)
         item(R.string.library_new_folder_playlist, MeloIcons.Folder, actions.onNewFolderPlaylist)
         item(R.string.playlist_import, MeloIcons.Link, actions.onImport)
         if (actions.onSelect != null || actions.onNewFolderPlaylist != null || actions.onImport != null) MeloMenuDivider()
+        item(R.string.library_refresh_all, MeloIcons.Refresh, actions.onRefreshAll)
         item(R.string.library_refresh_spotify, MeloIcons.Refresh, actions.onRefreshSpotify)
         item(R.string.library_refresh_youtube, MeloIcons.Refresh, actions.onRefreshYouTube)
         item(R.string.library_rescan, MeloIcons.Folder, actions.onRescan)
-        item(R.string.library_refresh_all, MeloIcons.Refresh, actions.onRefreshAll)
         MeloMenuDivider()
+        item(R.string.library_manage_storage, MeloIcons.Storage, actions.onStorage, actions.stored)
         item(R.string.library_settings_entry, MeloIcons.Settings, actions.onSettings)
     }
 }

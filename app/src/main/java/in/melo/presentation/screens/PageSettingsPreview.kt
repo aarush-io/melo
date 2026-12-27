@@ -177,7 +177,7 @@ private fun PreviewPage(
 ) {
     val title = stringResource(if (body == PagePreviewBody.HOME) R.string.nav_bar_home else R.string.nav_bar_library)
     MeloPageScaffold(
-        barScrollsAway = false,
+        scrollsUnderBar = false,
         topBar = {
             MeloTopBar(title = { Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = MeloLayout.Space2)) })
         },

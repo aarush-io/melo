@@ -52,6 +52,8 @@ internal fun GoogleArtworkRow(
     /** Beside the name: a folder, or where the item comes from. */
     badge: (@Composable () -> Unit)? = null,
     subtitleLines: Int = 1,
+    /** Before the second line, such as a tick. */
+    mark: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val compact = LocalCompactLists.current
@@ -89,10 +91,13 @@ internal fun GoogleArtworkRow(
                 )
                 badge?.invoke()
             }
-            if (subtitle.isNotBlank()) Text(
-                subtitle, style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                color = googleSupportingColor(selected), maxLines = subtitleLines, overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                mark?.invoke()
+                Text(
+                    subtitle, style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                    color = googleSupportingColor(selected), maxLines = subtitleLines, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         trailing?.invoke()
     }

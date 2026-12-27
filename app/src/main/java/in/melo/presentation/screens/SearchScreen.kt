@@ -96,6 +96,7 @@ import `in`.melo.presentation.components.resolveMainScreenBottomGradientHeight
 import `in`.melo.presentation.components.subcomps.EnhancedSongListItem
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.navigation.openMusic
+import `in`.melo.presentation.navigation.navigateSafely
 import `in`.melo.presentation.navigation.navigateToTopLevelSafely
 import kotlinx.coroutines.flow.distinctUntilChanged
 import `in`.melo.presentation.components.MeloSpinner
@@ -103,7 +104,7 @@ import `in`.melo.presentation.components.MeloSpinner
 /** How many of each kind the All tab shows; its section title opens the tab with the rest. */
 private const val ALL_SECTION_SIZE = 5
 
-/** Moods and genres shown under Google's recent searches; the rest are on Explore. */
+/** Moods and genres shown under Google's and Neo-Brutalism's old searches; the rest are on Explore. */
 private const val BROWSE_TILES = 12
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
@@ -288,43 +289,38 @@ fun SearchScreen(
                 }
             }
 
-            Column(Modifier.fillMaxSize().padding(horizontal = if (google || brutal) 0.dp else 16.dp)) {
+            // The page before a search runs its rows from edge to edge, as the lists of other pages do.
+            Column(Modifier.fillMaxSize().padding(horizontal = if (google || brutal || searchQuery.isBlank()) 0.dp else 16.dp)) {
                 if (searchQuery.isBlank()) {
-                    if (google || brutal) {
-                        val explore by model.youTubeExplore.collectAsStateWithLifecycle()
-                        LaunchedEffect(model) { model.refreshYouTubeExplore() }
-                        val openExplore = { navController.navigateToTopLevelSafely(`in`.melo.presentation.navigation.Screen.Explore.route) }
-                        val browse = remember(explore.sections) {
-                            explore.sections.flatMap { it.categories }.distinctBy { it.key }.take(BROWSE_TILES)
-                        }
-                        if (brutal) `in`.melo.presentation.brutal.BrutalSearchIdle(
-                            history = visibleHistory,
-                            browse = browse,
-                            onOpen = playFromHistory,
-                            onDelete = ui::forgetSearch,
-                            onClearAll = ui::clearSearchHistory,
-                            onBrowse = { category -> model.selectYouTubeExploreCategory(category); openExplore() },
-                            onBrowseAll = { openExplore() },
-                            bottomPadding = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp,
-                        ) else `in`.melo.presentation.material.GoogleSearchIdle(
-                            history = visibleHistory,
-                            browse = browse,
-                            onOpen = playFromHistory,
-                            onDelete = ui::forgetSearch,
-                            onClearAll = ui::clearSearchHistory,
-                            onBrowse = { category -> model.selectYouTubeExploreCategory(category); openExplore() },
-                            onBrowseAll = { openExplore() },
-                            bottomPadding = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp,
-                        )
-                    } else if (visibleHistory.isNotEmpty()) {
-                        SearchResultHistoryList(
-                            items = visibleHistory,
-                            onOpen = playFromHistory,
-                            onDelete = ui::forgetSearch,
-                            onClearAll = ui::clearSearchHistory,
-                            bottomPadding = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp,
-                        )
+                    val explore by model.youTubeExplore.collectAsStateWithLifecycle()
+                    val online by model.online.collectAsStateWithLifecycle()
+                    var asked by remember { mutableStateOf(false) }
+                    LaunchedEffect(model, online) { model.refreshYouTubeExplore(); asked = true }
+                    val moods = moodsState(explore, online, asked)
+                    val openExplore = { navController.navigateToTopLevelSafely(`in`.melo.presentation.navigation.Screen.Explore.route) }
+                    val openMood: (`in`.melo.data.YouTubeExploreCategory) -> Unit = { category -> model.selectYouTubeExploreCategory(category); openExplore() }
+                    val seeAll = { navController.navigateSafely(`in`.melo.presentation.navigation.Screen.RecentSearches.route) }
+                    val retry = { model.refreshYouTubeExplore(force = true) }
+                    val idleBottom = paddingValues.calculateBottomPadding() + MiniPlayerHeight + 24.dp
+                    val browse = remember(explore.sections) {
+                        explore.sections.flatMap { it.categories }.distinctBy { it.key }.take(BROWSE_TILES)
                     }
+                    if (brutal) `in`.melo.presentation.brutal.BrutalSearchIdle(
+                        history = visibleHistory, browse = browse, moods = moods,
+                        onOpen = playFromHistory, onDelete = ui::forgetSearch, onSeeAll = { seeAll() }, onClearAll = { ui.clearSearchHistory() },
+                        onBrowse = openMood, onBrowseAll = { openExplore() },
+                        unavailable = { MoodsUnavailable(online, explore.error, retry) }, bottomPadding = idleBottom,
+                    ) else if (google) `in`.melo.presentation.material.GoogleSearchIdle(
+                        history = visibleHistory, browse = browse, moods = moods,
+                        onOpen = playFromHistory, onDelete = ui::forgetSearch, onSeeAll = { seeAll() }, onClearAll = { ui.clearSearchHistory() },
+                        onBrowse = openMood, onBrowseAll = { openExplore() },
+                        unavailable = { MoodsUnavailable(online, explore.error, retry) }, bottomPadding = idleBottom,
+                    ) else SearchIdle(
+                        history = visibleHistory, explore = explore, online = online, state = moods,
+                        onOpen = playFromHistory, onDelete = ui::forgetSearch, onSeeAll = { seeAll() }, onClearAll = { ui.clearSearchHistory() },
+                        onMood = openMood, onMoodVisible = model::loadYouTubeExploreArtwork, onAllMoods = { openExplore() },
+                        onRetry = retry, bottomPadding = idleBottom,
+                    )
                 } else {
                     // All is the default; this optional row offers quick source switching.
                     if (showSources && !brutal) androidx.compose.foundation.layout.BoxWithConstraints(

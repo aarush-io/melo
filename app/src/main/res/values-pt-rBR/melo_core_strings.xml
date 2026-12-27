@@ -133,7 +133,6 @@
     <string name="home_dial_tile_style_glass">Vidro</string>
     <string name="home_dial_new_release_tags">Marcar novos lançamentos</string>
     <string name="home_dial_reorder">Organizar itens</string>
-    <string name="home_dial_reorder_pins">Reordenar itens fixados</string>
     <string name="home_dial_reorder_hint">Arraste os itens para alterar a ordem. Fixe favoritos para mantê-los no início do Acesso rápido.</string>
     <string name="home_dial_no_items">Ainda não há itens disponíveis para organizar.</string>
     <string name="explore_title">Explorar</string>
@@ -275,9 +274,6 @@
     <string name="download_waiting_network">Aguardando conexão</string>
     <string name="download_retry_needed">Tentar novamente downloads incompletos</string>
     <string name="home_downloads">Baixadas neste dispositivo</string>
-    <string name="downloads_singles">Faixas baixadas individualmente</string>
-    <string name="downloads_playlists">Playlists baixadas</string>
-    <string name="downloads_albums">Álbuns baixados</string>
     <string name="download_progress">Baixando… %1$d %%</string>
     <string name="download_preparing">Preparando download…</string>
     <string name="track_download_complete">%1$s: baixada</string>
@@ -335,7 +331,6 @@
     <string name="playlist_add_failed">Não foi possível adicionar a faixa.</string>
     <string name="playlist_add_tracks_to">Adicionar a “%1$s”</string>
     <string name="playlist_add_tracks">Adicionar faixas</string>
-    <string name="playlist_export_csv_short">Exportar CSV</string>
     <string name="detail_more_actions">Mais ações</string>
     <string name="detail_share">Compartilhar</string>
     <string name="detail_edit">Editar</string>
@@ -491,8 +486,6 @@
     <string name="addons_add_one_first">Adicione um complemento primeiro</string>
     <string name="addons_lossless_upgrade">Atualizar para sem perdas durante a reprodução</string>
     <string name="addons_lossless_upgrade_subtitle">Troca uma faixa tocando do YouTube Music pela cópia sem perdas da mesma gravação de um complemento, ou pelos 320 kbps do JioSaavn quando for claramente melhor</string>
-    <string name="upgrade_quality">Melhorar qualidade</string>
-    <string name="upgrade_searching">Procurando sem perdas…</string>
     <string name="addons_direct_stream_footer">Uma faixa que nenhum complemento possui, ou uma já baixada, continua tocando pelo YouTube Music. Se o stream de um complemento falhar, a reprodução continua pelo YouTube Music. A melhoria alterna apenas para uma cópia com a mesma duração que reproduza, com uma breve pausa no áudio.</string>
     <string name="addons_tolerance">Tolerância de duração</string>
     <string name="addons_tolerance_value">%1$d s</string>
@@ -714,7 +707,6 @@
     <string name="settings_preferred_canvas_subtitle">De quem é o clipe que toca quando os dois têm um. O outro ainda é usado quando a sua escolha não tem</string>
     <string name="canvas_source_apple">Apple Music</string>
     <string name="canvas_source_spotify">Spotify</string>
-    <string name="player_canvas_source">Canvas: %1$s</string>
     <string name="settings_fold_mini_player_title">Recolher na barra de abas</string>
     <string name="settings_fold_mini_player_subtitle">Ao rolar para baixo, a barra de abas se recolhe para a página em que você está e o miniplayer se encaixa ao lado</string>
     <string name="settings_side_player_title">Player ao lado das páginas</string>
@@ -753,12 +745,9 @@
     <string name="song_menu_dislike_removed">Marcação removida</string>
     <string name="song_menu_info">Informações da música</string>
     <string name="song_menu_audio_effects">Efeitos de áudio</string>
-    <string name="song_menu_lyrics_offset">Ajuste da letra</string>
-    <string name="song_menu_fixes">Correções da música</string>
     <string name="song_menu_fixes_reset_lyrics">Redefinir letra</string>
     <string name="song_menu_tile_artist">Artista</string>
     <string name="song_menu_tile_album">Álbum</string>
-    <string name="song_menu_tile_like">Curtir</string>
     <string name="song_info_release_date">Data de lançamento</string>
     <string name="song_info_views">Visualizações</string>
     <string name="song_info_likes">Curtidas</string>
@@ -766,7 +755,6 @@
     <string name="song_info_unavailable">Indisponível</string>
     <string name="song_info_error">Não foi possível carregar alguns detalhes.</string>
     <string name="song_info_retry">Tentar novamente</string>
-    <string name="song_menu_tile_unlike">Descurtir</string>
     <string name="menu_add_to_playlist">Adicionar à playlist</string>
     <string name="menu_start_radio">Iniciar rádio</string>
     <string name="menu_add_speed_dial">Adicionar ao Acesso rápido</string>

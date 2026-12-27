@@ -46,8 +46,12 @@ import `in`.melo.presentation.components.RowSlot
 import `in`.melo.presentation.components.SourceBadge
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.navigation.Screen
-import `in`.melo.presentation.screens.searchHistoryLine
-import `in`.melo.presentation.screens.searchHistorySource
+import `in`.melo.presentation.screens.HeadingLink
+import `in`.melo.presentation.screens.LookSearchRow
+import `in`.melo.presentation.screens.MoodsPlaceholder
+import `in`.melo.presentation.screens.MoodsState
+import `in`.melo.presentation.screens.RECENT_SEARCHES_SHOWN
+import `in`.melo.presentation.screens.RecentsHeadingEnd
 import `in`.melo.ui.theme.BrutalNames
 import `in`.melo.ui.theme.BrutalTokens
 
@@ -76,35 +80,41 @@ internal fun BrutalSearchBand(
 internal fun BrutalSearchIdle(
     history: List<Music>,
     browse: List<YouTubeExploreCategory>,
+    moods: MoodsState,
     onOpen: (Music) -> Unit,
     onDelete: (Music) -> Unit,
+    onSeeAll: () -> Unit,
     onClearAll: () -> Unit,
     onBrowse: (YouTubeExploreCategory) -> Unit,
     onBrowseAll: () -> Unit,
+    /** Shown in the moods' place when they can't be read. */
+    unavailable: @Composable () -> Unit,
     bottomPadding: Dp,
 ) {
+    val shown = history.take(RECENT_SEARCHES_SHOWN)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 10.dp, bottom = bottomPadding)) {
         if (history.isNotEmpty()) {
             item(key = "history_title") {
-                BrutalHeading(stringResource(R.string.search_recent_searches), contentPadding = PaddingValues(start = Brutal.Edge, end = 4.dp)) {
-                    BrutalTextKey(stringResource(R.string.search_action_clear_all), onClearAll, color = Brutal.ink)
+                BrutalHeading(stringResource(R.string.search_recent), contentPadding = PaddingValues(start = Brutal.Edge, end = 4.dp)) {
+                    RecentsHeadingEnd(history.size, onSeeAll, onClearAll)
                 }
             }
-            itemsIndexed(history, key = { _, item -> "history_${item.kind}_${item.id}" }, contentType = { _, _ -> "search_history" }) { index, item ->
-                RowSlot(index, history.size) {
-                    val source = searchHistorySource(item).takeIf { LocalSourceBadges.current }
-                    BrutalArtworkRow(
-                        title = item.title, subtitle = searchHistoryLine(item), image = item.imageUrl, onClick = { onOpen(item) },
-                        round = item.kind == MusicKind.Artist, badge = source?.let { { SourceBadge(it) } },
-                    ) { BareKey(MeloIcons.Close, stringResource(R.string.search_cd_delete_search_history_item), { onDelete(item) }) }
-                }
+            itemsIndexed(shown, key = { _, item -> "history_${item.kind}_${item.id}" }, contentType = { _, _ -> "search_history" }) { index, item ->
+                RowSlot(index, shown.size) { LookSearchRow(item, { onOpen(item) }) { onDelete(item) } }
             }
         }
-        if (browse.isNotEmpty()) {
-            item(key = "browse_title") {
-                BrutalHeading(stringResource(R.string.explore_title), Modifier.padding(top = if (history.isEmpty()) 0.dp else BrutalSectionGap), onOpen = onBrowseAll)
+        item(key = "browse_title") {
+            BrutalHeading(
+                stringResource(R.string.explore_title), Modifier.padding(top = if (shown.isEmpty()) 0.dp else BrutalSectionGap),
+                contentPadding = PaddingValues(start = Brutal.Edge, end = 4.dp),
+            ) { if (moods == MoodsState.READY) HeadingLink(stringResource(R.string.search_all_moods), onBrowseAll) }
+        }
+        item(key = "browse") {
+            when (moods) {
+                MoodsState.READY -> BrutalWords(browse, { it.title }, onBrowse, Modifier.padding(top = BrutalHeadingGap, bottom = BrutalTokens.Shadow), height = 66.dp)
+                MoodsState.LOADING -> MoodsPlaceholder(66.dp)
+                MoodsState.UNAVAILABLE -> unavailable()
             }
-            item(key = "browse") { BrutalWords(browse, { it.title }, onBrowse, Modifier.padding(top = BrutalHeadingGap, bottom = BrutalTokens.Shadow), height = 66.dp) }
         }
     }
 }

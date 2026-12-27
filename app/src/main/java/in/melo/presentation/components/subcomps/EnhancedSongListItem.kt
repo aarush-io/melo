@@ -194,7 +194,7 @@ fun EnhancedSongListItem(
     }
 
     val animatedCornerRadius = if (compact) 10.dp else 12.dp
-    // Row artwork is small, so it takes the small artwork corner, as Apple Music's lists do.
+    // Row artwork is small, so it takes the small artwork corner.
     val animatedAlbumCornerRadius = `in`.melo.ui.theme.MeloLayout.CornerSmall
     val selectionScale = lerpFloat(1f, 0.98f, selectionScaleProgress)
     val selectionBorderWidth = lerpDp(0.dp, 1.5.dp, selectionVisualProgress)
@@ -214,7 +214,7 @@ fun EnhancedSongListItem(
     val colors = MaterialTheme.colorScheme
     val baseContainerColor = containerColorOverride ?: Color.Transparent
     // The playing row is not filled in: it is marked by bars over its artwork and a
-    // heavier title, as in Apple Music. A selected row takes a quiet pressed fill.
+    // heavier title. A selected row takes a quiet pressed fill.
     // Neo-Brutalism does fill it: the playing row is a yellow card outlined in ink (other rows stay
     // plain, so a long list doesn't turn into a wall of boxes).
     val brutal = `in`.melo.ui.theme.isBrutalDesign()
@@ -486,7 +486,7 @@ fun EnhancedSongListItem(
                 }
 
                 if (showTrailingAction) {
-                    // A bare "more" glyph hanging into the row's end padding, as Apple's lists draw it.
+                    // A bare "more" glyph hanging into the row's end padding.
                     `in`.melo.presentation.components.MeloRowIconButton(
                         onClick = { onMoreOptionsClick(song) },
                         modifier = Modifier

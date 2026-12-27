@@ -8,6 +8,9 @@
  */
 package `in`.melo.presentation.screens
 
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.semantics.contentDescription
 import `in`.melo.presentation.components.barInset
 import `in`.melo.sharedui.adaptive.readableWidth
 import `in`.melo.presentation.components.MeloTopBar
@@ -133,6 +136,7 @@ internal fun SettingsScaffold(
     pinned: (@Composable () -> Unit)? = null,
     /** Neo-Brutalism: what stands in the page's band under its title. */
     below: (@Composable ColumnScope.() -> Unit)? = null,
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // In a search every page lays out on the settings page itself, under its title, with only what matched.
@@ -150,7 +154,7 @@ internal fun SettingsScaffold(
     }
     `in`.melo.presentation.components.MeloPageScaffold(
         // A preview held under the bar keeps its place, so the bar does too.
-        barScrollsAway = pinned == null,
+        scrollsUnderBar = pinned == null,
         topBar = {
             if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.brutal.BrutalPageBand(
                 title,
@@ -179,7 +183,7 @@ internal fun SettingsScaffold(
                 .fillMaxWidth()
                 .weight(1f)
                 .clipToBounds()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 // Room for the mini player and the navigation bar under the last item.
                 .padding(PaddingValues(start = MeloLayout.PageGutter, end = MeloLayout.PageGutter,
                     top = (if (pinned != null) 0.dp else inner.calculateTopPadding()) + if (`in`.melo.ui.theme.isBrutalDesign()) MeloLayout.Space4 else MeloLayout.Space2,
@@ -272,6 +276,80 @@ internal fun SettingsPreviewPane(caption: String, preview: @Composable (Modifier
         )
     }
 }
+
+/**
+ * A page's live preview kept small, beside what it is and a button that hides it, so most of the
+ * page's settings stay in view. Tapped, it shows large over the page.
+ */
+@Composable
+private fun SmallPreviewPane(preview: @Composable (Modifier) -> Unit) {
+    var shown by rememberSaveable { mutableStateOf(true) }
+    var large by rememberSaveable { mutableStateOf(false) }
+    val reducedMotion = `in`.melo.presentation.utils.LocalReducedMotion.current
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    val title: @Composable (Modifier) -> Unit = {
+        Text(stringResource(R.string.settings_preview_caption), it.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    }
+    val toggle: @Composable () -> Unit = {
+        val spoken = stringResource(if (shown) R.string.settings_preview_hide else R.string.settings_preview_show)
+        MeloButton(
+            stringResource(if (shown) R.string.settings_preview_hide_short else R.string.settings_preview_show_short), { shown = !shown },
+            Modifier.semantics { contentDescription = spoken },
+            icon = if (shown) MeloIcons.KeyboardArrowUp else null,
+            size = `in`.melo.presentation.components.MeloButtonSize.Medium,
+            style = if (`in`.melo.ui.theme.isBrutalDesign()) `in`.melo.presentation.components.MeloButtonStyle.Outlined else `in`.melo.presentation.components.MeloButtonStyle.Tonal,
+        )
+    }
+    Box(
+        Modifier.readableWidth(MeloLayout.SettingsPageMaxWidth)
+            .animateContentSize(if (reducedMotion) snap() else tween(MeloMotion.Standard, easing = MeloMotion.Easing))
+            .padding(horizontal = MeloLayout.PageGutter, vertical = MeloLayout.Space2),
+    ) {
+        if (shown) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val spoken = stringResource(R.string.settings_preview_open)
+            Box(Modifier.previewFrame()) {
+                preview(Modifier.height(minOf(SmallPreviewHeight, screenHeight * PREVIEW_SCREEN_SHARE)))
+                Box(
+                    Modifier.matchParentSize()
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button) { large = true }
+                        .semantics { contentDescription = spoken },
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = MeloLayout.Space4), verticalArrangement = Arrangement.spacedBy(MeloLayout.Space1)) {
+                title(Modifier)
+                Text(stringResource(R.string.settings_preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box(Modifier.padding(top = MeloLayout.Space1)) { toggle() }
+            }
+        } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            title(Modifier.weight(1f))
+            toggle()
+        }
+    }
+    if (large) androidx.compose.ui.window.Dialog(
+        onDismissRequest = { large = false },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val close = stringResource(R.string.common_close)
+        Box(
+            Modifier.fillMaxSize().clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClickLabel = close) { large = false },
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.previewFrame()) { preview(Modifier.height(screenHeight * LARGE_PREVIEW_SHARE)) } }
+    }
+}
+
+/** The edge round a small or an enlarged preview: rounded, or Neo-Brutalism's square ink line. */
+@Composable
+private fun Modifier.previewFrame(): Modifier {
+    if (`in`.melo.ui.theme.isBrutalDesign()) return border(`in`.melo.ui.theme.BrutalTokens.Border, `in`.melo.presentation.brutal.Brutal.ink)
+        .padding(`in`.melo.ui.theme.BrutalTokens.Border).clipToBounds()
+    val shape = RoundedCornerShape(MeloLayout.CornerRow)
+    return clip(shape).border(MeloLayout.Hairline, MaterialTheme.colorScheme.outlineVariant, shape)
+}
+
+private val SmallPreviewHeight = 200.dp
+
+/** The share of the screen's height an enlarged preview takes. */
+private const val LARGE_PREVIEW_SHARE = 0.62f
 
 /** The share of the screen's height a settings preview takes. */
 private const val PREVIEW_SCREEN_SHARE = 0.36f
@@ -468,6 +546,7 @@ fun SettingsCategoryScreen(model: MeloModel, navController: NavHostController, c
         // The ids of the old General, Home and album page settings still open where those rows went.
         "misc", "behavior" -> MiscSettings(model, navController)
         "layout", "home", "pages" -> LayoutSettings(model, navController)
+        SPEED_DIAL_SETTINGS -> LayoutSettings(model, navController, atSpeedDial = true)
         "storage" -> StorageSettings(model, navController)
         "library" -> LibrarySettings(model, navController)
         "car" -> CarSettings(model, navController)
@@ -495,7 +574,7 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
         navController,
         // A page as the theme, style and list settings draw it, kept in view while they are changed.
         pinned = {
-            SettingsPreviewPane(stringResource(R.string.settings_preview_caption)) { modifier ->
+            SmallPreviewPane { modifier ->
                 PageSettingsPreview(model, s, navController, PagePreviewBody.TRACKS, modifier)
             }
         },
@@ -802,9 +881,20 @@ private fun MiscSettings(model: MeloModel, navController: NavHostController) {
     }
 }
 
+/** The Layout page's id when it opens at its Speed Dial settings. */
+internal const val SPEED_DIAL_SETTINGS = "speeddial"
+
 /** Where things sit: the navigation bar and its tabs, Speed Dial and Home, and the bar on album and playlist pages. */
 @Composable
-private fun LayoutSettings(model: MeloModel, navController: NavHostController) {
+private fun LayoutSettings(model: MeloModel, navController: NavHostController, atSpeedDial: Boolean = false) {
+    val scroll = rememberScrollState()
+    // Opened from Home's menu, the page starts at Speed Dial; come back to later, it stays where it was left.
+    var goTo by rememberSaveable { mutableStateOf(atSpeedDial) }
+    var speedDialTop by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(speedDialTop) {
+        val top = speedDialTop ?: return@LaunchedEffect
+        if (goTo) { scroll.scrollTo(top); goTo = false }
+    }
     val s by model.ui.settings.collectAsStateWithLifecycle()
     val update = model.ui::updateSettings
     val tabNames = mapOf(
@@ -817,9 +907,10 @@ private fun LayoutSettings(model: MeloModel, navController: NavHostController) {
     SettingsScaffold(
         stringResource(R.string.settings_category_layout_title),
         navController,
+        scroll = scroll,
         // Home's Speed Dial and the tab bar as these settings lay them out, kept in view while they are changed.
         pinned = {
-            SettingsPreviewPane(stringResource(R.string.settings_preview_caption)) { modifier ->
+            SmallPreviewPane { modifier ->
                 PageSettingsPreview(model, s, navController, PagePreviewBody.HOME, modifier)
             }
         },
@@ -875,7 +966,7 @@ private fun LayoutSettings(model: MeloModel, navController: NavHostController) {
             SwitchSettingItem(stringResource(R.string.nav_bar_podcasts), stringResource(R.string.settings_podcasts_subtitle), s.podcastsEnabled, { v -> update { it.copy(podcastsEnabled = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_headphones_24), null, tint = MaterialTheme.colorScheme.secondary) })
             SwitchSettingItem(stringResource(R.string.audiobooks_title), stringResource(R.string.settings_audiobooks_subtitle), s.audiobooksEnabled, { v -> update { it.copy(audiobooksEnabled = v) } }, leadingIcon = { Icon(MeloIcons.LibraryMusic, null, tint = MaterialTheme.colorScheme.secondary) })
         }
-        SpeedDialSettings(model)
+        Box(Modifier.onPlaced { speedDialTop = it.positionInParent().y.toInt() }) { SpeedDialSettings(model) }
         HomeLayoutSettings(model)
         PageActionsLayoutSettings(model)
     }

@@ -78,6 +78,7 @@ fun AppNavigation(
         composable(Screen.Home.route) { HomeScreen(model, navController, paddingValues) }
         composable(Screen.Explore.route) { YouTubeExploreScreen(model, navController, paddingValues) }
         composable(Screen.Search.route) { SearchScreen(model, navController, paddingValues, onSearchBarActiveChange) }
+        composable(Screen.RecentSearches.route) { `in`.melo.presentation.screens.RecentSearchesScreen(model, navController) }
         composable(Screen.Library.route) { LibraryScreen(model, navController, paddingValues) }
         composable(Screen.Podcasts.route) {
             // With podcasts off, the tab is the audiobooks on their own.

@@ -546,6 +546,13 @@ object DownloadCenter {
         removeUnreferenced(removed.tracks.map { it.id })
     }
 
+    /** Stops wanting one song that would not download; the rest of what was asked for stays. */
+    fun giveUp(context: Context, trackId: String) {
+        manager(context)
+        records = withoutTrack(records, trackId).toMap(linkedMapOf())
+        removeUnreferenced(listOf(trackId))
+    }
+
     private fun removeUnreferenced(candidates: List<String>) {
         save()
         val kept = records.values.flatMap { it.tracks }.mapTo(hashSetOf()) { it.id }

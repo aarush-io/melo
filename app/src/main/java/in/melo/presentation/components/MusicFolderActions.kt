@@ -240,7 +240,7 @@ internal fun MusicFolderStatus(modifier: Modifier = Modifier) {
 }
 
 @get:androidx.annotation.OptIn(UnstableApi::class)
-private val MusicFolder.Why.text: Int get() = when (this) {
+internal val MusicFolder.Why.text: Int get() = when (this) {
     MusicFolder.Why.ADDON -> R.string.music_folder_refused
     MusicFolder.Why.NOT_DOWNLOADED -> R.string.music_folder_why_download
     MusicFolder.Why.UNKNOWN_FILE -> R.string.music_folder_why_file

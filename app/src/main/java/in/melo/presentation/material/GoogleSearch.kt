@@ -45,8 +45,12 @@ import `in`.melo.presentation.components.SmartImage
 import `in`.melo.presentation.components.SmartImageListTargetSize
 import `in`.melo.presentation.components.SourceBadge
 import `in`.melo.presentation.icons.MeloIcons
-import `in`.melo.presentation.screens.searchHistoryLine
-import `in`.melo.presentation.screens.searchHistorySource
+import `in`.melo.presentation.screens.HeadingLink
+import `in`.melo.presentation.screens.LookSearchRow
+import `in`.melo.presentation.screens.MoodsPlaceholder
+import `in`.melo.presentation.screens.MoodsState
+import `in`.melo.presentation.screens.RECENT_SEARCHES_SHOWN
+import `in`.melo.presentation.screens.RecentsHeadingEnd
 import `in`.melo.sharedui.components.longPressMenuClickable
 
 /** Search before anything is typed: what was opened lately, then the moods and genres to browse. */
@@ -54,41 +58,40 @@ import `in`.melo.sharedui.components.longPressMenuClickable
 internal fun GoogleSearchIdle(
     history: List<Music>,
     browse: List<YouTubeExploreCategory>,
+    moods: MoodsState,
     onOpen: (Music) -> Unit,
     onDelete: (Music) -> Unit,
+    onSeeAll: () -> Unit,
     onClearAll: () -> Unit,
     onBrowse: (YouTubeExploreCategory) -> Unit,
     onBrowseAll: () -> Unit,
+    /** Shown in the moods' place when they can't be read. */
+    unavailable: @Composable () -> Unit,
     bottomPadding: Dp,
 ) {
+    val shown = history.take(RECENT_SEARCHES_SHOWN)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding)) {
         if (history.isNotEmpty()) {
             item(key = "history_title") {
-                GoogleSectionHeader(stringResource(R.string.search_recent_searches), contentPadding = PaddingValues(start = GoogleTokens.Edge, end = 4.dp)) {
-                    TextButton(onClearAll) { Text(stringResource(R.string.search_action_clear_all)) }
+                GoogleSectionHeader(stringResource(R.string.search_recent), contentPadding = PaddingValues(start = GoogleTokens.Edge, end = 4.dp)) {
+                    RecentsHeadingEnd(history.size, onSeeAll, onClearAll)
                 }
             }
-            itemsIndexed(history, key = { _, item -> "history_${item.kind}_${item.id}" }, contentType = { _, _ -> "search_history" }) { index, item ->
-                RowSlot(index, history.size, Modifier.animateItem()) {
-                    val source = searchHistorySource(item).takeIf { LocalSourceBadges.current }
-                    GoogleArtworkRow(
-                        title = item.title, subtitle = searchHistoryLine(item), image = item.imageUrl, onClick = { onOpen(item) },
-                        round = item.kind == MusicKind.Artist,
-                        badge = source?.let { { SourceBadge(it) } },
-                    ) {
-                        IconButton({ onDelete(item) }) {
-                            Icon(MeloIcons.Close, stringResource(R.string.search_cd_delete_search_history_item), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+            itemsIndexed(shown, key = { _, item -> "history_${item.kind}_${item.id}" }, contentType = { _, _ -> "search_history" }) { index, item ->
+                RowSlot(index, shown.size, Modifier.animateItem()) { LookSearchRow(item, { onOpen(item) }) { onDelete(item) } }
             }
         }
-        if (browse.isNotEmpty()) {
-            item(key = "browse_title") {
-                GoogleSectionHeader(stringResource(R.string.explore_title), Modifier.padding(top = if (history.isEmpty()) 0.dp else GoogleTokens.Edge), onOpen = onBrowseAll)
-            }
-            item(key = "browse") {
-                GoogleColourTiles(browse, { it.title }, onBrowse, Modifier.padding(top = 4.dp), minHeight = 72.dp)
+        item(key = "browse_title") {
+            GoogleSectionHeader(
+                stringResource(R.string.explore_title), Modifier.padding(top = if (shown.isEmpty()) 0.dp else GoogleTokens.Edge),
+                contentPadding = PaddingValues(start = GoogleTokens.Edge, end = 4.dp),
+            ) { if (moods == MoodsState.READY) HeadingLink(stringResource(R.string.search_all_moods), onBrowseAll) }
+        }
+        item(key = "browse") {
+            when (moods) {
+                MoodsState.READY -> GoogleColourTiles(browse, { it.title }, onBrowse, Modifier.padding(top = 4.dp), minHeight = 72.dp)
+                MoodsState.LOADING -> MoodsPlaceholder(72.dp)
+                MoodsState.UNAVAILABLE -> unavailable()
             }
         }
     }

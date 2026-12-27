@@ -55,6 +55,20 @@
 - "Show all" on an artist's page opens every album or single on a page of its own, which can be sorted.
 - Long lists have a scroll bar you can drag.
 
+### Shorter menus
+
+- Song, album, artist and playlist menus are rebuilt for each look. What you use most is at the top, and the rest sits on small pages: More, Quality and source, Sound and Lyrics.
+- The Download button shows its progress, tries a failed song again, and asks before it cancels or removes anything.
+- "Quality and source" says what is playing now and from where. "Remove from cache" says how much room a song takes, and albums have "Go to artist".
+- Home's menu can turn Speed Dial on or off and choose where its tiles come from.
+
+### Search and Downloaded
+
+- Search shows your last three searches and moods to explore. "See all" opens the rest, and "Clear all" can be undone.
+- Downloaded sums up on one card what is downloading, what did not finish, with Retry, and what was saved to the Music folder.
+- The top bar stays in place while Podcasts and Explore scroll.
+- The preview in Settings > Appearance and Layout is small and stays in view. Tap it to see it large.
+
 ### Android Auto
 
 - The song's current lyric line can show on the now-playing card. It is off by default, in Settings > Lyrics screen.

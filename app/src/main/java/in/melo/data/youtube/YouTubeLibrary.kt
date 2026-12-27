@@ -209,7 +209,7 @@ object YouTubeLibrary {
     }
 
     /**
-     * Appends tracks in order; a track already in the playlist is added again, as Spotify does.
+     * Appends tracks in order; a track already in the playlist is added again.
      * Without `DEDUPE_OPTION_SKIP`, YouTube Music refuses a whole batch (`STATUS_FAILED`) as soon as one
      * video is already in the playlist. A batch refused anyway is split until the refused videos are
      * isolated; those are returned and the others are added.
