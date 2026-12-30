@@ -39,12 +39,13 @@ object PlaylistCsv {
         fun List<String>.at(column: String) = columns.getValue(column).takeIf { it >= 0 }?.let(::getOrNull)?.trim().orEmpty()
         val tracks = rows.drop(1).mapNotNull { row ->
             val id = row.at("id").ifBlank { return@mapNotNull null }
-            val valid = id.startsWith("spotify:track:") || id.startsWith(YTM_TRACK_PREFIX) || isLocalTrackId(id)
+            val valid = id.startsWith("spotify:track:") || id.startsWith(YTM_TRACK_PREFIX) || id.startsWith("addon://") || isLocalTrackId(id)
             if (!valid) return@mapNotNull null
             Music(
-                id = id, title = row.at("title").ifBlank { id.substringAfterLast(':') }, subtitle = row.at("artists"),
+                id = id, title = row.at("title").ifBlank { id.substringAfterLast('/').substringAfterLast(':') }, subtitle = row.at("artists"),
                 kind = MusicKind.Track, album = row.at("album"), durationMs = row.at("duration_ms").toIntOrNull() ?: 0,
                 imageUrl = row.at("image_url").takeIf { it.startsWith("https://") },
+                mediaUri = id.takeIf { it.startsWith("addon://") },
             )
         }
         val name = rows.drop(1).firstNotNullOfOrNull { it.at("playlist").takeIf(String::isNotBlank) } ?: fallbackName

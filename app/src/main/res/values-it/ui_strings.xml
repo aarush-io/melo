@@ -238,6 +238,11 @@
     <string name="lyrics_search_online_prompt">Vuoi cercare il testo online?</string>
     <string name="lyrics_searching">Ricerca del testo…</string>
     <string name="lyrics_synced_badge">SINCRONIZZATO</string>
+    <string name="lyrics_unsynced_badge">NON SYNC</string>
+    <string name="lyrics_filter_all">Tutti</string>
+    <string name="lyrics_filter_arabic">Arabo</string>
+    <string name="lyrics_filter_english">Inglese</string>
+    <string name="lyrics_filter_empty">Nessun testo corrisponde ai filtri selezionati.</string>
     <string name="lyrics_title">Testo</string>
     <string name="nav_bar_home">Home</string>
     <string name="nav_bar_library">Libreria</string>
