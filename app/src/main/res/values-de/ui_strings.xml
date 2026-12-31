@@ -238,6 +238,11 @@
     <string name="lyrics_search_online_prompt">Möchtest du online nach dem Songtext suchen?</string>
     <string name="lyrics_searching">Suche nach Songtext…</string>
     <string name="lyrics_synced_badge">SYNC</string>
+    <string name="lyrics_unsynced_badge">UNSYNC</string>
+    <string name="lyrics_filter_all">Alle</string>
+    <string name="lyrics_filter_arabic">Arabisch</string>
+    <string name="lyrics_filter_english">Englisch</string>
+    <string name="lyrics_filter_empty">Keine Liedtexte entsprechen den gewählten Filtern.</string>
     <string name="lyrics_title">Songtext</string>
     <string name="nav_bar_home">Start</string>
     <string name="nav_bar_library">Mediathek</string>

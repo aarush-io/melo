@@ -10,6 +10,7 @@ package `in`.melo.presentation.components.subcomps
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +52,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import `in`.melo.R
 import `in`.melo.data.model.Song
+import `in`.melo.data.repository.LyricsLanguage
+import `in`.melo.data.repository.LyricsLanguageFilter
 import `in`.melo.data.repository.LyricsSearchResult
+import `in`.melo.data.repository.LyricsSorter
+import `in`.melo.data.repository.LyricsSyncFilter
 import `in`.melo.presentation.components.MeloButton
 import `in`.melo.presentation.components.MeloButtonSize
 import `in`.melo.presentation.components.MeloButtonStyle
@@ -274,23 +279,87 @@ private fun PickResultContent(
     onPickResult: (LyricsSearchResult) -> Unit,
     onCancel: () -> Unit
 ) {
-    Title(pluralStringResource(R.plurals.lyrics_found_matches, results.size, results.size))
-    Spacer(modifier = Modifier.height(16.dp))
-    LazyColumn(
-        modifier = Modifier.heightIn(max = 350.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(bottom = 8.dp)
-    ) {
-        items(results, key = { it.record.id }) { result ->
-            ResultRow(result = result, onClick = { onPickResult(result) })
-        }
-        item {
-            ProviderText(
-                providerText = stringResource(R.string.lyrics_provided_by),
-                uri = stringResource(R.string.lyrics_lrclib_uri),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)
+    var syncFilter by rememberSaveable { mutableStateOf(LyricsSyncFilter.ALL) }
+    var languageFilter by rememberSaveable { mutableStateOf(LyricsLanguageFilter.ALL) }
+    val hasSynced = results.any(LyricsSorter::isSynced)
+    val hasUnsynced = results.any { !LyricsSorter.isSynced(it) }
+    val hasArabic = results.any { LyricsSorter.detectLanguage(it) == LyricsLanguage.ARABIC }
+    val hasEnglish = results.any { LyricsSorter.detectLanguage(it) == LyricsLanguage.ENGLISH }
+    val showSyncFilters = hasSynced && hasUnsynced
+    val showLangFilters = hasArabic && hasEnglish
+    val filtered = LyricsSorter.sortAndFilter(results, syncFilter, languageFilter)
+
+    Title(pluralStringResource(R.plurals.lyrics_found_matches, filtered.size, filtered.size))
+    Spacer(modifier = Modifier.height(12.dp))
+
+    if (showSyncFilters) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+        ) {
+            FilterPill(
+                label = stringResource(R.string.lyrics_filter_all),
+                selected = syncFilter == LyricsSyncFilter.ALL,
+                onClick = { syncFilter = LyricsSyncFilter.ALL }
             )
+            FilterPill(
+                label = stringResource(R.string.lyrics_synced_badge),
+                selected = syncFilter == LyricsSyncFilter.SYNCED,
+                onClick = { syncFilter = LyricsSyncFilter.SYNCED }
+            )
+            FilterPill(
+                label = stringResource(R.string.lyrics_unsynced_badge),
+                selected = syncFilter == LyricsSyncFilter.UNSYNCED,
+                onClick = { syncFilter = LyricsSyncFilter.UNSYNCED }
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+    }
+
+    if (showLangFilters) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+        ) {
+            FilterPill(
+                label = stringResource(R.string.lyrics_filter_all),
+                selected = languageFilter == LyricsLanguageFilter.ALL,
+                onClick = { languageFilter = LyricsLanguageFilter.ALL }
+            )
+            FilterPill(
+                label = stringResource(R.string.lyrics_filter_arabic),
+                selected = languageFilter == LyricsLanguageFilter.ARABIC,
+                onClick = { languageFilter = LyricsLanguageFilter.ARABIC }
+            )
+            FilterPill(
+                label = stringResource(R.string.lyrics_filter_english),
+                selected = languageFilter == LyricsLanguageFilter.ENGLISH,
+                onClick = { languageFilter = LyricsLanguageFilter.ENGLISH }
+            )
+        }
+    }
+
+    if (showSyncFilters || showLangFilters) Spacer(modifier = Modifier.height(12.dp))
+    if (filtered.isEmpty()) {
+        Body(stringResource(R.string.lyrics_filter_empty))
+        Spacer(modifier = Modifier.height(12.dp))
+    } else {
+        LazyColumn(
+            modifier = Modifier.heightIn(max = 350.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 8.dp)
+        ) {
+            items(filtered, key = { it.record.id }) { result ->
+                ResultRow(result = result, onClick = { onPickResult(result) })
+            }
+            item {
+                ProviderText(
+                    providerText = stringResource(R.string.lyrics_provided_by),
+                    uri = stringResource(R.string.lyrics_lrclib_uri),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)
+                )
+            }
         }
     }
     Spacer(modifier = Modifier.height(8.dp))
@@ -298,8 +367,25 @@ private fun PickResultContent(
 }
 
 @Composable
+private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        color = if (selected) accent else LocalPanel.current.secondaryLabel,
+        modifier = Modifier
+            .clip(MeloLayout.PillShape)
+            .background(if (selected) accent.copy(alpha = 0.2f) else wash())
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    )
+}
+
+@Composable
 private fun ResultRow(result: LyricsSearchResult, onClick: () -> Unit) {
-    val synced = !result.record.syncedLyrics.isNullOrEmpty()
+    val synced = LyricsSorter.isSynced(result)
+    val lang = LyricsSorter.detectLanguage(result)
     val accent = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier
@@ -326,7 +412,7 @@ private fun ResultRow(result: LyricsSearchResult, onClick: () -> Unit) {
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = result.record.name,
                     style = MaterialTheme.typography.titleSmall,
@@ -346,6 +432,18 @@ private fun ResultRow(result: LyricsSearchResult, onClick: () -> Unit) {
                         .background(accent.copy(alpha = 0.16f))
                         .padding(horizontal = MeloLayout.Space2, vertical = MeloLayout.Space1)
                 )
+                if (lang == LyricsLanguage.ARABIC || lang == LyricsLanguage.ENGLISH) {
+                    Text(
+                        text = if (lang == LyricsLanguage.ARABIC) "AR" else "EN",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = LocalPanel.current.label,
+                        modifier = Modifier
+                            .clip(MeloLayout.PillShape)
+                            .background(wash())
+                            .padding(horizontal = 6.dp, vertical = MeloLayout.Space1)
+                    )
+                }
             }
             Text(
                 text = result.record.albumName.takeIf { it.isNotBlank() }

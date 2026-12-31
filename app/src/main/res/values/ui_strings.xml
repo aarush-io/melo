@@ -240,6 +240,11 @@
     <string name="lyrics_search_online_prompt">Would you like to search for lyrics online?</string>
     <string name="lyrics_searching">Searching for lyrics…</string>
     <string name="lyrics_synced_badge">SYNCED</string>
+    <string name="lyrics_unsynced_badge">UNSYNCED</string>
+    <string name="lyrics_filter_all">All</string>
+    <string name="lyrics_filter_arabic">Arabic</string>
+    <string name="lyrics_filter_english">English</string>
+    <string name="lyrics_filter_empty">No lyrics match the selected filters.</string>
     <string name="lyrics_title">Lyrics</string>
     <string name="nav_bar_home">Home</string>
     <string name="nav_bar_library">Library</string>

@@ -238,6 +238,11 @@
     <string name="lyrics_search_online_prompt">¿Te gustaría buscar letras en línea?</string>
     <string name="lyrics_searching">Buscando letras…</string>
     <string name="lyrics_synced_badge">SINCRONIZADO</string>
+    <string name="lyrics_unsynced_badge">SIN SYNC</string>
+    <string name="lyrics_filter_all">Todos</string>
+    <string name="lyrics_filter_arabic">Árabe</string>
+    <string name="lyrics_filter_english">Inglés</string>
+    <string name="lyrics_filter_empty">Ninguna letra coincide con los filtros seleccionados.</string>
     <string name="lyrics_title">Letras</string>
     <string name="nav_bar_home">Inicio</string>
     <string name="nav_bar_library">Biblioteca</string>
