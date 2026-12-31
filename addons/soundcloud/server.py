@@ -33,8 +33,8 @@ from typing import Any
 SC_API = "https://api-v2.soundcloud.com"
 SC_WEB = "https://soundcloud.com"
 DEFAULT_UA = (
-    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
 HOST = os.environ.get("SC_ADDON_HOST", "127.0.0.1")
 PORT = int(os.environ.get("SC_ADDON_PORT", "8795"))
@@ -117,9 +117,9 @@ def get_client_id(override: str = "") -> str:
     if _cached_client_id:
         return _cached_client_id
 
-    html = _http_get(SC_WEB, timeout=15).decode("utf-8", errors="replace")
+    html = _http_get(f"{SC_WEB}/discover", timeout=15).decode("utf-8", errors="replace")
     script_urls = re.findall(r'src="(https://a-v2\.sndcdn\.com/assets/[^"]+\.js)"', html)
-    for js_url in reversed(script_urls[-8:]):
+    for js_url in reversed(script_urls[-12:]):
         try:
             js = _http_get(js_url, timeout=15).decode("utf-8", errors="replace")
         except Exception:
